@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kroren.Api/Kroren.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kroren.Tests/Kroren.Tests.csproj" />
+  </Folder>
+</Solution>

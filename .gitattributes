@@ -1,0 +1,11 @@
+# Satır sonları: Windows ve diğer sistemler arasında gereksiz "değişti" farkını önler.
+* text=auto eol=lf
+*.sln text eol=crlf
+*.slnx text eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.zip binary
+*.drawio text

@@ -1,0 +1,22 @@
+# Yerel geliştirme veritabanı. Çalıştırmak için repo kökünde: docker compose up -d
+# Buradaki kullanıcı adı ve parola yalnızca kendi bilgisayarınızdaki deneme veritabanı içindir.
+services:
+  postgres:
+    image: postgres:17
+    container_name: kroren-postgres
+    environment:
+      POSTGRES_DB: kroren
+      POSTGRES_USER: kroren
+      POSTGRES_PASSWORD: kroren_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - kroren-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kroren -d kroren"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  kroren-pgdata:

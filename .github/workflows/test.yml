@@ -1,0 +1,28 @@
+# Her push ve PR'da derleme ve bütün testleri çalıştırır.
+# Testleri kırmızı olan PR birleştirilmez (docs/CONTRACT.md Bölüm 10.5).
+name: testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Arka uç derleme ve testler
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Paketleri geri yükle
+        run: dotnet restore backend/Kroren.slnx
+
+      - name: Derle
+        run: dotnet build backend/Kroren.slnx --no-restore --configuration Release
+
+      - name: Testleri çalıştır
+        run: dotnet test backend/Kroren.slnx --no-build --configuration Release --logger "console;verbosity=normal"
