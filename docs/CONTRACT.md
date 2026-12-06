@@ -1,6 +1,6 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.2 (taslak) · **Tarih:** 05.12.2026
+> **Sürüm:** 0.3 (taslak) · **Tarih:** 05.12.2026
 > Bu dosya, dört iş kolunun birbirini beklemeden çalışabilmesi için **neyin hangi adla ve hangi biçimde** üretileceğini tanımlar: varlıklar, ortak değerler, API uç noktaları, SignalR olayları ve fiş verisi.
 > **Nasıl çalışılacağı** (kim hangi klasöre dokunur, iş kayıtları, dal ve PR akışı) repo kökündeki `CONTRIBUTING.md` dosyasındadır.
 > Bu dosyada değişiklik yalnızca `contract/` önekli ayrı bir PR ile yapılır ve **biri arka uçtan, biri ön yüzden iki onay** alır (`CONTRIBUTING.md`, Bölüm 5).
@@ -41,7 +41,7 @@ Kaynaklar: Fizibilite raporu, Gereksinim ve Risk Raporu (H1–H15, KS-1–KS-3, 
 | Çok dilli metin | `{ "tr": "...", "en": "...", "zh": "..." }`. `tr` zorunlu, diğerleri boş olabilir. Ön yüz seçilen dil boşsa `tr`'yi gösterir (H12). PostgreSQL'de `JSONB`. |
 | Sabit değerler (enum) | JSON'da **metin** olarak gider (`"PendingApproval"`), sayı olarak değil. ASP.NET Core'da `JsonStringEnumConverter`. |
 | Zaman | Şimdiki zaman `TimeProvider` üzerinden alınır; `DateTime.Now` ve `DateTime.UtcNow` kullanılmaz. Testler zamanı sabitleyebilir. |
-| Kimlik doğrulama | **[KARAR]** JWT: `Authorization: Bearer <token>`. SignalR'da `?access_token=<token>`. |
+| Kimlik doğrulama | **[KARAR]** JWT: `Authorization: Bearer <token>`. SignalR'da `?access_token=<token>`. Token içeriği Bölüm 1.4'te. |
 | Ön yüz–arka uç bağlantısı | **[KARAR]** Ön yüz API'yi göreli adresle çağırır (`/api/...`, `/hubs/...`). Geliştirmede Vite proxy bu istekleri `http://localhost:5000`'e yönlendirir; arka uç CORS açmaz. Canlıda ön yüz ve arka uç aynı alan adından sunulur. |
 | QR adresi | **[KARAR]** Masadaki QR kodun içindeki adres: `<ön yüz adresi>/masa/<qrKey>` (ör. `https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1`). Ön yüz bu sayfada PIN'i ister ve `POST /api/public/sessions`'ı çağırır. QR görseli ön yüzde bu adresten üretilir. Arka uç ön yüz adresini `appsettings` içindeki `App:PublicBaseUrl` ayarından okur. |
 | Tekrarlanan istek koruması | Sipariş gönderme ve ödeme kaydında `Idempotency-Key` başlığı zorunlu (ön yüz her işlem için bir UUID üretir). Aynı anahtarla gelen ikinci istek yeni kayıt oluşturmaz, ilk yanıtı döndürür. |
@@ -109,6 +109,8 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | `BILL_CLOSED` | 409 | Adisyon kapanmış |
 | `DUPLICATE_VALUE` | 409 | Benzersiz olması gereken bir değer zaten kullanılıyor (masa numarası, kullanıcı adı) |
 | `TABLE_HAS_OPEN_BILL` | 409 | Açık adisyonu olan masa pasifleştirilemez |
+| `PRINT_JOB_NOT_FAILED` | 409 | Yalnızca `Failed` durumundaki fiş işi yeniden gönderilebilir |
+| `PRINT_JOB_NOT_PENDING` | 409 | Fiş programı, `Pending` olmayan bir iş için mevcut durumla çelişen bir sonuç bildirdi (Bölüm 8.2) |
 | `TOO_MANY_ATTEMPTS` | 429 | Çok sayıda yanlış PIN denemesi |
 
 ### 1.3 Alan sınırları
@@ -131,6 +133,16 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Ürün görseli | JPEG veya PNG, en fazla 2 MB |
 | Kullanıcı adı | 3–32 karakter; harf, rakam, nokta, alt çizgi; benzersiz |
 | Parola | En az 8 karakter |
+
+### 1.4 Token içeriği
+
+| Token | Claim'ler | Süre |
+|---|---|---|
+| Personel (`POST /api/auth/login`) | `sub` = personel kimliği, `name` = kullanıcı adı, rol = `StaffRole` değeri (ASP.NET Core rol claim'i; `RequireRole` ile denetlenir) | **[KARAR]** 12 saat |
+| Masa oturumu (`POST /api/public/sessions`) | `sub` = oturum kimliği (`TableSession.Id`), rol = `TableSession`, `table_id`, `table_no` | **[KARAR]** 3 saat (Bölüm 4, madde 15) |
+
+- SignalR tarayıcıda başlık gönderemediği için token `?access_token=` ile gelir. **B · Arka uç** (`Features/Auth/`), JWT ayarında `/hubs` ile başlayan isteklerde bu parametreyi okur (`JwtBearerEvents.OnMessageReceived`).
+- Masa oturumu token'ıyla gelen her istekte (REST ve hub bağlantısı) oturumun iptal edilmemiş olduğu sunucuda kontrol edilir (Bölüm 4, madde 19).
 
 ---
 
@@ -175,6 +187,7 @@ Approved        → Cancelled   (kasiyer iptal eder)
 | `PrintJobStatus` | `Pending`, `Printed`, `Failed` |
 | `TableStatus` (hesaplanır, saklanmaz) | `Empty` (açık adisyon yok), `Occupied` (açık adisyon var), `HasPendingOrder` (onay bekleyen sipariş var) |
 | `WaiterCallStatus` | `Open`, `Closed` |
+| `SessionEndReason` | `BillClosed` (adisyon kapandı), `QrRenewed` (QR yenilendi), `TableDeactivated` (masa pasifleşti) |
 | `Language` | `tr`, `en`, `zh` |
 | `AuditAction` | `OrderApproved`, `OrderRejected`, `OrderItemsChanged`, `OrderCancelled`, `PaymentRecorded`, `PriceChanged`, `StockChanged`, `ProductMenuChanged` |
 
@@ -197,10 +210,11 @@ Approved        → Cancelled   (kasiyer iptal eder)
 | `Payment` | Ödeme | `Id`, `BillId`, `Method`, `Amount`, `RecordedAt`, `RecordedByStaffId`, `IdempotencyKey` | `Amount > 0`. `IdempotencyKey` benzersiz. |
 | `Staff` | Personel | `Id`, `Username`, `FullName`, `Role`, `PasswordHash`, `IsActive` | `Username` benzersiz. Parola yalnızca özet olarak saklanır. |
 | `AuditLog` | Değişiklik kaydı | `Id`, `At`, `StaffId`, `EntityType`, `EntityId`, `Action`, `OldValue` (JSONB), `NewValue` (JSONB), `Note` | Yalnızca eklenir; güncellenmez, silinmez. |
+| `TableSession` | — (yeni) | `Id` (Guid), `TableId`, `CreatedAt`, `ExpiresAt`, `RevokedAt`, `RevokeReason` (`SessionEndReason`) | Masa oturumu token'ının `sub` değeri `Id`'dir. |
 | `PrintJob` | — (yeni) | `Id`, `OrderId`, `Type`, `Status`, `Payload` (JSONB, Bölüm 8), `CreatedAt`, `PrintedAt`, `Attempts`, `LastError` | |
 | `WaiterCall` | — (yeni, Could) | `Id`, `TableId`, `Status`, `CreatedAt`, `ClosedAt`, `ClosedByStaffId` | Bir masada en fazla bir `Open` çağrı. |
 
-`PrintJob`, `WaiterCall`, masa PIN'i ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (PIN, mükerrer ödeme) için eklendi. Ödev 3'teki veritabanı şemasında gösterilecek.
+`PrintJob`, `WaiterCall`, `TableSession`, masa PIN'i ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (PIN, mükerrer ödeme) için eklendi. Ödev 3'teki veritabanı şemasında gösterilecek.
 
 ---
 
@@ -224,6 +238,10 @@ Approved        → Cancelled   (kasiyer iptal eder)
 16. **PIN saklama:** PIN özet (hash) olarak saklanır; sistem PIN'i kimseye geri gösteremez. Yönetici PIN'i belirlerken yeni değeri kendisi girer ve masa kartına yazar. Unutulan PIN yeniden belirlenir.
 17. **QR yenileme:** Yeni QR anahtarı üretildiğinde eski anahtar geçersiz olur; eski QR ile açılmış masa oturumları da sona erer. Açık adisyon ve siparişler etkilenmez.
 18. **Masa kaldırma:** Masa silinmez, `IsActive = false` yapılır. Açık adisyonu olan masa pasifleştirilemez; bu durumda `409 TABLE_HAS_OPEN_BILL` döner.
+19. **Oturum iptali:** Adisyon kapanınca, QR yenilenince veya masa pasifleşince o masanın açık bütün `TableSession` kayıtları `RevokedAt` ve `RevokeReason` alır. Ardından:
+    - O oturumların REST istekleri `401 TABLE_SESSION_REQUIRED` döner.
+    - `table-{tableId}` grubuna `SessionEnded` olayı gönderilir (Bölüm 7). İstemci bağlantıyı kapatır ve "Oturumunuz sona erdi, lütfen QR kodu tekrar okutun" gösterir.
+    - Hub, iptal edilmiş oturumla gelen yeni bağlantıyı reddeder.
 
 ---
 
@@ -323,7 +341,7 @@ Yalnızca `isOnMenu = true` olan ürünler gelir. Stok sayısı müşteriye gön
 | `POST /api/bills/{id}/payments` | Ödeme kaydeder (`Idempotency-Key` zorunlu) | M, C | 201, 400, 403, 409 `AMOUNT_EXCEEDS_REMAINING` / `BILL_CLOSED` | Must |
 | `GET /api/waiter-calls?status=Open` | Açık garson çağrıları | M, C, W | 200 | Could |
 | `POST /api/waiter-calls/{id}/close` | Çağrıyı kapatır | M, C, W | 200, 404 | Could |
-| `POST /api/print-jobs/{id}/retry` | Başarısız fişi yeniden gönderir | M, C | 200, 409 | Must |
+| `POST /api/print-jobs/{id}/retry` | Başarısız fişi yeniden gönderir (Bölüm 8.2) | M, C | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
 
 `Waiter` rolüyle onay, ret, düzeltme, iptal veya ödeme denemesi `403 FORBIDDEN_ROLE` döner.
 
@@ -464,7 +482,10 @@ Hub adresi: `/hubs/restaurant`. Sunucu, bağlanan istemciyi kimliğine göre gru
 |---|---|
 | `staff` | `Manager`, `Cashier`, `Waiter` |
 | `printer` | `Printer` |
-| `table-{tableId}` | O masanın müşteri oturumu |
+| `table-{tableId}` | O masanın müşteri oturumları |
+| `tables` | Bütün masaların müşteri oturumları (SignalR'da joker karakterle gruba yayın yapılamadığı için) |
+
+Müşteri oturumu hem `table-{tableId}` hem `tables` grubuna eklenir. Gruplama `RestaurantHub.OnConnectedAsync` içinde, token'daki role göre yapılır (D).
 
 İstemci hub'a **olay göndermez**; bütün değişiklikler REST uç noktalarıyla yapılır, sunucu sonucu olay olarak yayınlar.
 
@@ -474,10 +495,35 @@ Hub adresi: `/hubs/restaurant`. Sunucu, bağlanan istemciyi kimliğine göre gru
 | `OrderStatusChanged` | `staff`, `table-{id}` | Onay, ret, iptal, düzeltme | `{ orderId, tableNo, status, printStatus }` |
 | `PaymentRecorded` | `staff` | Ödeme kaydedilince | `{ billId, tableNo, paymentId, method, amount, remaining, billStatus }` |
 | `TableStatusChanged` | `staff` | Masa durumu değişince | Table nesnesi |
-| `StockUpdated` | `staff`, bütün `table-*` grupları | Stok veya `isAvailable` değişince | `{ productId, isAvailable }` |
+| `StockUpdated` | `staff`, `tables` | Stok veya `isAvailable` değişince | `{ productId, isAvailable }` |
 | `WaiterCalled` | `staff` | Garson çağrılınca | `{ callId, tableNo, createdAt }` |
 | `PrintJobCreated` | `printer` | Fiş işi oluşunca | PrintJob nesnesi (Bölüm 8) |
-| `PrintJobStatusChanged` | `staff` | Fiş basılınca veya hata verince | `{ printJobId, orderId, tableNo, status, lastError }` |
+| `PrintJobStatusChanged` | `staff` | Fiş basılınca, hata verince veya yeniden gönderilince | `{ printJobId, orderId, tableNo, status, lastError }` |
+| `SessionEnded` | `table-{id}` | Masa oturumları iptal edilince (Bölüm 4, madde 19) | `{ tableNo, reason }` |
+
+### 7.1 Olayların yayınlanması
+
+B'nin kodu hub'a doğrudan erişmez (`IHubContext` kullanmaz). Olaylar `Shared/Contract/IRestaurantNotifier` arayüzü üzerinden yayınlanır; arayüzü D uygular (`Hubs/RestaurantNotifier.cs`).
+
+| Arayüz metodu | Olay |
+|---|---|
+| `NewOrderAsync(order)` | `ReceiveNewOrder` |
+| `OrderStatusChangedAsync(tableId, payload)` | `OrderStatusChanged` |
+| `PaymentRecordedAsync(payload)` | `PaymentRecorded` |
+| `TableStatusChangedAsync(table)` | `TableStatusChanged` |
+| `StockUpdatedAsync(payload)` | `StockUpdated` |
+| `WaiterCalledAsync(payload)` | `WaiterCalled` |
+| `PrintJobCreatedAsync(printJob)` | `PrintJobCreated` |
+| `PrintJobStatusChangedAsync(payload)` | `PrintJobStatusChanged` |
+| `SessionEndedAsync(tableId, payload)` | `SessionEnded` |
+
+Olay verilerinin tipleri `Shared/Contract/RealtimePayloads.cs` içindedir. Tam nesne taşıyan üç olayda (sipariş, masa, fiş işi) veri, Bölüm 5.5 ve 8'deki nesnelerdir.
+
+- Olay, veritabanı işlemi **başarıyla kaydedildikten sonra** yayınlanır. Kaydı geri alınan bir işlem için olay gönderilmez.
+- Olay gönderilemezse işlem geri alınmaz; hata günlüğe yazılır. İstemciler yeniden bağlanınca listeleri REST ile yeniden yükledikleri için veri kaybolmaz.
+- Testlerde `IRestaurantNotifier` sahte bir uygulamayla değiştirilerek hangi olayın hangi veriyle çağrıldığı doğrulanır.
+
+### 7.2 Bağlantı kopması
 
 Bağlantı koparsa istemci otomatik yeniden bağlanır (`withAutomaticReconnect`) ve ardından ilgili listeleri REST ile **yeniden yükler**. Bağlantı yokken kaçırılan olaylar tekrar gönderilmez (H5: kesinti sırasında gelen siparişler kaybolmadan listelenir).
 
@@ -487,10 +533,11 @@ Bağlantı koparsa istemci otomatik yeniden bağlanır (`withAutomaticReconnect`
 
 Kasa bilgisayarındaki fiş programı `Printer` rolüyle giriş yapar, hub'ın `printer` grubuna bağlanır ve şu uç noktaları kullanır:
 
-| Metot ve yol | Ne yapar |
-|---|---|
-| `GET /api/print-jobs?status=Pending` | Program açılınca veya yeniden bağlanınca bekleyen işleri alır |
-| `POST /api/print-jobs/{id}/result` | Sonucu bildirir: `{ "success": true }` ya da `{ "success": false, "error": "Kağıt bitti" }` |
+| Metot ve yol | Ne yapar | Roller | Yanıtlar | Öncelik |
+|---|---|---|---|---|
+| `GET /api/print-jobs?status=Pending` | Program açılınca veya yeniden bağlanınca bekleyen işleri alır | Printer | 200, 401, 403 | Must |
+| `POST /api/print-jobs/{id}/result` | Sonucu bildirir: `{ "success": true }` ya da `{ "success": false, "error": "Kağıt bitti" }` | Printer | 200, 400, 401, 403, 404, 409 `PRINT_JOB_NOT_PENDING` | Must |
+| `POST /api/print-jobs/{id}/retry` | Başarısız işi yeniden gönderir (Bölüm 5.3) | Manager, Cashier | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
 
 Program, `Printed` olarak bildirdiği bir işi **bir daha basmaz** (iş `id`'sini hatırlar). Basılamazsa kasiyer ekranında uyarı çıkar (`PrintJobStatusChanged`), kasiyer `retry` ile yeniden gönderir (H6, KS-2 3a).
 
@@ -503,16 +550,43 @@ Program, `Printed` olarak bildirdiği bir işi **bir daha basmaz** (iş `id`'sin
   "tableNo": 7,
   "createdAt": "2026-12-05T16:43:10Z",
   "lines": [
-    { "name": "Mercimek Çorbası", "quantity": 2, "removedIngredients": ["Limon"] },
-    { "name": "Ayran", "quantity": 1, "removedIngredients": [] }
+    { "name": "Mercimek Çorbası", "quantity": 2, "previousQuantity": null, "removedIngredients": ["Limon"] },
+    { "name": "Ayran", "quantity": 1, "previousQuantity": null, "removedIngredients": [] }
   ],
   "note": "Çorbalar sıcak olsun."
 }
 ```
-- `type: "Update"`: `lines` değişen satırları yeni adetleriyle, `note` düzeltme nedenini taşır. Fişin başına "DÜZELTME" yazılır.
-- `type: "Cancel"`: `lines` iptal edilen satırları taşır. Fişin başına "İPTAL" yazılır.
+### 8.1 Fiş türleri ve satırlar
+
+| Tür | Başlık | `lines` | Satırın basılışı |
+|---|---|---|---|
+| `New` | — | Siparişin bütün satırları; `previousQuantity` = `null` | `2 × Mercimek Çorbası` |
+| `Update` | `DÜZELTME` | Yalnızca değişen satırlar; `quantity` yeni adet, `previousQuantity` eski adet. `note` düzeltme nedenidir. | Adet değiştiyse `Ayran: 2 → 1`; `quantity` = 0 ise `İPTAL: 1 × Ayran` |
+| `Cancel` | `İPTAL` | Siparişin iptal edilen bütün satırları; `quantity` = 0, `previousQuantity` iptalden önceki adet. `note` iptal nedenidir. | `İPTAL: 2 × Mercimek Çorbası` |
+
+Çıkarılan malzemeler her türde satırın altına `- Limonsuz` biçiminde basılır.
 - Fişte fiyat yazmaz; mutfak fişidir.
 - Fiş en geç 5 saniye içinde basılmalı, Türkçe karakterler doğru çıkmalıdır (işlevsel olmayan gereksinim).
+
+### 8.2 Sonuç bildirimi ve yeniden basma
+
+| Durum | Ne olur |
+|---|---|
+| İş `Pending`, program `success: true` bildirir | İş `Printed` olur; `PrintedAt` yazılır; `Attempts` 1 artar; `PrintJobStatusChanged` yayınlanır. 200 |
+| İş `Pending`, program `success: false` bildirir | İş `Failed` olur; `LastError` yazılır; `Attempts` 1 artar; `PrintJobStatusChanged` yayınlanır, kasiyer ekranında uyarı çıkar. 200 |
+| Aynı sonuç ikinci kez bildirilir (ağ hatası yüzünden tekrar): `Printed` + başarılı veya `Failed` + başarısız | Hiçbir şey değişmez, olay yayınlanmaz. 200 |
+| Mevcut durumla çelişen sonuç: `Printed` + başarısız veya `Failed` + başarılı | Hiçbir şey değişmez. 409 `PRINT_JOB_NOT_PENDING` |
+| Kasiyer `retry` yapar, iş `Failed` | **Aynı iş** (aynı `id`) `Pending` olur; `Attempts` değişmez; `LastError` korunur. İş, aynı nesneyle `printer` grubuna `PrintJobCreated` olarak yeniden gönderilir; `PrintJobStatusChanged` yayınlanır. 200 |
+| Kasiyer `retry` yapar, iş `Failed` değil | 409 `PRINT_JOB_NOT_FAILED` |
+
+Program, `Printed` olarak bildirdiği iş `id`'lerini hatırlar ve aynı işi bir daha basmaz. Aynı iş `PrintJobCreated` ile ikinci kez gelirse (ör. yeniden bağlanma sonrası) yalnızca durumu `Pending` ise basar.
+
+### 8.3 Fiş programının kimliği
+
+- Program `yazici` kullanıcısıyla (`Printer` rolü) `POST /api/auth/login` üzerinden giriş yapar.
+- Kullanıcı adı ve parola kasa bilgisayarında, git'e girmeyen `printer/appsettings.local.json` dosyasında durur. Repoya gerçek parola girmez.
+- Program token'ın süresi dolmadan (en geç 10 dakika kala) ya da herhangi bir istekte 401 alınca yeniden giriş yapar ve SignalR bağlantısını yeni token'la yeniden kurar.
+- Fiş programı backend çözümünün parçası değildir; `printer/` altında kendi çözüm dosyası (`Kroren.Printer.slnx`) ve test projesi vardır.
 
 ---
 
@@ -542,7 +616,8 @@ Bu sözleşmedeki her uç nokta, her yanıt kodu ve her iş kuralı otomatik bir
 |---|---|---|---|
 | Birim | Bölüm 4'teki iş kuralları ve hesaplar (kalan tutar, stok, adisyon kapanışı, fiyatın satıra kopyalanması) | `backend/tests/Kroren.Tests/Unit/<Özellik>/` | Kodu yazan |
 | Entegrasyon | Bölüm 5'teki uç noktalar: her yanıt kodu, yetki (401/403), veritabanıyla birlikte | `backend/tests/Kroren.Tests/Integration/<Özellik>/` | Kodu yazan |
-| SignalR | Bölüm 7'deki olayların doğru gruba, doğru veriyle gitmesi | `Integration/Hubs/` | D · Haberleşme |
+| SignalR | Bölüm 7'deki olayların doğru gruba, doğru veriyle gitmesi; gruplama ve oturum iptali | `Integration/Hubs/` | D · Haberleşme |
+| Fiş uç noktaları | Bölüm 8.2'deki durum geçişleri ve yanıt kodları | `Unit/Printing/`, `Integration/Printing/` | D · Haberleşme |
 | Fiş | Bölüm 8'deki fiş metninin üretimi (yazıcısız) | `printer/` test projesi | D · Haberleşme |
 | Ön yüz bileşen | Kabul ölçütlerindeki ekran davranışları | `frontend/` | C · Ön yüz |
 | Sistem ve yük | İşlevsel olmayan gereksinimler: 20 eşzamanlı sipariş, 2 sn bildirim, 3 sn menü | Ayrı görev (k6) | Ekip |
@@ -585,6 +660,7 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 
 - [ ] Veritabanı adlandırması: `snake_case` + `EFCore.NamingConventions` (Bölüm 1)
 - [ ] Kimlik doğrulama: JWT (Bölüm 1)
+- [ ] Token süreleri: personel 12 saat, masa oturumu 3 saat (Bölüm 1.4)
 - [ ] Masa PIN'i uzunluğu ve deneme sınırı (Bölüm 4, madde 14)
 - [ ] Masa oturumu süresi (Bölüm 4, madde 15)
 - [ ] Onaylanmış siparişte müşteri ekleme yapabilir mi, yoksa her ekleme yeni sipariş mi? (Bu sözleşmede: her gönderim yeni bir sipariştir.)

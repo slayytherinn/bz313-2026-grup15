@@ -21,5 +21,7 @@ public static class ErrorCodes
     public const string BillClosed = "BILL_CLOSED";
     public const string DuplicateValue = "DUPLICATE_VALUE";
     public const string TableHasOpenBill = "TABLE_HAS_OPEN_BILL";
+    public const string PrintJobNotFailed = "PRINT_JOB_NOT_FAILED";
+    public const string PrintJobNotPending = "PRINT_JOB_NOT_PENDING";
     public const string TooManyAttempts = "TOO_MANY_ATTEMPTS";
 }

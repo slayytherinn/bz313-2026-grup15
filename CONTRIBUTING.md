@@ -43,16 +43,20 @@ Bir iş başka bir işi veya kararı bekliyorsa kayda `engelli` etiketini ekleyi
 
 Herkes yalnızca kendi iş kolunun klasörlerinde değişiklik yapar. Başka bir klasörde değişiklik gerekiyorsa o iş kolunun sahibine iş kaydı açın.
 
-| İş kolu | Kişiler | Klasörler |
+| İş kolu | Kod | Testler |
 |---|---|---|
-| A · Veri | Samet, Elif | `backend/src/Kroren.Api/Data/` |
-| B · Arka uç | Aybala, Esra | `backend/src/Kroren.Api/Features/` (`Printing/` hariç), `backend/tests/` |
-| C · Ön yüz | Roaa, Sude | `frontend/` |
-| D · Haberleşme ve donanım | Ayşe Sıla, Özge | `backend/src/Kroren.Api/Hubs/`, `backend/src/Kroren.Api/Features/Printing/`, `printer/`, `docker-compose.yml` |
-| Herkes | — | `docs/` |
+| A · Veri (Samet, Elif) | `backend/src/Kroren.Api/Data/` | `backend/tests/Kroren.Tests/Unit/Data/`, `backend/tests/Kroren.Tests/Integration/Data/` |
+| B · Arka uç (Aybala, Esra) | `backend/src/Kroren.Api/Features/` (`Printing/` hariç) | `backend/tests/Kroren.Tests/Unit/<Özellik>/`, `backend/tests/Kroren.Tests/Integration/<Özellik>/` (Auth, Menu, Tables, Orders, Payments, Reports) |
+| C · Ön yüz (Roaa, Sude) | `frontend/` | `frontend/` içindeki testler |
+| D · Haberleşme ve donanım (Ayşe Sıla, Özge) | `backend/src/Kroren.Api/Hubs/`, `backend/src/Kroren.Api/Features/Printing/`, `printer/`, `docker-compose.yml` | `backend/tests/Kroren.Tests/Integration/Hubs/`, `backend/tests/Kroren.Tests/Unit/Printing/`, `backend/tests/Kroren.Tests/Integration/Printing/`, `printer/` içindeki testler |
+| Herkes | `docs/` | — |
+| **Ortak** (değişiklik ayrı `chore/` PR'ı ile) | `Program.cs`, `backend/Kroren.slnx`, `backend/tests/Kroren.Tests/Infrastructure/`, `.github/`, `global.json`, `.gitattributes`, `.editorconfig` | — |
 
 **Ortak dosyalar için özel kurallar:**
 - `Program.cs`: Yeni kod eklenmez. Her özellik kendi klasöründeki `…Module.cs` dosyasını doldurur.
+- `Kroren.slnx`: Fiş programı kendi çözüm dosyasını (`printer/Kroren.Printer.slnx`) kullanır; backend çözümüne proje eklenmez.
+- `.github/workflows/`: Yeni bir test adımı (ör. fiş programının testleri) ayrı bir `chore/` PR'ı ile eklenir.
+- SignalR olayları: Arka uç kodu hub'a doğrudan erişmez; `Shared/Contract/IRestaurantNotifier` arayüzünü çağırır (`docs/CONTRACT.md` Bölüm 7.1).
 - `AppDbContext.cs` ve `Data/Migrations/`: Yalnızca A · Veri değiştirir. Göçü yalnızca A oluşturur; iki kişi aynı anda göç oluşturmaz.
 - `Shared/Contract/`, `frontend/src/shared/contract/`, `docs/CONTRACT.md`: Sözleşmedir; değişiklik Bölüm 5'teki kurala tabidir.
 - `package.json`, `*.csproj`: Yeni paket ayrı ve küçük bir PR ile eklenir.

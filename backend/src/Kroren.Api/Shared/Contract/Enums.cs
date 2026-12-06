@@ -60,6 +60,13 @@ public enum WaiterCallStatus
     Closed,
 }
 
+public enum SessionEndReason
+{
+    BillClosed,
+    QrRenewed,
+    TableDeactivated,
+}
+
 public enum AuditAction
 {
     OrderApproved,

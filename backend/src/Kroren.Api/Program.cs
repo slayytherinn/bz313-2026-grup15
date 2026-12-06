@@ -32,6 +32,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 // Anlık bildirim
 builder.Services.AddSignalR().AddJsonProtocol(options =>
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddRealtimeFeature();
 
 // Özellikler
 builder.Services.AddAuthFeature();

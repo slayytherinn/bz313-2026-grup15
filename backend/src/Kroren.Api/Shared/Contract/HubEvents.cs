@@ -12,12 +12,16 @@ public static class HubEvents
     public const string WaiterCalled = "WaiterCalled";
     public const string PrintJobCreated = "PrintJobCreated";
     public const string PrintJobStatusChanged = "PrintJobStatusChanged";
+    public const string SessionEnded = "SessionEnded";
 }
 
 public static class HubGroups
 {
     public const string Staff = "staff";
     public const string Printer = "printer";
+
+    /// <summary>Bütün masaların müşteri oturumları. Müşteri oturumu hem buraya hem kendi masasının grubuna eklenir.</summary>
+    public const string AllTables = "tables";
 
     public static string Table(int tableId) => $"table-{tableId}";
 }
