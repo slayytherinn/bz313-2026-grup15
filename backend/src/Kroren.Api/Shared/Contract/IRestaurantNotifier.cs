@@ -21,8 +21,8 @@ public interface IRestaurantNotifier
     /// <summary>TableStatusChanged → staff. Veri: Table nesnesi (CONTRACT.md Bölüm 5.5).</summary>
     Task TableStatusChangedAsync(object table, CancellationToken ct = default);
 
-    /// <summary>StockUpdated → staff ve tables.</summary>
-    Task StockUpdatedAsync(StockUpdatedPayload payload, CancellationToken ct = default);
+    /// <summary>ProductAvailabilityChanged → staff ve tables. "Tükendi" işareti, menüden kaldırma ya da kampanya fiyatı değişince.</summary>
+    Task ProductAvailabilityChangedAsync(ProductAvailabilityChangedPayload payload, CancellationToken ct = default);
 
     /// <summary>WaiterCalled → staff.</summary>
     Task WaiterCalledAsync(WaiterCalledPayload payload, CancellationToken ct = default);

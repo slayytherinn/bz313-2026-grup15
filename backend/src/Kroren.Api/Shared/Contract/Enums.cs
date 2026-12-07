@@ -37,6 +37,9 @@ public enum PrintJobType
     New,
     Update,
     Cancel,
+
+    /// <summary>Masa aktarma fişi (CONTRACT.md Bölüm 8.1).</summary>
+    Transfer,
 }
 
 public enum PrintJobStatus
@@ -65,6 +68,9 @@ public enum SessionEndReason
     BillClosed,
     QrRenewed,
     TableDeactivated,
+
+    /// <summary>Masanın bütün ürünleri başka masaya aktarıldı (CONTRACT.md Bölüm 4, madde 24).</summary>
+    ItemsTransferred,
 }
 
 public enum AuditAction
@@ -75,6 +81,8 @@ public enum AuditAction
     OrderCancelled,
     PaymentRecorded,
     PriceChanged,
-    StockChanged,
+    SoldOutChanged,
     ProductMenuChanged,
+    ItemsTransferred,
+    CampaignChanged,
 }
