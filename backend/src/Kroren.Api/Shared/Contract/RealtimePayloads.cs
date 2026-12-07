@@ -8,7 +8,7 @@ public sealed record OrderStatusChangedPayload(int OrderId, int TableNo, OrderSt
 public sealed record PaymentRecordedPayload(
     int BillId, int TableNo, int PaymentId, PaymentMethod Method, decimal Amount, decimal Remaining, BillStatus BillStatus);
 
-public sealed record StockUpdatedPayload(int ProductId, bool IsAvailable);
+public sealed record ProductAvailabilityChangedPayload(int ProductId, bool IsAvailable);
 
 public sealed record WaiterCalledPayload(int CallId, int TableNo, DateTimeOffset CreatedAt);
 

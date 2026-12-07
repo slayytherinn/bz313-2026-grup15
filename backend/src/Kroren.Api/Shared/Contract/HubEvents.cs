@@ -8,7 +8,7 @@ public static class HubEvents
     public const string OrderStatusChanged = "OrderStatusChanged";
     public const string PaymentRecorded = "PaymentRecorded";
     public const string TableStatusChanged = "TableStatusChanged";
-    public const string StockUpdated = "StockUpdated";
+    public const string ProductAvailabilityChanged = "ProductAvailabilityChanged";
     public const string WaiterCalled = "WaiterCalled";
     public const string PrintJobCreated = "PrintJobCreated";
     public const string PrintJobStatusChanged = "PrintJobStatusChanged";

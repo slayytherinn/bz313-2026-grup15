@@ -21,8 +21,8 @@ public sealed class RestaurantNotifier(IHubContext<RestaurantHub> hub) : IRestau
     public Task TableStatusChangedAsync(object table, CancellationToken ct = default) =>
         hub.Clients.Group(HubGroups.Staff).SendAsync(HubEvents.TableStatusChanged, table, ct);
 
-    public Task StockUpdatedAsync(StockUpdatedPayload payload, CancellationToken ct = default) =>
-        hub.Clients.Groups(HubGroups.Staff, HubGroups.AllTables).SendAsync(HubEvents.StockUpdated, payload, ct);
+    public Task ProductAvailabilityChangedAsync(ProductAvailabilityChangedPayload payload, CancellationToken ct = default) =>
+        hub.Clients.Groups(HubGroups.Staff, HubGroups.AllTables).SendAsync(HubEvents.ProductAvailabilityChanged, payload, ct);
 
     public Task WaiterCalledAsync(WaiterCalledPayload payload, CancellationToken ct = default) =>
         hub.Clients.Group(HubGroups.Staff).SendAsync(HubEvents.WaiterCalled, payload, ct);
