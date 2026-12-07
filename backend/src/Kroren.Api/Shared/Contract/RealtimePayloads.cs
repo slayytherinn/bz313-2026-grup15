@@ -8,8 +8,7 @@ public sealed record OrderStatusChangedPayload(int OrderId, int TableNo, OrderSt
 public sealed record PaymentRecordedPayload(
     int BillId, int TableNo, int PaymentId, PaymentMethod Method, decimal Amount, decimal Remaining, BillStatus BillStatus);
 
-/// <summary>CampaignPrice: ürüne şu an uygulanacak kampanya fiyatı; yoksa null.</summary>
-public sealed record ProductAvailabilityChangedPayload(int ProductId, bool IsAvailable, decimal? CampaignPrice);
+public sealed record ProductAvailabilityChangedPayload(int ProductId, bool IsAvailable);
 
 public sealed record WaiterCalledPayload(int CallId, int TableNo, DateTimeOffset CreatedAt);
 

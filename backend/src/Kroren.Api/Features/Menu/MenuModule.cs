@@ -1,7 +1,7 @@
 namespace Kroren.Api.Features.Menu;
 
 /// <summary>
-/// Müşteri menüsü ve yönetici menü işlemleri (kategori, ürün, malzeme, "tükendi" işareti, kampanya, paket menü).
+/// Müşteri menüsü ve yönetici menü işlemleri (kategori, ürün, malzeme, "tükendi" işareti, paket menü).
 /// Sahibi: B · Arka uç
 /// Uç noktalar ve kurallar: docs/CONTRACT.md Bölüm 5.1 (menü), Bölüm 5.4
 /// </summary>

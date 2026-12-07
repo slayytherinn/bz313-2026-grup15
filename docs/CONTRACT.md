@@ -1,7 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
 > **Sürüm:** 0.4 (taslak) · **Tarih:** 07.12.2026
-> **0.4'teki değişiklikler:** 06.12.2026 müşteri görüşmesinin kararları (`docs/gorusmeler/2026-12-06.pdf`): adet bazlı stok takibi kaldırıldı, yerine elle "tükendi" işareti geldi; masa aktarma eklendi; kampanyalar (tek ürün indirimi ve paket menü) eklendi; gün sonu raporu genişletildi ve iş günü 05.00'te başlıyor.
+> **0.4'teki değişiklikler:** 06.12.2026 müşteri görüşmesinin kararları (`docs/gorusmeler/2026-12-06.pdf`): adet bazlı stok takibi kaldırıldı, yerine elle "tükendi" işareti geldi; masa aktarma eklendi; kampanyalı paket menüler eklendi (tek ürün indirimi için yönetici ürünün fiyatını değiştirir); gün sonu raporu genişletildi ve iş günü 05.00'te başlıyor.
 > Bu dosya, dört iş kolunun birbirini beklemeden çalışabilmesi için **neyin hangi adla ve hangi biçimde** üretileceğini tanımlar: varlıklar, ortak değerler, API uç noktaları, SignalR olayları ve fiş verisi.
 > **Nasıl çalışılacağı** (kim hangi klasöre dokunur, iş kayıtları, dal ve PR akışı) repo kökündeki `CONTRIBUTING.md` dosyasındadır.
 > Bu dosyada değişiklik yalnızca `contract/` önekli ayrı bir PR ile yapılır ve **biri arka uçtan, biri ön yüzden iki onay** alır (`CONTRIBUTING.md`, Bölüm 5).
@@ -103,7 +103,7 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | `TABLE_NOT_FOUND` | 404 | QR anahtarı geçersiz |
 | `NOT_FOUND` | 404 | Diğer kayıtlar |
 | `PRODUCT_UNAVAILABLE` | 409 | Ürün menüde değil veya "tükendi" işaretli (sipariş gönderirken ve onaylarken) |
-| `INGREDIENT_NOT_REMOVABLE` | 409 | Çıkarılamaz bir malzeme çıkarılmak istendi |
+| `INGREDIENT_NOT_REMOVABLE` | 409 | Çıkarılamaz ya da pasif bir malzeme çıkarılmak istendi |
 | `ORDER_NOT_PENDING` | 409 | Onay veya ret için sipariş "onay bekliyor" durumunda değil |
 | `ORDER_NOT_EDITABLE` | 409 | Sipariş düzeltilemez veya iptal edilemez durumda |
 | `AMOUNT_EXCEEDS_REMAINING` | 409 | Ödeme tutarı kalan tutardan fazla |
@@ -130,8 +130,6 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Ürün fiyatı | 0,01–99.999,99; en fazla 2 ondalık basamak |
 | Ödeme tutarı | 0'dan büyük, kalan tutardan büyük olamaz, en fazla 2 ondalık basamak |
 | Aktarılan adet | 1 ile satırın adedi arasında |
-| Kampanya fiyatı | 0,01'den büyük ve ürünün normal fiyatından küçük; en fazla 2 ondalık basamak |
-| Kampanya başlığı | `tr` zorunlu, her dil en fazla 100 karakter |
 | Paket menünün içeriği | 2–10 ürün, her biri 1–10 adet; paketin içinde başka paket olamaz |
 | Masa numarası | 1–999, benzersiz |
 | Masa PIN'i | Tam 4 rakam |
@@ -160,7 +158,7 @@ Bu değerler arka uçta `backend/src/Kroren.Api/Shared/Contract/`, ön yüzde `f
 ### 2.1 Roller (`StaffRole`)
 | Değer | Kim | Ne yapabilir |
 |---|---|---|
-| `Manager` | Yönetici | Her şey; menü, fiyat, "tükendi" işareti, kampanya, personel, masa yönetimi, rapor, değişiklik geçmişi |
+| `Manager` | Yönetici | Her şey; menü, fiyat, "tükendi" işareti, paket menü, personel, masa yönetimi, rapor, değişiklik geçmişi |
 | `Cashier` | Kasiyer | Sipariş onay/ret/düzeltme/iptal, ödeme kaydı, masa aktarma, masa ve adisyon görüntüleme |
 | `Waiter` | Garson | Masaları, siparişleri ve adisyonları **görüntüleme**; garson çağrısını kapatma |
 | `Printer` | Kasa bilgisayarındaki fiş programı | Yalnızca fiş işlerini alma ve sonucunu bildirme |
@@ -196,7 +194,7 @@ Approved        → Cancelled   (kasiyer iptal eder)
 | `WaiterCallStatus` | `Open`, `Closed` |
 | `SessionEndReason` | `BillClosed` (adisyon kapandı), `QrRenewed` (QR yenilendi), `TableDeactivated` (masa pasifleşti), `ItemsTransferred` (masanın bütün ürünleri başka masaya aktarıldı) |
 | `Language` | `tr`, `en`, `zh` |
-| `AuditAction` | `OrderApproved`, `OrderRejected`, `OrderItemsChanged`, `OrderCancelled`, `PaymentRecorded`, `PriceChanged`, `SoldOutChanged`, `ProductMenuChanged`, `ItemsTransferred`, `CampaignChanged` |
+| `AuditAction` | `OrderApproved`, `OrderRejected`, `OrderItemsChanged`, `OrderCancelled`, `PaymentRecorded`, `PriceChanged`, `SoldOutChanged`, `ProductMenuChanged`, `ItemsTransferred` |
 
 ---
 
@@ -209,22 +207,20 @@ Approved        → Cancelled   (kasiyer iptal eder)
 | `DiningTable` | Masa | `Id`, `No` (int), `QrKey` (string), `PinHash`, `IsActive` | `No` ve `QrKey` benzersiz. `QrKey` tahmin edilemez, en az 22 karakter rastgele. |
 | `Category` | Kategori | `Id`, `Name` (çok dilli), `SortOrder` | |
 | `Product` | Ürün | `Id`, `CategoryId`, `Name` (çok dilli), `Description` (çok dilli), `Price` (decimal), `IsSoldOut`, `IsBundle`, `ImageUrl`, `IsOnMenu`, `IsFeatured`, `Allergens` (string[]) | `Price > 0`. Silinmez; `IsOnMenu = false` yapılır. `IsSoldOut` yalnızca yönetici tarafından değiştirilir. `IsBundle = true` ise ürün bir paket menüdür (`BundleItem`). |
-| `Ingredient` | Malzeme | `Id`, `ProductId`, `Name` (çok dilli), `IsRemovable` | |
+| `Ingredient` | Malzeme | `Id`, `ProductId`, `Name` (çok dilli), `IsRemovable`, `IsActive` | Silinmez; `IsActive = false` yapılır (geçmiş siparişlerdeki "çıkarılan malzeme" kayıtları bozulmasın diye). Pasif malzeme menüde gösterilmez ve yeni siparişte seçilemez. |
 | `Bill` | Adisyon | `Id`, `TableId`, `Status`, `OpenedAt`, `ClosedAt` | Bir masada aynı anda **en fazla bir** `Open` adisyon (kısmi benzersiz indeks). |
 | `Order` | Sipariş | `Id`, `BillId`, `Status`, `CustomerNote`, `CreatedAt`, `DecidedAt`, `DecidedByStaffId`, `RejectReason`, `IdempotencyKey` | `IdempotencyKey` benzersiz. |
-| `OrderItem` | Sipariş satırı | `Id`, `OrderId`, `BillId`, `ProductId`, `ProductNameTr` (o anki Türkçe ad), `UnitPrice` (o anki fiyat), `CampaignId` (varsa), `Quantity`, `IsCancelled`, `TransferredFromItemId` (varsa) | `Quantity > 0`. `UnitPrice`, `ProductNameTr` ve `CampaignId` sipariş anında yazılır, sonra değişmez. `BillId` satırın **şu an yazıldığı** adisyondur; sipariş anında siparişin adisyonudur, aktarmada değişir. |
+| `OrderItem` | Sipariş satırı | `Id`, `OrderId`, `BillId`, `ProductId`, `ProductNameTr` (o anki Türkçe ad), `UnitPrice` (o anki fiyat), `Quantity`, `IsCancelled`, `TransferredFromItemId` (varsa) | `Quantity > 0`. `UnitPrice` ve `ProductNameTr` sipariş anında yazılır, sonra değişmez. `BillId` satırın **şu an yazıldığı** adisyondur; sipariş anında siparişin adisyonudur, aktarmada değişir. |
 | `OrderItemRemovedIngredient` | Çıkarılan malzeme | `OrderItemId`, `IngredientId` | Birleşik birincil anahtar. |
 | `Payment` | Ödeme | `Id`, `BillId`, `Method`, `Amount`, `RecordedAt`, `RecordedByStaffId`, `IdempotencyKey` | `Amount > 0`. `IdempotencyKey` benzersiz. |
 | `Staff` | Personel | `Id`, `Username`, `FullName`, `Role`, `PasswordHash`, `IsActive` | `Username` benzersiz. Parola yalnızca özet olarak saklanır. |
 | `AuditLog` | Değişiklik kaydı | `Id`, `At`, `StaffId`, `EntityType`, `EntityId`, `Action`, `OldValue` (JSONB), `NewValue` (JSONB), `Note` | Yalnızca eklenir; güncellenmez, silinmez. |
-| `Campaign` | — (yeni, 0.4) | `Id`, `Title` (çok dilli), `Description` (çok dilli), `StartsAt` (boş olabilir), `EndsAt` (boş olabilir), `IsActive`, `SortOrder` | Silinmez; `IsActive = false` yapılır. Tarih alanları boşsa süresizdir. |
-| `CampaignProduct` | — (yeni, 0.4) | `CampaignId`, `ProductId`, `CampaignPrice` (boş olabilir) | Birleşik birincil anahtar. `CampaignPrice` boşsa ürün kampanya bölümünde normal fiyatıyla gösterilir (ör. paket menüler). |
 | `BundleItem` | — (yeni, 0.4) | `BundleProductId`, `ProductId`, `Quantity` | Birleşik birincil anahtar. `BundleProductId` bir paket (`IsBundle = true`) olmalı; `ProductId` paket olamaz. |
 | `TableSession` | — (yeni) | `Id` (Guid), `TableId`, `CreatedAt`, `ExpiresAt`, `RevokedAt`, `RevokeReason` (`SessionEndReason`) | Masa oturumu token'ının `sub` değeri `Id`'dir. |
 | `PrintJob` | — (yeni) | `Id`, `OrderId`, `Type`, `Status`, `Payload` (JSONB, Bölüm 8), `CreatedAt`, `PrintedAt`, `Attempts`, `LastError` | |
 | `WaiterCall` | — (yeni, Could) | `Id`, `TableId`, `Status`, `CreatedAt`, `ClosedAt`, `ClosedByStaffId` | Bir masada en fazla bir `Open` çağrı. |
 
-`Product.IsSoldOut` (0.4'te `Stock` alanının yerine), `OrderItem.BillId` ve `CampaignId`, `Campaign`, `CampaignProduct` ve `BundleItem` 06.12.2026 müşteri görüşmesinin kararlarıyla eklendi. `PrintJob`, `WaiterCall`, `TableSession`, masa PIN'i ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (PIN, mükerrer ödeme) için eklendi. Ödev 3'teki veritabanı şemasında gösterilecek.
+`Product.IsSoldOut` (0.4'te `Stock` alanının yerine), `Product.IsBundle`, `BundleItem`, `OrderItem.BillId`, `OrderItem.TransferredFromItemId` ve `Ingredient.IsActive` 06.12.2026 müşteri görüşmesinin ve ardından alınan ekip kararlarının sonucunda eklendi. Ayrı bir kampanya tablosu yoktur (Bölüm 4, madde 28). `PrintJob`, `WaiterCall`, `TableSession`, masa PIN'i ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (PIN, mükerrer ödeme) için eklendi. Ödev 3'teki veritabanı şemasında gösterilecek.
 
 ---
 
@@ -257,19 +253,20 @@ Approved        → Cancelled   (kasiyer iptal eder)
 
 20. **Ne aktarılır:** Kaynak masanın açık adisyonundaki, `Approved` siparişlere ait ve `IsCancelled = false` olan satırlar. Bütün satırlar ya da seçilen satırlar aktarılabilir. Onay bekleyen siparişin satırları aktarılamaz; önce onaylanır ya da reddedilir.
 21. **Ödeme alınmış adisyon:** Kaynak adisyonda en az bir ödeme varsa aktarma yapılmaz; `409 BILL_HAS_PAYMENTS` döner. (Müşteriyle sonra konuşulacak.)
-22. **Satırın bir kısmı:** Bir satırın adedinin bir kısmı aktarılabilir. Bu durumda satır ikiye bölünür: kaynaktaki satırın adedi azalır; hedefte aynı `OrderId`, `ProductId`, `ProductNameTr`, `UnitPrice`, `CampaignId` ve çıkarılan malzemelerle yeni bir satır oluşur; yeni satırın `TransferredFromItemId` alanı kaynak satırı gösterir. Satırın tamamı aktarılıyorsa yalnızca `BillId` değişir.
+22. **Satırın bir kısmı:** Bir satırın adedinin bir kısmı aktarılabilir. Bu durumda satır ikiye bölünür: kaynaktaki satırın adedi azalır; hedefte aynı `OrderId`, `ProductId`, `ProductNameTr`, `UnitPrice` ve çıkarılan malzemelerle yeni bir satır oluşur; yeni satırın `TransferredFromItemId` alanı kaynak satırı gösterir. Satırın tamamı aktarılıyorsa yalnızca `BillId` değişir.
 23. **Hedef masa:** Hedef masa aktif olmalıdır (`409 TABLE_INACTIVE`). Hedef masanın açık adisyonu yoksa aktarma sırasında açılır. Kaynak ve hedef aynı masa olamaz (`400 VALIDATION_FAILED`).
 24. **Kaynak adisyonun kapanması:** Aktarmadan sonra kaynak adisyonda satır kalmazsa adisyon `Closed` olur ve o masanın oturumları `ItemsTransferred` nedeniyle iptal edilir (madde 19).
 25. **Tek işlem:** Aktarmanın bütün adımları tek bir veritabanı işleminde yapılır; biri başarısız olursa hiçbir satır taşınmaz.
 26. **Kayıt, fiş ve olaylar:** Her aktarma bir `ItemsTransferred` değişiklik kaydı (kaynak masa, hedef masa, satırlar, adetler, tutar), bir `Transfer` fiş işi (Bölüm 8.1) ve iki masa için `TableStatusChanged` olayı üretir. Mutfağa aktarma fişi gönderilmesi müşteriyle teyit edilecek.
 27. **Yetki:** Aktarmayı `Cashier` ve `Manager` yapar.
 
-**Kampanyalar (H18)**
+**Kampanyalı paket menüler (H18)**
 
-28. **Kampanya fiyatı:** Sipariş oluşturulurken bir ürün aktif bir kampanyada (`IsActive = true`, şimdiki zaman `StartsAt`–`EndsAt` aralığında; boş alanlar sınırsız sayılır) ve `CampaignPrice` doluysa satırın `UnitPrice` değeri kampanya fiyatı, `CampaignId` değeri o kampanya olur. Ürün birden fazla aktif kampanyadaysa en düşük kampanya fiyatı uygulanır.
-29. **Fiyat sunucuda belirlenir:** Ön yüzün gönderdiği fiyat dikkate alınmaz; fiyat ve kampanya her zaman sunucuda, sipariş anında belirlenir (madde 6).
-30. **Paket menü:** Paket menü menüde kendi fiyatıyla satılan bir üründür (`IsBundle = true`). Siparişte tek satır olarak yer alır; mutfak fişinde içindeki ürünler ayrı satırlarda basılır (Bölüm 8.1). Paketlerde malzeme çıkarma yoktur.
-31. **Öne çıkanlar:** `IsFeatured = true` ürünler menünün başında "Öne çıkanlar" bölümünde gösterilir. Kampanyalar bölümü bundan da önce gelir.
+28. **Kampanya = paket menü:** Kampanya, kendi fiyatıyla satılan bir paket menüdür (ör. "Döner + Ayran Menü 199 TL"). Ayrı bir kampanya tablosu ve kampanya fiyatı yoktur. Paket menüler "Kampanyalı Menüler" adlı bir kategoride durur. Tek bir ürünü indirime sokmak için yönetici o ürünün fiyatını doğrudan değiştirir (`PriceChanged` kaydı); önceden yazılmış satırlar eski fiyatında kalır (madde 6).
+29. **Fiyat sunucuda belirlenir:** Ön yüzün gönderdiği fiyat dikkate alınmaz; satırın fiyatı her zaman sunucuda, sipariş anında ürünün o anki fiyatından alınır (madde 6).
+30. **Paket menü:** Paket menü (`IsBundle = true`) siparişte tek satır olarak yer alır; mutfak fişinde içindeki ürünler ayrı satırlarda basılır (Bölüm 8.1). Paketlerde malzeme çıkarma yoktur. Paketin içinde başka paket olamaz.
+31. **Menüdeki sıra:** `IsFeatured = true` ürünler menünün en üstünde "Öne çıkanlar" bölümünde gösterilir; ardından kategoriler `SortOrder` sırasıyla gelir. "Kampanyalı Menüler" kategorisi ilk kategoridir.
+32. **[Could] Paket bilgisinin üründe gösterilmesi:** Ön yüz isterse bir ürünün yanında içinde bulunduğu paket menüyü gösterebilir (ör. Ayran'ın yanında "Döner + Ayran Menü'de de var"). Bu bilgi menü yanıtındaki `bundleItems` alanlarından çıkarılır; ek uç nokta yoktur.
 
 ---
 
@@ -300,18 +297,6 @@ Masa oturumu, yanıttaki `tableSessionToken` ile taşınır: `Authorization: Bea
 **`GET /api/public/menu`** — 200
 ```json
 {
-  "campaigns": [
-    {
-      "id": 1,
-      "title": { "tr": "Bu ayın kampanyaları", "en": "This month's offers", "zh": "本月优惠" },
-      "description": { "tr": "", "en": "", "zh": "" },
-      "endsAt": null,
-      "products": [
-        { "productId": 301, "campaignPrice": 150.00 },
-        { "productId": 501, "campaignPrice": null }
-      ]
-    }
-  ],
   "categories": [
     {
       "id": 1,
@@ -323,7 +308,6 @@ Masa oturumu, yanıttaki `tableSessionToken` ile taşınır: `Authorization: Bea
           "name": { "tr": "Mercimek Çorbası", "en": "Lentil Soup", "zh": "扁豆汤" },
           "description": { "tr": "Limon ile servis edilir.", "en": "", "zh": "" },
           "price": 90.00,
-          "campaignPrice": null,
           "imageUrl": "/images/products/101.jpg",
           "isAvailable": true,
           "isFeatured": true,
@@ -339,7 +323,7 @@ Masa oturumu, yanıttaki `tableSessionToken` ile taşınır: `Authorization: Bea
   ]
 }
 ```
-Yalnızca `isOnMenu = true` olan ürünler ve yalnızca şu an aktif kampanyalar gelir. `campaignPrice`, ürüne şu an uygulanacak kampanya fiyatıdır (yoksa `null`). Paket menülerde `bundleItems` içindeki her öğe `{ "productId", "name" (çok dilli), "quantity" }` biçimindedir. Ön yüz önce kampanyaları, sonra öne çıkanları (`isFeatured`), sonra kategorileri gösterir.
+Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan malzemeler gelir. Paket menülerde `bundleItems` içindeki her öğe `{ "productId", "name" (çok dilli), "quantity" }` biçimindedir. Ön yüz önce öne çıkanları (`isFeatured`), sonra kategorileri `sortOrder` sırasıyla gösterir (Bölüm 4, madde 31).
 
 **`POST /api/public/orders`**
 ```json
@@ -424,8 +408,6 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca şu an aktif kampanyalar
 | `POST /api/products`, `PUT /api/products/{id}` | Ürün ekleme ve düzenleme (fiyat dahil). Paket menü için `"isBundle": true` ve `"bundleItems": [ { "productId": 302, "quantity": 1 } ]` | Must |
 | `PATCH /api/products/{id}/menu` | Menüden kaldırma veya geri ekleme (`{ "isOnMenu": false }`) | Must |
 | `PATCH /api/products/{id}/sold-out` | "Tükendi" işaretini koyar ya da kaldırır (`{ "isSoldOut": true }`) | Should |
-| `GET /api/campaigns`, `POST /api/campaigns`, `PUT /api/campaigns/{id}` | Kampanya yönetimi (`title`, `description`, `startsAt`, `endsAt`, `isActive`, `sortOrder`) | Should |
-| `PUT /api/campaigns/{id}/products` | Kampanyadaki ürünleri ve fiyatlarını tümüyle değiştirir (`[ { "productId": 301, "campaignPrice": 150.00 } ]`) | Should |
 | `POST /api/products/{id}/ingredients`, `PUT /api/ingredients/{id}` | Malzeme yönetimi | Should |
 | `POST /api/tables` | Masa ekler (`{ "no": 11, "pin": "1234" }`); QR anahtarı sunucuda üretilir. 409 `DUPLICATE_VALUE` | Must |
 | `PUT /api/tables/{id}` | Masa numarasını, PIN'ini veya aktifliğini değiştirir (`{ "no": 11, "pin": "5678", "isActive": true }`; alanlar isteğe bağlı). 409 `DUPLICATE_VALUE` / `TABLE_HAS_OPEN_BILL` | Must |
@@ -475,7 +457,8 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 - `date`, iş gününün başladığı takvim günüdür; iş günü 05.00'te başlar (Bölüm 1). `businessDay` aynı aralığın UTC karşılığıdır.
 - Nakit ve kart toplamları, iş günü içinde **kaydedilen ödemelerden** hesaplanır.
 - Ürün satışları, iş günü içinde **onaylanan** siparişlerin iptal edilmemiş satırlarından hesaplanır; aktarılan satırlar bir kez sayılır. Liste adede göre çoktan aza sıralıdır; `topProduct` ilk üründür.
-- Paket menü kendi adıyla tek ürün olarak sayılır. Kampanya fiyatıyla satılan satırlar `revenue`'ya kampanya fiyatıyla girer.
+- Paket menü kendi adıyla tek ürün olarak sayılır. `revenue`, satırlara yazılmış fiyatlardan (`UnitPrice × Quantity`) hesaplanır; gün içinde fiyat değiştiyse her satır kendi fiyatıyla girer.
+- **[KARAR, Elif ile teyit edilecek]** Rapor saklanmaz; her istekte o iş gününün ödeme ve sipariş kayıtlarından hesaplanır. Kayıtlar silinmediği için geçmiş günlerin raporu da her zaman açılabilir.
 - Ödemesi ve satışı olmayan günde toplamlar `0.00`, `products` boş liste ve `topProduct` `null`'dır.
 - Rapor yalnızca yöneticiye açıktır; satış bilgisi masadaki müşteriye hiçbir yanıtta gönderilmez.
 
@@ -496,10 +479,10 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
   "printStatus": null,
   "items": [
     { "id": 5001, "productId": 101, "productName": { "tr": "Mercimek Çorbası", "en": "Lentil Soup", "zh": "扁豆汤" },
-      "billId": 310, "unitPrice": 90.00, "campaignId": null, "quantity": 2, "lineTotal": 180.00, "isCancelled": false,
+      "billId": 310, "unitPrice": 90.00, "quantity": 2, "lineTotal": 180.00, "isCancelled": false,
       "removedIngredients": [ { "id": 1001, "name": { "tr": "Limon", "en": "Lemon", "zh": "柠檬" } } ] },
     { "id": 5002, "productId": 201, "productName": { "tr": "Ayran", "en": "Ayran", "zh": "酸奶饮料" },
-      "billId": 310, "unitPrice": 35.00, "campaignId": null, "quantity": 1, "lineTotal": 35.00, "isCancelled": false,
+      "billId": 310, "unitPrice": 35.00, "quantity": 1, "lineTotal": 35.00, "isCancelled": false,
       "removedIngredients": [] }
   ],
   "total": 215.00
@@ -540,7 +523,7 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 | Onay, ret, düzeltme, iptal | — | — | ✓ | ✓ |
 | Ödeme kaydı | — | — | ✓ | ✓ |
 | Masa aktarma | — | — | ✓ | ✓ |
-| Menü, fiyat, "tükendi" işareti, kampanya, personel | — | — | — | ✓ |
+| Menü, fiyat, "tükendi" işareti, paket menü, personel | — | — | — | ✓ |
 | Masa ekleme, PIN, QR yenileme | — | — | — | ✓ |
 | Rapor ve değişiklik geçmişi | — | — | — | ✓ |
 
@@ -569,7 +552,7 @@ Müşteri oturumu hem `table-{tableId}` hem `tables` grubuna eklenir. Gruplama `
 | `OrderStatusChanged` | `staff`, `table-{id}` | Onay, ret, iptal, düzeltme | `{ orderId, tableNo, status, printStatus }` |
 | `PaymentRecorded` | `staff` | Ödeme kaydedilince | `{ billId, tableNo, paymentId, method, amount, remaining, billStatus }` |
 | `TableStatusChanged` | `staff` | Masa durumu değişince | Table nesnesi |
-| `ProductAvailabilityChanged` | `staff`, `tables` | "Tükendi" işareti, menüden kaldırma ya da kampanya fiyatı değişince | `{ productId, isAvailable, campaignPrice }` |
+| `ProductAvailabilityChanged` | `staff`, `tables` | "Tükendi" işareti değişince ya da ürün menüye eklenip menüden kaldırılınca | `{ productId, isAvailable }` |
 | `WaiterCalled` | `staff` | Garson çağrılınca | `{ callId, tableNo, createdAt }` |
 | `PrintJobCreated` | `printer` | Fiş işi oluşunca | PrintJob nesnesi (Bölüm 8) |
 | `PrintJobStatusChanged` | `staff` | Fiş basılınca, hata verince veya yeniden gönderilince | `{ printJobId, orderId, tableNo, status, lastError }` |
@@ -673,10 +656,9 @@ Sahte API'ler, testler ve demolar bu değerleri kullanır; böylece herkesin ör
 | Tür | Kayıtlar |
 |---|---|
 | Masalar | 1–10 numaralı masalar, hepsi aktif. Masa 7: `qrKey = "k7Qm2xR9vLp4Tn8wYb3Hs1"`, PIN `4821`. Diğer masaların PIN'i deneme verisinde masa numarasının 4 haneye sıfırla tamamlanmış hâlidir (Masa 3: `0003`, Masa 10: `0010`). |
-| Kategoriler | 1 Çorbalar · 2 Ana Yemekler · 3 İçecekler · 4 Tatlılar |
-| Ürünler | 101 Mercimek Çorbası 90,00 TL, öne çıkan (malzeme: Limon, çıkarılabilir) · 201 Ayran 35,00 TL · 301 Mantı 180,00 TL (malzeme: Yoğurt çıkarılabilir, Hamur çıkarılamaz) · 302 Tavuk Döner 160,00 TL · 401 Künefe 120,00 TL, **tükendi** (H9 örneği) · 501 Döner + Ayran Menü 199,00 TL, paket (1 × 302, 1 × 201) |
+| Kategoriler | 5 Kampanyalı Menüler (sıra 0) · 1 Çorbalar · 2 Ana Yemekler · 3 İçecekler · 4 Tatlılar |
+| Ürünler | 101 Mercimek Çorbası 90,00 TL, öne çıkan (malzeme: Limon, çıkarılabilir) · 201 Ayran 35,00 TL · 301 Mantı 180,00 TL (malzeme: Yoğurt çıkarılabilir, Hamur çıkarılamaz) · 302 Tavuk Döner 160,00 TL · 401 Künefe 120,00 TL, **tükendi** (H9 örneği) · 501 Döner + Ayran Menü 199,00 TL, paket (1 × 302, 1 × 201), "Kampanyalı Menüler" kategorisinde |
 | Personel | `yonetici` (Manager) · `kasa1` Ayşe Kaya (Cashier) · `garson1` (Waiter) · `yazici` (Printer). Deneme parolaları yalnızca seed dosyasında durur, repoya gerçek parola girmez. |
-| Kampanyalar | 1 "Bu ayın kampanyaları": 301 Mantı 150,00 TL, 501 Döner + Ayran Menü (kendi fiyatıyla); süresiz, aktif |
 | Örnek senaryo | Masa 7: 2 Mercimek + 1 Ayran = **215,00 TL**; 100,00 TL nakit sonrası kalan **115,00 TL** (H2, H4). |
 
 Deneme verisi geliştirme ortamında uygulama açılırken yüklenir; üretim ortamında yüklenmez.
@@ -691,7 +673,7 @@ Bu sözleşmedeki her uç nokta, her yanıt kodu ve her iş kuralı otomatik bir
 
 | Tür | Neyi doğrular | Nerede | Kim yazar |
 |---|---|---|---|
-| Birim | Bölüm 4'teki iş kuralları ve hesaplar (kalan tutar, satılabilirlik ve tükendi, adisyon kapanışı, fiyatın satıra kopyalanması, kampanya fiyatı, aktarmada satır bölme, iş günü sınırları) | `backend/tests/Kroren.Tests/Unit/<Özellik>/` | Kodu yazan |
+| Birim | Bölüm 4'teki iş kuralları ve hesaplar (kalan tutar, satılabilirlik ve tükendi, adisyon kapanışı, fiyatın satıra kopyalanması, aktarmada satır bölme, iş günü sınırları) | `backend/tests/Kroren.Tests/Unit/<Özellik>/` | Kodu yazan |
 | Entegrasyon | Bölüm 5'teki uç noktalar: her yanıt kodu, yetki (401/403), veritabanıyla birlikte | `backend/tests/Kroren.Tests/Integration/<Özellik>/` | Kodu yazan |
 | SignalR | Bölüm 7'deki olayların doğru gruba, doğru veriyle gitmesi; gruplama ve oturum iptali | `Integration/Hubs/` | D · Haberleşme |
 | Fiş uç noktaları | Bölüm 8.2'deki durum geçişleri ve yanıt kodları | `Unit/Printing/`, `Integration/Printing/` | D · Haberleşme |
@@ -747,7 +729,9 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [ ] Alan sınırları (Bölüm 1.3)
 - [x] Masa birleştirme yok, masa aktarma var (06.12.2026 görüşmesi ve ekip kararı)
 - [ ] Müşteriyle teyit: ödeme alınmış masada aktarma ihtiyacı; mutfağa aktarma fişi; tükenen ürün gizlensin mi soluk mu görünsün (Bölüm 4)
-- [ ] Müşteriyle teyit: kampanyalar için tarih aralığı gerekiyor mu (alanlar şimdilik boş bırakılabilir)
+- [x] Kampanya yalnızca paket menüdür; tek ürün indirimi için fiyat değiştirilir; ayrı kampanya tablosu yok (07.12.2026 ekip kararı). Tarih aralığı gerekirse ileride eklenir.
+- [x] Malzeme silinmez, `IsActive` ile gizlenir (07.12.2026 ekip kararı)
+- [ ] Gün sonu raporu her istekte kayıtlardan hesaplanır, özet tablo tutulmaz: A iş kolunda (Samet, Elif) teyit edilecek
 
 ## Ek · Ön yüz demosunun bu sözleşmeye uyarlanması (C iş kolu)
 
@@ -766,6 +750,6 @@ Demo (`kroren.zip`) bu sözleşmeden önce yazıldı. Gerçek API'ye geçerken �
 | Ön yüzde hesaplanan toplamlar | Sunucudan gelen `total`, `paid`, `remaining` |
 | SignalR olay adları | Aynı kalır; `StockUpdated` → `ProductAvailabilityChanged`; `PrintJobCreated`, `PrintJobStatusChanged` ve `SessionEnded` eklendi |
 | `Product.stock` | `isSoldOut` (yönetici işaretler); müşteriye yalnızca `isAvailable` gider |
-| Menüde "Şefin Seçimi", "En Çok Satanlar" filtreleri | Kampanyalar bölümü ve öne çıkanlar (`isFeatured`); en çok satan bilgisi müşteriye gösterilmez |
+| Menüde "Şefin Seçimi", "En Çok Satanlar" filtreleri | "Kampanyalı Menüler" kategorisi ve öne çıkanlar (`isFeatured`); en çok satan bilgisi müşteriye gösterilmez |
 | `API_BASE_URL = 'http://localhost:5000/api'` | Göreli `/api`; `vite.config.ts` içinde `/api` ve `/hubs` için proxy (Bölüm 1) |
 | Menü adresi `/menu?masa=7` | `/masa/<qrKey>`; masa numarası oturum yanıtından gelir |
