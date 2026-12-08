@@ -18,4 +18,4 @@ Restoran müşterilerinin masadaki QR kodu okutarak sipariş verdiği, siparişi
 * Sude Ciğer - 1030510872
 
 ## Müşteri Bilgisi
-* Osman Bolat, Kroren (İletişim yüz yüze yürütülür)
+* Kadir Karaoğlu, Kroren Kayseri şubesi (İletişim yüz yüze yürütülür)
