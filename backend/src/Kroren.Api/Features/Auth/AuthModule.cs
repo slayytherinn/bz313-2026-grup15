@@ -1,3 +1,9 @@
+using System.Text;
+using Kroren.Api.Shared.Contract;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
 namespace Kroren.Api.Features.Auth;
 
 /// <summary>
@@ -9,13 +15,84 @@ public static class AuthModule
 {
     public static IServiceCollection AddAuthFeature(this IServiceCollection services)
     {
-        // Bu özelliğin servis kayıtları buraya eklenir.
+        // 1) Ayarlar: appsettings "Jwt" bölümü. Eksik ya da kısa anahtarla uygulama hiç açılmaz.
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Issuer) && !string.IsNullOrWhiteSpace(o.Audience),
+                "Jwt:Issuer ve Jwt:Audience ayarlanmalı.")
+            .Validate(o => Encoding.UTF8.GetByteCount(o.SigningKey) >= 32,
+                "Jwt:SigningKey en az 32 bayt olmalı.")
+            .ValidateOnStart();
+
+        // 2) Token üreten servis (personel girişi ve masa oturumu bunu kullanır).
+        services.AddSingleton(sp => new TokenService(
+            sp.GetRequiredService<IOptions<JwtOptions>>().Value,
+            sp.GetRequiredService<TimeProvider>()));
+
+        // 3) Kapı görevlisi: gelen her isteğin token'ını denetler (CONTRACT Bölüm 1.4).
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
+            {
+                bearer.MapInboundClaims = false; // "sub", "name", "role" adları olduğu gibi kalsın
+                bearer.TokenValidationParameters = jwt.Value.CreateValidationParameters();
+                bearer.Events = new JwtBearerEvents
+                {
+                    // SignalR tarayıcıda başlık gönderemez; token /hubs isteklerinde ?access_token= ile gelir.
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(accessToken) &&
+                            context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                            context.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    },
+
+                    // Rol yetmiyorsa 403 + FORBIDDEN_ROLE (CONTRACT Bölüm 1.2).
+                    OnForbidden = async context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        var problems = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+                        await problems.WriteAsync(new ProblemDetailsContext
+                        {
+                            HttpContext = context.HttpContext,
+                            ProblemDetails = new ProblemDetails
+                            {
+                                Status = StatusCodes.Status403Forbidden,
+                                Title = "Bu işlem için yetkiniz yok.",
+                                Extensions = { ["code"] = ErrorCodes.ForbiddenRole },
+                            },
+                        });
+                    },
+                };
+            });
+
+        // 4) Tabelalar: hangi rol hangi kapıdan geçer.
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AuthPolicies.ManagerOnly, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(nameof(StaffRole.Manager)))
+            .AddPolicy(AuthPolicies.CashierOrManager, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(nameof(StaffRole.Manager), nameof(StaffRole.Cashier)))
+            .AddPolicy(AuthPolicies.AnyStaff, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(nameof(StaffRole.Manager), nameof(StaffRole.Cashier), nameof(StaffRole.Waiter)))
+            .AddPolicy(AuthPolicies.PrinterOnly, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(nameof(StaffRole.Printer)))
+            .AddPolicy(AuthPolicies.TableSession, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(AuthClaims.TableSessionRole));
+
         return services;
     }
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        // POST /api/auth/login ve GET /api/auth/me, Staff tablosu gelince eklenecek.
         return api;
     }
 }
