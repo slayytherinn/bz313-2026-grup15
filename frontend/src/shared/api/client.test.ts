@@ -1,0 +1,65 @@
+import { http, HttpResponse } from 'msw';
+import { server } from '../../mocks/server';
+import { MOCK_PASSWORD } from '../../mocks/data';
+import { apiRequest, newIdempotencyKey, setTokenProvider } from './client';
+import { ApiError, isApiError } from './problem';
+
+describe('API istemcisi', () => {
+  afterEach(() => setTokenProvider(() => null));
+
+  it('Sözleşme B1.1 · Hata yanıtı ApiError olur ve code alanını taşır', async () => {
+    // Verilen: yanlış parola
+    // Ne zaman: giriş isteği gönderilir
+    const request = apiRequest('/auth/login', {
+      method: 'POST',
+      body: { username: 'kasa1', password: 'yanlis-parola' },
+    });
+
+    // O zaman: 401 ve INVALID_CREDENTIALS kodu gelir
+    await expect(request).rejects.toBeInstanceOf(ApiError);
+    await request.catch((error: unknown) => {
+      expect(isApiError(error, 'INVALID_CREDENTIALS')).toBe(true);
+      expect((error as ApiError).status).toBe(401);
+    });
+  });
+
+  it('Sözleşme B1 · Başarılı yanıt JSON olarak döner', async () => {
+    // Verilen: doğru kullanıcı adı ve parola
+    // Ne zaman: giriş isteği gönderilir
+    const result = await apiRequest<{ user: { role: string } }>('/auth/login', {
+      method: 'POST',
+      body: { username: 'kasa1', password: MOCK_PASSWORD },
+    });
+
+    // O zaman: kullanıcı rolü gelir
+    expect(result.user.role).toBe('Cashier');
+  });
+
+  it('Sözleşme B1 · Token ve Idempotency-Key başlıkları gönderilir', async () => {
+    // Verilen: giriş yapılmış ve bir işlem anahtarı üretilmiş
+    let headers: Headers | undefined;
+    server.use(
+      http.post('/api/bills/310/payments', ({ request }) => {
+        headers = request.headers;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    setTokenProvider(() => 'ornek-token');
+    const key = newIdempotencyKey();
+
+    // Ne zaman: ödeme isteği gönderilir
+    await apiRequest('/bills/310/payments', {
+      method: 'POST',
+      body: { method: 'Cash', amount: 100.0 },
+      idempotencyKey: key,
+    });
+
+    // O zaman: iki başlık da istekte bulunur
+    expect(headers?.get('Authorization')).toBe('Bearer ornek-token');
+    expect(headers?.get('Idempotency-Key')).toBe(key);
+  });
+
+  it('Sözleşme B1 · Her işlem için farklı Idempotency-Key üretilir', () => {
+    expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
+  });
+});
