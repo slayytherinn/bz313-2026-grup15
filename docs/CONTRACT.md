@@ -1,6 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.4 (taslak) · **Tarih:** 07.12.2026
+> **Sürüm:** 0.5 (taslak) · **Tarih:** 08.12.2026
+> **0.5'teki değişiklikler:** Masa PIN'i kaldırıldı (08.12.2026 ekip kararı): müşteri QR kodu okutunca masa oturumu açılır ve menü gelir. Bu nedenle gereksinim raporundaki H1'in PIN'li kabul ölçütleri uygulanmaz. Satır iptalinin nasıl kaydedileceği netleşti (Bölüm 4, madde 10). Adisyon kilidi açık kararlara eklendi (Bölüm 11).
 > **0.4'teki değişiklikler:** 06.12.2026 müşteri görüşmesinin kararları (`docs/gorusmeler/2026-12-06.pdf`): adet bazlı stok takibi kaldırıldı, yerine elle "tükendi" işareti geldi; masa aktarma eklendi; kampanyalı paket menüler eklendi (tek ürün indirimi için yönetici ürünün fiyatını değiştirir); gün sonu raporu genişletildi ve iş günü 05.00'te başlıyor.
 > Bu dosya, dört iş kolunun birbirini beklemeden çalışabilmesi için **neyin hangi adla ve hangi biçimde** üretileceğini tanımlar: varlıklar, ortak değerler, API uç noktaları, SignalR olayları ve fiş verisi.
 > **Nasıl çalışılacağı** (kim hangi klasöre dokunur, iş kayıtları, dal ve PR akışı) repo kökündeki `CONTRIBUTING.md` dosyasındadır.
@@ -45,7 +46,7 @@ Kaynaklar: Fizibilite raporu, Gereksinim ve Risk Raporu (H1–H15, KS-1–KS-3, 
 | İş günü | Bir iş günü Europe/Istanbul saatiyle **05.00'te başlar, ertesi gün 05.00'te biter**. "6 Aralık" iş günü, 6 Aralık 05.00 – 7 Aralık 05.00 arasıdır. Raporlar ve tarih filtreleri iş gününe göre çalışır. Restoran 11.00'de açılır ve 05.00'te her zaman kapalıdır. |
 | Kimlik doğrulama | **[KARAR]** JWT: `Authorization: Bearer <token>`. SignalR'da `?access_token=<token>`. Token içeriği Bölüm 1.4'te. |
 | Ön yüz–arka uç bağlantısı | **[KARAR]** Ön yüz API'yi göreli adresle çağırır (`/api/...`, `/hubs/...`). Geliştirmede Vite proxy bu istekleri `http://localhost:5000`'e yönlendirir; arka uç CORS açmaz. Canlıda ön yüz ve arka uç aynı alan adından sunulur. |
-| QR adresi | **[KARAR]** Masadaki QR kodun içindeki adres: `<ön yüz adresi>/masa/<qrKey>` (ör. `https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1`). Ön yüz bu sayfada PIN'i ister ve `POST /api/public/sessions`'ı çağırır. QR görseli ön yüzde bu adresten üretilir. Arka uç ön yüz adresini `appsettings` içindeki `App:PublicBaseUrl` ayarından okur. |
+| QR adresi | **[KARAR]** Masadaki QR kodun içindeki adres: `<ön yüz adresi>/masa/<qrKey>` (ör. `https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1`). Ön yüz bu sayfa açılınca `POST /api/public/sessions`'ı çağırır ve menüyü gösterir. QR görseli ön yüzde bu adresten üretilir. Arka uç ön yüz adresini `appsettings` içindeki `App:PublicBaseUrl` ayarından okur. |
 | Tekrarlanan istek koruması | Sipariş gönderme ve ödeme kaydında `Idempotency-Key` başlığı zorunlu (ön yüz her işlem için bir UUID üretir). Aynı anahtarla gelen ikinci istek yeni kayıt oluşturmaz, ilk yanıtı döndürür. |
 
 ### 1.1 Hata yanıtı
@@ -84,11 +85,10 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | HTTP kodu | Ne zaman |
 |---|---|
 | 400 | İstek biçimi veya alan değeri geçersiz (boş sepet, negatif fiyat). `errors` alanında alan bazında hatalar olabilir. |
-| 401 | Giriş yapılmamış, token veya masa oturumu geçersiz, PIN yanlış. |
+| 401 | Giriş yapılmamış, token veya masa oturumu geçersiz. |
 | 403 | Giriş yapılmış ama rol yetmiyor (kasiyer fiyat değiştirmeye çalışıyor). |
 | 404 | Kayıt yok (geçersiz QR anahtarı dahil). |
 | 409 | İstek, kaydın **mevcut durumuyla** çelişiyor (zaten onaylanmış sipariş, kalan tutardan fazla ödeme, tükenmiş ürün). |
-| 429 | Çok sık deneme (yanlış PIN sınırı). |
 
 ### 1.2 Hata kodları
 
@@ -97,7 +97,6 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | `VALIDATION_FAILED` | 400 | Alan değerleri geçersiz |
 | `EMPTY_CART` | 400 | Siparişte hiç ürün yok |
 | `INVALID_CREDENTIALS` | 401 | Kullanıcı adı veya parola hatalı |
-| `INVALID_TABLE_PIN` | 401 | Masa PIN'i hatalı veya boş |
 | `TABLE_SESSION_REQUIRED` | 401 | Masa oturumu yok veya süresi dolmuş |
 | `FORBIDDEN_ROLE` | 403 | Rol bu işlem için yetkili değil |
 | `TABLE_NOT_FOUND` | 404 | QR anahtarı geçersiz |
@@ -115,7 +114,6 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | `TABLE_INACTIVE` | 409 | Hedef masa pasif |
 | `PRINT_JOB_NOT_FAILED` | 409 | Yalnızca `Failed` durumundaki fiş işi yeniden gönderilebilir |
 | `PRINT_JOB_NOT_PENDING` | 409 | Fiş programı, `Pending` olmayan bir iş için mevcut durumla çelişen bir sonuç bildirdi (Bölüm 8.2) |
-| `TOO_MANY_ATTEMPTS` | 429 | Çok sayıda yanlış PIN denemesi |
 
 ### 1.3 Alan sınırları
 
@@ -132,7 +130,6 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Aktarılan adet | 1 ile satırın adedi arasında |
 | Paket menünün içeriği | 2–10 ürün, her biri 1–10 adet; paketin içinde başka paket olamaz |
 | Masa numarası | 1–999, benzersiz |
-| Masa PIN'i | Tam 4 rakam |
 | Ürün ve kategori adı | `tr` zorunlu, her dil en fazla 100 karakter |
 | Ürün açıklaması | Her dil en fazla 500 karakter |
 | Ürün görseli | JPEG veya PNG, en fazla 2 MB |
@@ -204,7 +201,7 @@ Approved        → Cancelled   (kasiyer iptal eder)
 
 | Varlık (C#) | Veri modeli | Alanlar | Kısıtlar |
 |---|---|---|---|
-| `DiningTable` | Masa | `Id`, `No` (int), `QrKey` (string), `PinHash`, `IsActive` | `No` ve `QrKey` benzersiz. `QrKey` tahmin edilemez, en az 22 karakter rastgele. |
+| `DiningTable` | Masa | `Id`, `No` (int), `QrKey` (string), `IsActive` | `No` ve `QrKey` benzersiz. `QrKey` tahmin edilemez, en az 22 karakter rastgele. |
 | `Category` | Kategori | `Id`, `Name` (çok dilli), `SortOrder` | |
 | `Product` | Ürün | `Id`, `CategoryId`, `Name` (çok dilli), `Description` (çok dilli), `Price` (decimal), `IsSoldOut`, `IsBundle`, `ImageUrl`, `IsOnMenu`, `IsFeatured`, `Allergens` (string[]) | `Price > 0`. Silinmez; `IsOnMenu = false` yapılır. `IsSoldOut` yalnızca yönetici tarafından değiştirilir. `IsBundle = true` ise ürün bir paket menüdür (`BundleItem`). |
 | `Ingredient` | Malzeme | `Id`, `ProductId`, `Name` (çok dilli), `IsRemovable`, `IsActive` | Silinmez; `IsActive = false` yapılır (geçmiş siparişlerdeki "çıkarılan malzeme" kayıtları bozulmasın diye). Pasif malzeme menüde gösterilmez ve yeni siparişte seçilemez. |
@@ -220,7 +217,7 @@ Approved        → Cancelled   (kasiyer iptal eder)
 | `PrintJob` | — (yeni) | `Id`, `OrderId`, `Type`, `Status`, `Payload` (JSONB, Bölüm 8), `CreatedAt`, `PrintedAt`, `Attempts`, `LastError` | |
 | `WaiterCall` | — (yeni, Could) | `Id`, `TableId`, `Status`, `CreatedAt`, `ClosedAt`, `ClosedByStaffId` | Bir masada en fazla bir `Open` çağrı. |
 
-`Product.IsSoldOut` (0.4'te `Stock` alanının yerine), `Product.IsBundle`, `BundleItem`, `OrderItem.BillId`, `OrderItem.TransferredFromItemId` ve `Ingredient.IsActive` 06.12.2026 müşteri görüşmesinin ve ardından alınan ekip kararlarının sonucunda eklendi. Ayrı bir kampanya tablosu yoktur (Bölüm 4, madde 28). `PrintJob`, `WaiterCall`, `TableSession`, masa PIN'i ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (PIN, mükerrer ödeme) için eklendi. Ödev 3'teki veritabanı şemasında gösterilecek.
+`Product.IsSoldOut` (0.4'te `Stock` alanının yerine), `Product.IsBundle`, `BundleItem`, `OrderItem.BillId`, `OrderItem.TransferredFromItemId` ve `Ingredient.IsActive` 06.12.2026 müşteri görüşmesinin ve ardından alınan ekip kararlarının sonucunda eklendi. Ayrı bir kampanya tablosu yoktur (Bölüm 4, madde 28). `PrintJob`, `WaiterCall`, `TableSession` ve `IdempotencyKey` alanları Ödev 2 veri modelinde yoktu; gereksinim raporundaki H6, H7 ve işlevsel olmayan gereksinimler (mükerrer ödeme) için eklendi. Masa PIN'i 0.5'te kaldırıldı (Bölüm 4, madde 14). Ödev 3'teki veritabanı şemasında gösterilecek.
 
 ---
 
@@ -233,15 +230,15 @@ Approved        → Cancelled   (kasiyer iptal eder)
 5. **Adisyon kapanışı:** Bir ödeme kaydedildikten sonra kalan `0.00` olursa adisyon `Closed` olur. Kapanmış adisyona sipariş veya ödeme eklenmez.
 6. **Fiyat:** Sipariş oluşturulurken ürünün o anki fiyatı `OrderItem.UnitPrice`'a kopyalanır. Fiyat değişikliği yalnızca yeni siparişleri etkiler (H8).
 7. **Tükendi işareti:** Adet bazlı stok takibi yoktur. Yönetici bir ürünü elle "tükendi" olarak işaretler ya da işareti kaldırır (H9). Bir paket menü, kendisi ya da içindeki ürünlerden biri "tükendi" ise satılamaz.
-8. **Satılabilirlik:** `isAvailable = IsOnMenu && !IsSoldOut` (paket menüde içindeki bütün ürünler için de aynı koşul). Satılamayan ürün sepete eklenemez; sipariş gönderilirken ya da **onaylanırken** siparişte satılamayan bir ürün varsa `409 PRODUCT_UNAVAILABLE` döner. Kasiyer siparişi düzeltir (satırın adedini 0 yapar) ya da reddeder.
+8. **Satılabilirlik:** `isAvailable = IsOnMenu && !IsSoldOut` (paket menüde içindeki bütün ürünler için de aynı koşul). Satılamayan ürün sepete eklenemez; sipariş gönderilirken ya da **onaylanırken** siparişte satılamayan bir ürün varsa `409 PRODUCT_UNAVAILABLE` döner. Kasiyer siparişi düzeltir (satırı iptal eder, madde 10) ya da reddeder.
 9. **Geçmiş siparişler:** "Tükendi" işareti onaylanmış siparişleri ve adisyonları etkilemez. Tükenmiş ürünün menüde gizlenmesi mi soluk gösterilmesi mi müşteriyle teyit edilecek; bu bir ön yüz kararıdır, API her iki durumda da ürünü `isAvailable = false` ile döner.
-10. **Düzeltme:** `PendingApproval` ve `Approved` siparişlerde yapılabilir. `Approved` siparişte yapılan her düzeltme bir `AuditLog` kaydı ve bir `Update` fiş işi üretir.
+10. **Düzeltme:** `PendingApproval` ve `Approved` siparişlerde yapılabilir. `Approved` siparişte yapılan her düzeltme bir `AuditLog` kaydı ve bir `Update` fiş işi üretir. **Satır iptalinde `Quantity` değişmez, `IsCancelled = true` olur; istekteki adet `0` yalnızca iptal işaretidir.** Böylece iptal edilen adet fişte ve değişiklik kaydında görünür.
 11. **Fiş:** Onay, `New` tipinde bir fiş işi oluşturur. Aynı fiş işi en fazla bir kez `Printed` olur (H6).
 12. **Mükerrer istek:** Aynı `Idempotency-Key` ile ikinci istek gelirse yeni kayıt oluşmaz, ilk isteğin yanıtı aynen döner (KS-3, 3b).
 13. **Değişiklik kaydı:** `AuditAction` listesindeki her işlem bir `AuditLog` kaydı oluşturur: kim, ne zaman, eski ve yeni değer.
-14. **Masa PIN'i:** **[KARAR]** 4 haneli. Aynı masada 5 yanlış denemeden sonra 5 dakika boyunca `429 TOO_MANY_ATTEMPTS`.
+14. **Masa PIN'i yoktur (0.5):** Müşteri QR kodu okutunca masa oturumu açılır ve menü gelir. Dışarıdan gönderilen sahte siparişe karşı koruma kasiyer onayıdır: hiçbir sipariş onaylanmadan mutfağa gitmez ve adisyon toplamına girmez. QR kötüye kullanılırsa yönetici masanın QR'ını yeniler (madde 17).
 15. **Masa oturumu:** **[KARAR]** 3 saat geçerli. Masanın adisyonu kapanınca (ödemeyle ya da bütün ürünleri aktarılınca) o masanın oturumları da geçersiz olur.
-16. **PIN saklama:** PIN özet (hash) olarak saklanır; sistem PIN'i kimseye geri gösteremez. Yönetici PIN'i belirlerken yeni değeri kendisi girer ve masa kartına yazar. Unutulan PIN yeniden belirlenir.
+16. *(0.5'te kaldırıldı: PIN saklama kuralı. Madde numaraları testlerdeki `B4-M…` etiketleri bozulmasın diye değiştirilmedi.)*
 17. **QR yenileme:** Yeni QR anahtarı üretildiğinde eski anahtar geçersiz olur; eski QR ile açılmış masa oturumları da sona erer. Açık adisyon ve siparişler etkilenmez.
 18. **Masa kaldırma:** Masa silinmez, `IsActive = false` yapılır. Açık adisyonu olan masa pasifleştirilemez; bu durumda `409 TABLE_HAS_OPEN_BILL` döner.
 19. **Oturum iptali:** Adisyon kapanınca, QR yenilenince veya masa pasifleşince o masanın açık bütün `TableSession` kayıtları `RevokedAt` ve `RevokeReason` alır. Ardından:
@@ -278,7 +275,7 @@ Temel adres: `/api`. Öncelik sütunu, gereksinim raporundaki MoSCoW önceliğid
 
 | Metot ve yol | Ne yapar | Yanıtlar | Öncelik |
 |---|---|---|---|
-| `POST /api/public/sessions` | QR anahtarı ve PIN ile masa oturumu açar | 200, 401 `INVALID_TABLE_PIN`, 404 `TABLE_NOT_FOUND`, 429 | Must |
+| `POST /api/public/sessions` | QR anahtarıyla masa oturumu açar | 200, 404 `TABLE_NOT_FOUND` | Must |
 | `GET /api/public/menu` | Menüdeki kategoriler ve ürünler | 200, 401 | Must |
 | `POST /api/public/orders` | Sipariş gönderir (`Idempotency-Key` zorunlu) | 201, 400 `EMPTY_CART`, 401, 409 `PRODUCT_UNAVAILABLE` / `INGREDIENT_NOT_REMOVABLE` | Must |
 | `GET /api/public/orders` | Bu masanın açık adisyonundaki siparişler ve durumları | 200, 401 | Could |
@@ -289,7 +286,7 @@ Masa oturumu, yanıttaki `tableSessionToken` ile taşınır: `Authorization: Bea
 **`POST /api/public/sessions`**
 ```json
 // istek
-{ "qrKey": "k7Qm2xR9vLp4Tn8wYb3Hs1", "pin": "4821" }
+{ "qrKey": "k7Qm2xR9vLp4Tn8wYb3Hs1" }
 // 200
 { "tableSessionToken": "eyJ...", "tableId": 7, "tableNo": 7, "expiresAt": "2026-12-05T19:42:00Z" }
 ```
@@ -362,7 +359,7 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 | `GET /api/orders/{id}` | Tek sipariş | M, C, W | 200, 404 | Must |
 | `POST /api/orders/{id}/approve` | Onaylar: satılabilirlik kontrol edilir, fiş işi oluşur | M, C | 200, 403, 409 `ORDER_NOT_PENDING` / `PRODUCT_UNAVAILABLE` | Must |
 | `POST /api/orders/{id}/reject` | Reddeder (`{ "reason": "..." }`) | M, C | 200, 403, 409 `ORDER_NOT_PENDING` | Must |
-| `PUT /api/orders/{id}/items` | Satır adetlerini düzeltir; adet `0` = satır iptali | M, C | 200, 403, 409 `ORDER_NOT_EDITABLE` | Should |
+| `PUT /api/orders/{id}/items` | Satır adetlerini düzeltir; adet `0` = satır iptali (veritabanında adet değişmez, `IsCancelled = true` olur; Bölüm 4, madde 10) | M, C | 200, 403, 409 `ORDER_NOT_EDITABLE` | Should |
 | `POST /api/orders/{id}/cancel` | Onaylanmış siparişi iptal eder | M, C | 200, 403, 409 `ORDER_NOT_EDITABLE` | Should |
 | `GET /api/bills/{id}` | Adisyon: satırlar, ödemeler, toplam, ödenen, kalan | M, C, W | 200, 404 | Must |
 | `POST /api/bills/{id}/transfer` | Kaynak adisyondaki satırları başka masaya aktarır (Bölüm 4, madde 20–27) | M, C | 200, 400, 401, 403, 404, 409 `BILL_CLOSED` / `BILL_HAS_PAYMENTS` / `ORDER_ITEM_NOT_TRANSFERABLE` / `TABLE_INACTIVE` | Must |
@@ -409,8 +406,8 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 | `PATCH /api/products/{id}/menu` | Menüden kaldırma veya geri ekleme (`{ "isOnMenu": false }`) | Must |
 | `PATCH /api/products/{id}/sold-out` | "Tükendi" işaretini koyar ya da kaldırır (`{ "isSoldOut": true }`) | Should |
 | `POST /api/products/{id}/ingredients`, `PUT /api/ingredients/{id}` | Malzeme yönetimi | Should |
-| `POST /api/tables` | Masa ekler (`{ "no": 11, "pin": "1234" }`); QR anahtarı sunucuda üretilir. 409 `DUPLICATE_VALUE` | Must |
-| `PUT /api/tables/{id}` | Masa numarasını, PIN'ini veya aktifliğini değiştirir (`{ "no": 11, "pin": "5678", "isActive": true }`; alanlar isteğe bağlı). 409 `DUPLICATE_VALUE` / `TABLE_HAS_OPEN_BILL` | Must |
+| `POST /api/tables` | Masa ekler (`{ "no": 11 }`); QR anahtarı sunucuda üretilir. 409 `DUPLICATE_VALUE` | Must |
+| `PUT /api/tables/{id}` | Masa numarasını veya aktifliğini değiştirir (`{ "no": 11, "isActive": true }`; alanlar isteğe bağlı). 409 `DUPLICATE_VALUE` / `TABLE_HAS_OPEN_BILL` | Must |
 | `POST /api/tables/{id}/qr` | Yeni QR anahtarı üretir, eskisini geçersiz kılar (Bölüm 4, madde 17) | Must |
 | `GET /api/tables/{id}/qr` | Masanın QR adresini döner: `{ "tableNo": 7, "qrUrl": "https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1" }` | Must |
 | `POST /api/products/{id}/image` | Ürün görseli yükler (`multipart/form-data`, alan adı `file`); `{ "imageUrl": "/images/products/101.jpg" }` döner | Must |
@@ -524,7 +521,7 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 | Ödeme kaydı | — | — | ✓ | ✓ |
 | Masa aktarma | — | — | ✓ | ✓ |
 | Menü, fiyat, "tükendi" işareti, paket menü, personel | — | — | — | ✓ |
-| Masa ekleme, PIN, QR yenileme | — | — | — | ✓ |
+| Masa ekleme, QR yenileme | — | — | — | ✓ |
 | Rapor ve değişiklik geçmişi | — | — | — | ✓ |
 
 Yetki denetimi **her zaman sunucuda** yapılır. Ön yüzde düğmeleri gizlemek yalnızca kullanım kolaylığıdır.
@@ -655,7 +652,7 @@ Sahte API'ler, testler ve demolar bu değerleri kullanır; böylece herkesin ör
 
 | Tür | Kayıtlar |
 |---|---|
-| Masalar | 1–10 numaralı masalar, hepsi aktif. Masa 7: `qrKey = "k7Qm2xR9vLp4Tn8wYb3Hs1"`, PIN `4821`. Diğer masaların PIN'i deneme verisinde masa numarasının 4 haneye sıfırla tamamlanmış hâlidir (Masa 3: `0003`, Masa 10: `0010`). |
+| Masalar | 1–10 numaralı masalar, hepsi aktif. Masa 7: `qrKey = "k7Qm2xR9vLp4Tn8wYb3Hs1"`. |
 | Kategoriler | 5 Kampanyalı Menüler (sıra 0) · 1 Çorbalar · 2 Ana Yemekler · 3 İçecekler · 4 Tatlılar |
 | Ürünler | 101 Mercimek Çorbası 90,00 TL, öne çıkan (malzeme: Limon, çıkarılabilir) · 201 Ayran 35,00 TL · 301 Mantı 180,00 TL (malzeme: Yoğurt çıkarılabilir, Hamur çıkarılamaz) · 302 Tavuk Döner 160,00 TL · 401 Künefe 120,00 TL, **tükendi** (H9 örneği) · 501 Döner + Ayran Menü 199,00 TL, paket (1 × 302, 1 × 201), "Kampanyalı Menüler" kategorisinde |
 | Personel | `yonetici` (Manager) · `kasa1` Ayşe Kaya (Cashier) · `garson1` (Waiter) · `yazici` (Printer). Deneme parolaları yalnızca seed dosyasında durur, repoya gerçek parola girmez. |
@@ -720,7 +717,8 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [ ] Veritabanı adlandırması: `snake_case` + `EFCore.NamingConventions` (Bölüm 1)
 - [ ] Kimlik doğrulama: JWT (Bölüm 1)
 - [ ] Token süreleri: personel 12 saat, masa oturumu 3 saat (Bölüm 1.4)
-- [ ] Masa PIN'i uzunluğu ve deneme sınırı (Bölüm 4, madde 14)
+- [x] Masa PIN'i kaldırıldı; QR okutulunca menü açılır (08.12.2026 ekip kararı, Bölüm 4, madde 14)
+- [x] Satır iptalinde `Quantity` değişmez, `IsCancelled = true` olur (08.12.2026, Bölüm 4, madde 10)
 - [ ] Masa oturumu süresi (Bölüm 4, madde 15)
 - [ ] Onaylanmış siparişte müşteri ekleme yapabilir mi, yoksa her ekleme yeni sipariş mi? (Bu sözleşmede: her gönderim yeni bir sipariştir.)
 - [ ] Ön yüz test araçları: Vitest ve React Testing Library (Bölüm 10.4)
@@ -732,6 +730,7 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [x] Kampanya yalnızca paket menüdür; tek ürün indirimi için fiyat değiştirilir; ayrı kampanya tablosu yok (07.12.2026 ekip kararı). Tarih aralığı gerekirse ileride eklenir.
 - [x] Malzeme silinmez, `IsActive` ile gizlenir (07.12.2026 ekip kararı)
 - [ ] Gün sonu raporu her istekte kayıtlardan hesaplanır, özet tablo tutulmaz: A iş kolunda (Samet, Elif) teyit edilecek
+- [ ] Ödeme ve aktarmada adisyon kilidi (`FOR UPDATE`): şimdilik yok, sorun çıkarsa eklenecek. Kilit yoksa aynı adisyona aynı anda iki ödeme girildiğinde "kalan tutardan fazla ödeme olamaz" kuralı aşılabilir.
 
 ## Ek · Ön yüz demosunun bu sözleşmeye uyarlanması (C iş kolu)
 

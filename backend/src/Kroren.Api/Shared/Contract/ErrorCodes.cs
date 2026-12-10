@@ -7,7 +7,6 @@ public static class ErrorCodes
     public const string ValidationFailed = "VALIDATION_FAILED";
     public const string EmptyCart = "EMPTY_CART";
     public const string InvalidCredentials = "INVALID_CREDENTIALS";
-    public const string InvalidTablePin = "INVALID_TABLE_PIN";
     public const string TableSessionRequired = "TABLE_SESSION_REQUIRED";
     public const string ForbiddenRole = "FORBIDDEN_ROLE";
     public const string TableNotFound = "TABLE_NOT_FOUND";
@@ -25,5 +24,4 @@ public static class ErrorCodes
     public const string TableInactive = "TABLE_INACTIVE";
     public const string PrintJobNotFailed = "PRINT_JOB_NOT_FAILED";
     public const string PrintJobNotPending = "PRINT_JOB_NOT_PENDING";
-    public const string TooManyAttempts = "TOO_MANY_ATTEMPTS";
 }
