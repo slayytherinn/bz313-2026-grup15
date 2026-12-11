@@ -25,7 +25,10 @@ public sealed class ReceiptFormatter(int width = 32)
 
         var localTime = TimeZoneInfo.ConvertTime(job.CreatedAt, Istanbul);
         sb.Append("MASA ").Append(job.TableNo).Append('\n');
-        sb.Append("Sipariş: ").Append(job.OrderId).Append('\n');
+        if (job.OrderId is int orderId)
+        {
+            sb.Append("Sipariş: ").Append(orderId).Append('\n');
+        }
         sb.Append("Saat: ").Append(localTime.ToString("dd.MM.yyyy HH:mm", Turkish)).Append('\n');
         sb.Append(separator).Append('\n');
 

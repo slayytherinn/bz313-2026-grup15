@@ -12,11 +12,15 @@ public enum PrintJobType
     Transfer,
 }
 
-/// <summary>Sunucudan gelen fiş işi. Alanlar CONTRACT Bölüm 8'deki JSON örneğiyle birebir aynıdır.</summary>
+/// <summary>
+/// Sunucudan gelen fiş işi. Alanlar CONTRACT Bölüm 8'deki JSON örneğiyle birebir aynıdır.
+/// <see cref="OrderId"/> aktarma (<see cref="PrintJobType.Transfer"/>) fişinde boştur: aktarma fişi
+/// birden fazla siparişin satırlarını taşıyabilir (CONTRACT 0.6).
+/// </summary>
 public sealed record PrintJob(
     int Id,
     PrintJobType Type,
-    int OrderId,
+    int? OrderId,
     int TableNo,
     int? PreviousTableNo,
     DateTimeOffset CreatedAt,
