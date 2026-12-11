@@ -21,7 +21,7 @@ public class DiningTableConfiguration : IEntityTypeConfiguration<DiningTable>
     public void Configure(EntityTypeBuilder<DiningTable> builder)
     {
         // QR anahtarı en fazla 64 karakter: varchar(64).
-        builder.Property(t => t.QrKey).HasMaxLength(64);
+        builder.Property(t => t.QrKey).HasMaxLength(QrKeyMaxLength);
 
         // İki "Masa 7" olamaz.
         builder.HasIndex(t => t.No)
@@ -39,7 +39,7 @@ public class DiningTableConfiguration : IEntityTypeConfiguration<DiningTable>
             t.HasCheckConstraint(DbNames.Check(Table, "no_positive"), "no > 0");
 
             // QR anahtarı en az 22 karakter (tahmin edilemezliği arka uç sağlar).
-            t.HasCheckConstraint(DbNames.Check(Table, "qr_key_length"), "length(qr_key) >= 22");
+            t.HasCheckConstraint(DbNames.Check(Table, "qr_key_length"), $"length(qr_key) >= {QrKeyMinLength}");
         });
     }
 }

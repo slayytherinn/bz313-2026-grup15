@@ -19,7 +19,6 @@ public class BundleItemConfiguration : IEntityTypeConfiguration<BundleItem>
     // Paketteki her ürünün adedi 1–10 (sözleşme Bölüm 1.3).
     private const int MinQuantity = 1;
     private const int MaxQuantity = 10;
-
     public void Configure(EntityTypeBuilder<BundleItem> builder)
     {
         // Birleşik birincil anahtar: aynı ürün aynı pakette bir kez (adedi Quantity'de).
@@ -39,7 +38,7 @@ public class BundleItemConfiguration : IEntityTypeConfiguration<BundleItem>
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint(DbNames.Check(Table, "quantity"), "quantity BETWEEN 1 AND 10");
+            t.HasCheckConstraint(DbNames.Check(Table, "quantity"), $"quantity BETWEEN {MinQuantity} AND {MaxQuantity}");
             t.HasCheckConstraint(DbNames.Check(Table, "not_self"), "bundle_product_id <> product_id");
         });
     }

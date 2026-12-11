@@ -19,11 +19,10 @@ public class StaffConfiguration : IEntityTypeConfiguration<Staff>
     // Kullanıcı adı en fazla 32 karakter (sözleşme Bölüm 1.3); ad soyad en fazla 100.
     private const int UsernameMaxLength = 32;
     private const int FullNameMaxLength = 100;
-
     public void Configure(EntityTypeBuilder<Staff> builder)
     {
-        builder.Property(s => s.Username).HasMaxLength(32);
-        builder.Property(s => s.FullName).HasMaxLength(100);
+        builder.Property(s => s.Username).HasMaxLength(UsernameMaxLength);
+        builder.Property(s => s.FullName).HasMaxLength(FullNameMaxLength);
 
         // Giriş kullanıcı adıyla yapılır; iki "kasa1" olamaz.
         builder.HasIndex(s => s.Username)
