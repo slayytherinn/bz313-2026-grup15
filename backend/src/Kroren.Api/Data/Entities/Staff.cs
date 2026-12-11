@@ -13,8 +13,7 @@ public class Staff
     public required string FullName { get; set; }
     public StaffRole Role { get; set; }
     public required string PasswordHash { get; set; }
-
-        /// <summary>Yönetici onay PIN'inin özeti (sözleşme 0.6). Yalnızca Manager rolünde dolu olabilir.</summary>
+     /// <summary>Yönetici onay PIN'inin özeti (sözleşme 0.6). Yalnızca Manager rolünde dolu olabilir.</summary>
     public string? ApprovalPinHash { get; set; }
     public bool IsActive { get; set; } = true;
 }
