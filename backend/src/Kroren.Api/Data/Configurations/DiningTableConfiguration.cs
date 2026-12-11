@@ -14,6 +14,10 @@ public class DiningTableConfiguration : IEntityTypeConfiguration<DiningTable>
 {
     private const string Table = "dining_tables";
 
+    // QR anahtarı uzunluğu: en az 22 karakter (sözleşme Bölüm 3), en fazla 64 (varchar(64)).
+    private const int QrKeyMinLength = 22;
+    private const int QrKeyMaxLength = 64;
+
     public void Configure(EntityTypeBuilder<DiningTable> builder)
     {
         // QR anahtarı en fazla 64 karakter: varchar(64).

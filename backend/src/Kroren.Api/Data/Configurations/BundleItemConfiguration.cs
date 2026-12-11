@@ -15,6 +15,11 @@ public class BundleItemConfiguration : IEntityTypeConfiguration<BundleItem>
 {
     private const string Table = "bundle_items";
 
+    
+    // Paketteki her ürünün adedi 1–10 (sözleşme Bölüm 1.3).
+    private const int MinQuantity = 1;
+    private const int MaxQuantity = 10;
+
     public void Configure(EntityTypeBuilder<BundleItem> builder)
     {
         // Birleşik birincil anahtar: aynı ürün aynı pakette bir kez (adedi Quantity'de).

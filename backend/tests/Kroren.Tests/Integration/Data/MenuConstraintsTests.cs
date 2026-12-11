@@ -1,7 +1,5 @@
-using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
 using Kroren.Tests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kroren.Tests.Integration.Data;
 
@@ -9,19 +7,8 @@ namespace Kroren.Tests.Integration.Data;
 /// Menü tablolarının (categories, products, ingredients, bundle_items) kısıtları (docs/CONTRACT.md Bölüm 3).
 /// Testler aynı veritabanını paylaşır; her test kendi kategori ve ürünlerini oluşturur.
 /// </summary>
-public class MenuConstraintsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFactory>, IDisposable
+public class MenuConstraintsTests(KrorenApiFactory factory) : DataTestBase(factory)
 {
-    private readonly List<IServiceScope> _scopes = [];
-
-    private AppDbContext NewDb()
-    {
-        var scope = factory.Services.CreateScope();
-        _scopes.Add(scope);
-        return scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    }
-
-    public void Dispose() => _scopes.ForEach(scope => scope.Dispose());
-
     private static LocalizedText Tr(string text) => new() { Tr = text };
 
     // Sözleşme Bölüm 9'daki değerlerle ürün; her ürün kendi kategorisiyle gelir.

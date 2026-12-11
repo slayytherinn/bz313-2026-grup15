@@ -1,7 +1,5 @@
-using Kroren.Api.Data;
 using Kroren.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kroren.Tests.Integration.Data;
 
@@ -9,15 +7,14 @@ namespace Kroren.Tests.Integration.Data;
 /// "Silme yok" kuralı (Data/README.md, İlişkiler): veritabanındaki bütün yabancı anahtarlar ON DELETE RESTRICT.
 /// Bütün tabloları tarar; yeni eklenen tablolar da kendiliğinden kapsanır.
 /// </summary>
-public class DeleteBehaviorTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFactory>
+public class DeleteBehaviorTests(KrorenApiFactory factory) : DataTestBase(factory)
 {
     [Fact(DisplayName = "B1-Silme · Veritabanında RESTRICT olmayan (zincirleme silmeli) yabancı anahtar yoktur")]
     [Trait("Kural", "B1-Silme"), Trait("Tur", "Entegrasyon")]
     public async Task AllForeignKeys_AreRestrict()
     {
         // Verilen: migration'larla kurulmuş veritabanı
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = NewDb();
 
         // Ne zaman: PostgreSQL kataloğundaki yabancı anahtarlara bakılınca
         // (contype 'f' = yabancı anahtar; confdeltype 'r' = ON DELETE RESTRICT)

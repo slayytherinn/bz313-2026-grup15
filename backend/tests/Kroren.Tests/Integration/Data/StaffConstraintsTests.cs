@@ -1,9 +1,7 @@
 using System.Text.Json;
-using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
 using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kroren.Tests.Integration.Data;
 
@@ -11,20 +9,8 @@ namespace Kroren.Tests.Integration.Data;
 /// Personel (staff) ve gün sonu raporu (daily_reports) tablolarının kısıtları (docs/CONTRACT.md Bölüm 3).
 /// Testler aynı veritabanını paylaşır; her test kendi kullanıcı adlarını ve tarihlerini kullanır.
 /// </summary>
-public class StaffConstraintsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFactory>, IDisposable
+public class StaffConstraintsTests(KrorenApiFactory factory) : DataTestBase(factory)
 {
-    private readonly List<IServiceScope> _scopes = [];
-
-    // Her çağrı ayrı bir bağlam verir: aynı anahtarlı kaydı ikinci kez denemek ayrı bağlam ister.
-    private AppDbContext NewDb()
-    {
-        var scope = factory.Services.CreateScope();
-        _scopes.Add(scope);
-        return scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    }
-
-    public void Dispose() => _scopes.ForEach(scope => scope.Dispose());
-
     private static Staff Person(string username, StaffRole role, string? pinHash = null) => new()
     {
         Username = username,

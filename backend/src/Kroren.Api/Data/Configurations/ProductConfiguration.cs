@@ -26,7 +26,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint(DbNames.Check(Table, "name_tr"), "name->>'tr' <> ''");
+            t.HasCheckConstraint(DbNames.Check(Table, "name_tr"), LocalizedTextSql.TurkishRequired("name"));
             t.HasCheckConstraint(DbNames.Check(Table, "price_positive"), "price > 0");
         });
     }

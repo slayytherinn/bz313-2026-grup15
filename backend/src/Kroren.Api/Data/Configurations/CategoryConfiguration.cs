@@ -18,7 +18,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.ToTable(t =>
         {
             // Çok dilli adda Türkçe zorunlu (Bölüm 1, "Çok dilli metin").
-            t.HasCheckConstraint(DbNames.Check(Table, "name_tr"), "name->>'tr' <> ''");
+            t.HasCheckConstraint(DbNames.Check(Table, "name_tr"), LocalizedTextSql.TurkishRequired("name"));
         });
     }
 }
