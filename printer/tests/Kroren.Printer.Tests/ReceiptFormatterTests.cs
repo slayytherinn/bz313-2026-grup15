@@ -137,7 +137,7 @@ public class ReceiptFormatterTests
     {
         // Verilen: 1 Ayran Masa 3'ten Masa 5'e aktarıldı
         var job = Job(PrintJobType.Transfer, null, Item("Ayran", 1))
-            with { TableNo = 5, PreviousTableNo = 3 };
+            with { OrderId = null, TableNo = 5, PreviousTableNo = 3 };
 
         // Ne zaman: fiş metni üretilir
         var text = new ReceiptFormatter().Format(job);
@@ -145,6 +145,36 @@ public class ReceiptFormatterTests
         // O zaman: başlıkta iki masa, altında hedef masa ve aktarılan satır yazar
         Assert.StartsWith("MASA DEĞİŞİKLİĞİ: Masa 3 → Masa 5\nMASA 5\n", text);
         Assert.Contains("\n1 × Ayran\n", text);
+    }
+
+    [Fact(DisplayName = "B8-1 · Aktarma fişinde orderId boş gelir, fiş sipariş numarası olmadan basılır")]
+    [Trait("Kural", "B8-1"), Trait("Tur", "Birim")]
+    public void Format_TransferJsonWithNullOrderId_PrintsWithoutOrderNumber()
+    {
+        // Verilen: CONTRACT 0.6'ya göre aktarma fişi (orderId = null)
+        const string json = """
+            {
+              "id": 9002,
+              "type": "Transfer",
+              "orderId": null,
+              "tableNo": 5,
+              "previousTableNo": 3,
+              "createdAt": "2026-12-05T17:10:00Z",
+              "lines": [
+                { "name": "Ayran", "quantity": 1, "previousQuantity": null, "removedIngredients": [], "bundleItems": [] }
+              ],
+              "note": null
+            }
+            """;
+
+        // Ne zaman: JSON okunur ve fiş metni üretilir
+        var job = JsonSerializer.Deserialize<PrintJob>(json, PrintJobJson.Options)!;
+        var text = new ReceiptFormatter().Format(job);
+
+        // O zaman: okuma hata vermez, fişte "Sipariş:" satırı olmaz
+        Assert.Null(job.OrderId);
+        Assert.StartsWith("MASA DEĞİŞİKLİĞİ: Masa 3 → Masa 5\nMASA 5\nSaat: 05.12.2026 20:10\n", text);
+        Assert.DoesNotContain("Sipariş:", text);
     }
 
     [Fact(DisplayName = "B8-1 · Paket menünün içeriği satırın altına basılır")]
