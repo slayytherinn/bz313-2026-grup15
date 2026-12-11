@@ -10,6 +10,7 @@ public static class RealtimeModule
     public static IServiceCollection AddRealtimeFeature(this IServiceCollection services)
     {
         services.AddSingleton<IRestaurantNotifier, RestaurantNotifier>();
+        services.AddScoped<TableSessionValidator>();
         return services;
     }
 }
