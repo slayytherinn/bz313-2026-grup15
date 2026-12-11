@@ -11,20 +11,6 @@ namespace Kroren.Tests.Unit.Data;
 /// </summary>
 public sealed class ConventionsTestDbContext(DbContextOptions<AppDbContext> options) : AppDbContext(options)
 {
-    public DbSet<Category> Categories => Set<Category>();
-    public DbSet<Product> Products => Set<Product>();
-    public DbSet<DiningTable> DiningTables => Set<DiningTable>();
-    public DbSet<TableSession> TableSessions => Set<TableSession>();
-    public DbSet<Staff> Staff => Set<Staff>();
-
     public static ConventionsTestDbContext Create(string connectionString) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-
-        // Paket içeriğinin iki ürün ilişkisi menü PR'ında yapılandırılacak; burada gerekmiyor.
-        modelBuilder.Entity<Product>().Ignore(p => p.BundleItems);
-    }
 }
