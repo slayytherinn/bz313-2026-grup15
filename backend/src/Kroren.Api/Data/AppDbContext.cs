@@ -13,6 +13,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     // DbSet tanımları A iş kolu tarafından eklenir.
 
+    
+    // Kişi 1: menü, masa, personel ve gün sonu tabloları (docs/CONTRACT.md Bölüm 3).
+    public DbSet<DiningTable> DiningTables => Set<DiningTable>();
+
+    public DbSet<Staff> Staff => Set<Staff>();
+    public DbSet<DailyReport> DailyReports => Set<DailyReport>();
+
+     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Ingredient> Ingredients => Set<Ingredient>();
+    public DbSet<BundleItem> BundleItems => Set<BundleItem>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Tablo ve sütun adları snake_case (CONTRACT.md Bölüm 1): IsSoldOut → is_sold_out.
