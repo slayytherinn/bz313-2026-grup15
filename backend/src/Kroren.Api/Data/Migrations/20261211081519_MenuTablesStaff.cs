@@ -25,7 +25,7 @@ namespace Kroren.Api.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_categories", x => x.id);
-                    table.CheckConstraint("ck_categories_name_tr", "name->>'tr' <> ''");
+                    table.CheckConstraint("ck_categories_name_tr", "coalesce(name->>'tr', '') <> ''");
                 });
 
             migrationBuilder.CreateTable(
@@ -85,7 +85,7 @@ namespace Kroren.Api.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_products", x => x.id);
-                    table.CheckConstraint("ck_products_name_tr", "name->>'tr' <> ''");
+                    table.CheckConstraint("ck_products_name_tr", "coalesce(name->>'tr', '') <> ''");
                     table.CheckConstraint("ck_products_price_positive", "price > 0");
                     table.ForeignKey(
                         name: "fk_products_categories_category_id",
@@ -211,7 +211,7 @@ namespace Kroren.Api.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_ingredients", x => x.id);
-                    table.CheckConstraint("ck_ingredients_name_tr", "name->>'tr' <> ''");
+                    table.CheckConstraint("ck_ingredients_name_tr", "coalesce(name->>'tr', '') <> ''");
                     table.ForeignKey(
                         name: "fk_ingredients_products_product_id",
                         column: x => x.product_id,

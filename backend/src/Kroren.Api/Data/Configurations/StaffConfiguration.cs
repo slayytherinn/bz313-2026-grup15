@@ -15,7 +15,6 @@ public class StaffConfiguration : IEntityTypeConfiguration<Staff>
 {
     private const string Table = "staff";
 
-    
     // Kullanıcı adı en fazla 32 karakter (sözleşme Bölüm 1.3); ad soyad en fazla 100.
     private const int UsernameMaxLength = 32;
     private const int FullNameMaxLength = 100;

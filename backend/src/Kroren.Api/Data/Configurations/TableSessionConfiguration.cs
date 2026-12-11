@@ -23,7 +23,7 @@ public class TableSessionConfiguration : IEntityTypeConfiguration<TableSession>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Masanın açık oturumlarını hızlı bulmak için (adisyon kapanınca hepsi iptal edilir, madde 19).
-         var openSessionsIndex = DbNames.Index(Table, "table_id", "open");
+        var openSessionsIndex = DbNames.Index(Table, "table_id", "open");
         builder.HasIndex(s => s.TableId, openSessionsIndex)
             .HasFilter("revoked_at IS NULL")
             .HasDatabaseName(openSessionsIndex);

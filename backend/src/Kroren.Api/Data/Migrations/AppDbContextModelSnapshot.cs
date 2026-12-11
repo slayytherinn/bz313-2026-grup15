@@ -74,7 +74,7 @@ namespace Kroren.Api.Data.Migrations
 
                     b.ToTable("categories", null, t =>
                         {
-                            t.HasCheckConstraint("ck_categories_name_tr", "name->>'tr' <> ''");
+                            t.HasCheckConstraint("ck_categories_name_tr", "coalesce(name->>'tr', '') <> ''");
                         });
                 });
 
@@ -182,7 +182,7 @@ namespace Kroren.Api.Data.Migrations
 
                     b.ToTable("ingredients", null, t =>
                         {
-                            t.HasCheckConstraint("ck_ingredients_name_tr", "name->>'tr' <> ''");
+                            t.HasCheckConstraint("ck_ingredients_name_tr", "coalesce(name->>'tr', '') <> ''");
                         });
                 });
 
@@ -247,7 +247,7 @@ namespace Kroren.Api.Data.Migrations
 
                     b.ToTable("products", null, t =>
                         {
-                            t.HasCheckConstraint("ck_products_name_tr", "name->>'tr' <> ''");
+                            t.HasCheckConstraint("ck_products_name_tr", "coalesce(name->>'tr', '') <> ''");
 
                             t.HasCheckConstraint("ck_products_price_positive", "price > 0");
                         });

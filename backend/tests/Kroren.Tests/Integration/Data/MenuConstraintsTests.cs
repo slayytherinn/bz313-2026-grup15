@@ -31,6 +31,19 @@ public class MenuConstraintsTests(KrorenApiFactory factory) : DataTestBase(facto
         // O zaman: Türkçe ad kuralı reddeder
         await ConstraintAssert.RejectedByAsync(db, "ck_categories_name_tr");
     }
+    
+    [Fact(DisplayName = "B3-Category · tr anahtarı hiç olmayan ad (doğrudan SQL ile) yazılamaz")]
+    [Trait("Kural", "B3-Category"), Trait("Tur", "Entegrasyon")]
+    public async Task CategoryNameWithoutTrKey_IsRejected()
+    {
+        // Verilen ve Ne zaman: adında yalnızca "en" anahtarı olan (tr anahtarı yok) kategori SQL ile yazılınca
+        var db = NewDb();
+
+        // O zaman: Türkçe ad kuralı reddeder (tr yoksa ->> NULL döner; coalesce onu boş metne çevirir)
+        await ConstraintAssert.SqlRejectedByAsync(db,
+            $"INSERT INTO categories (name, sort_order) VALUES ('{{\"en\": \"Soup\"}}', 1)",
+            "ck_categories_name_tr");
+    }
 
     [Fact(DisplayName = "B3-Product · Türkçe adı boş ürün yazılamaz")]
     [Trait("Kural", "B3-Product"), Trait("Tur", "Entegrasyon")]
