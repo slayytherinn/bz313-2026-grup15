@@ -307,6 +307,97 @@ namespace Kroren.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kroren.Api.Data.Entities.TableSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("RevokeReason")
+                        .HasColumnType("text")
+                        .HasColumnName("revoke_reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("integer")
+                        .HasColumnName("table_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_table_sessions");
+
+                    b.HasIndex(new[] { "TableId" }, "ix_table_sessions_table_id_open")
+                        .HasDatabaseName("ix_table_sessions_table_id_open")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("table_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_table_sessions_revoke_reason", "revoke_reason IN ('BillClosed', 'QrRenewed', 'TableDeactivated', 'ItemsTransferred')");
+
+                            t.HasCheckConstraint("ck_table_sessions_revoked", "(revoked_at IS NULL) = (revoke_reason IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.WaiterCall", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<int?>("ClosedByStaffId")
+                        .HasColumnType("integer")
+                        .HasColumnName("closed_by_staff_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("integer")
+                        .HasColumnName("table_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_waiter_calls");
+
+                    b.HasIndex("ClosedByStaffId")
+                        .HasDatabaseName("ix_waiter_calls_closed_by_staff_id");
+
+                    b.HasIndex(new[] { "TableId" }, "ux_waiter_calls_table_open")
+                        .IsUnique()
+                        .HasDatabaseName("ux_waiter_calls_table_open")
+                        .HasFilter("status = 'Open'");
+
+                    b.ToTable("waiter_calls", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_waiter_calls_status", "status IN ('Open', 'Closed')");
+
+                            t.HasCheckConstraint("ck_waiter_calls_status_closed_at", "(status = 'Closed') = (closed_at IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Kroren.Api.Data.Entities.BundleItem", b =>
                 {
                     b.HasOne("Kroren.Api.Data.Entities.Product", "BundleProduct")
@@ -362,6 +453,38 @@ namespace Kroren.Api.Data.Migrations
                         .HasConstraintName("fk_products_categories_category_id");
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.TableSession", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.DiningTable", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_table_sessions_dining_tables_table_id");
+
+                    b.Navigation("Table");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.WaiterCall", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.Staff", "ClosedBy")
+                        .WithMany()
+                        .HasForeignKey("ClosedByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_waiter_calls_staff_closed_by_staff_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.DiningTable", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_waiter_calls_dining_tables_table_id");
+
+                    b.Navigation("ClosedBy");
+
+                    b.Navigation("Table");
                 });
 
             modelBuilder.Entity("Kroren.Api.Data.Entities.Category", b =>

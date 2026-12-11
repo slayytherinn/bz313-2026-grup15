@@ -25,6 +25,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
     public DbSet<BundleItem> BundleItems => Set<BundleItem>();
 
+    public DbSet<TableSession> TableSessions => Set<TableSession>();
+    public DbSet<WaiterCall> WaiterCalls => Set<WaiterCall>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Tablo ve sütun adları snake_case (CONTRACT.md Bölüm 1): IsSoldOut → is_sold_out.

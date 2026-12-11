@@ -96,6 +96,30 @@ namespace Kroren.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "table_sessions",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    table_id = table.Column<int>(type: "integer", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    revoked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    revoke_reason = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_table_sessions", x => x.id);
+                    table.CheckConstraint("ck_table_sessions_revoke_reason", "revoke_reason IN ('BillClosed', 'QrRenewed', 'TableDeactivated', 'ItemsTransferred')");
+                    table.CheckConstraint("ck_table_sessions_revoked", "(revoked_at IS NULL) = (revoke_reason IS NULL)");
+                    table.ForeignKey(
+                        name: "fk_table_sessions_dining_tables_table_id",
+                        column: x => x.table_id,
+                        principalTable: "dining_tables",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "daily_reports",
                 columns: table => new
                 {
@@ -109,6 +133,37 @@ namespace Kroren.Api.Data.Migrations
                     table.PrimaryKey("pk_daily_reports", x => x.business_date);
                     table.ForeignKey(
                         name: "fk_daily_reports_staff_closed_by_staff_id",
+                        column: x => x.closed_by_staff_id,
+                        principalTable: "staff",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "waiter_calls",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    table_id = table.Column<int>(type: "integer", nullable: false),
+                    status = table.Column<string>(type: "text", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    closed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    closed_by_staff_id = table.Column<int>(type: "integer", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_waiter_calls", x => x.id);
+                    table.CheckConstraint("ck_waiter_calls_status", "status IN ('Open', 'Closed')");
+                    table.CheckConstraint("ck_waiter_calls_status_closed_at", "(status = 'Closed') = (closed_at IS NOT NULL)");
+                    table.ForeignKey(
+                        name: "fk_waiter_calls_dining_tables_table_id",
+                        column: x => x.table_id,
+                        principalTable: "dining_tables",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_waiter_calls_staff_closed_by_staff_id",
                         column: x => x.closed_by_staff_id,
                         principalTable: "staff",
                         principalColumn: "id",
@@ -202,6 +257,24 @@ namespace Kroren.Api.Data.Migrations
                 table: "staff",
                 column: "username",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_table_sessions_table_id_open",
+                table: "table_sessions",
+                column: "table_id",
+                filter: "revoked_at IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_waiter_calls_closed_by_staff_id",
+                table: "waiter_calls",
+                column: "closed_by_staff_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_waiter_calls_table_open",
+                table: "waiter_calls",
+                column: "table_id",
+                unique: true,
+                filter: "status = 'Open'");
         }
 
         /// <inheritdoc />
@@ -214,16 +287,22 @@ namespace Kroren.Api.Data.Migrations
                 name: "daily_reports");
 
             migrationBuilder.DropTable(
-                name: "dining_tables");
-
-            migrationBuilder.DropTable(
                 name: "ingredients");
 
             migrationBuilder.DropTable(
-                name: "staff");
+                name: "table_sessions");
+
+            migrationBuilder.DropTable(
+                name: "waiter_calls");
 
             migrationBuilder.DropTable(
                 name: "products");
+
+            migrationBuilder.DropTable(
+                name: "dining_tables");
+
+            migrationBuilder.DropTable(
+                name: "staff");
 
             migrationBuilder.DropTable(
                 name: "categories");

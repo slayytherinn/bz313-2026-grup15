@@ -11,8 +11,6 @@ namespace Kroren.Tests.Unit.Data;
 /// </summary>
 public sealed class ConventionsTestDbContext(DbContextOptions<AppDbContext> options) : AppDbContext(options)
 {
-    public DbSet<TableSession> TableSessions => Set<TableSession>();
-
     public static ConventionsTestDbContext Create(string connectionString) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
 }
