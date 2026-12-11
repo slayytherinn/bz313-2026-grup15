@@ -84,4 +84,6 @@ public enum AuditAction
     SoldOutChanged,
     ProductMenuChanged,
     ItemsTransferred,
+    PaymentCancelled,
+    PaymentCorrected,
 }
