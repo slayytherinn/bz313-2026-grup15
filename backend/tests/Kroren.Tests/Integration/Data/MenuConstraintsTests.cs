@@ -31,7 +31,6 @@ public class MenuConstraintsTests(KrorenApiFactory factory) : DataTestBase(facto
         // O zaman: Türkçe ad kuralı reddeder
         await ConstraintAssert.RejectedByAsync(db, "ck_categories_name_tr");
     }
-    
     [Fact(DisplayName = "B3-Category · tr anahtarı hiç olmayan ad (doğrudan SQL ile) yazılamaz")]
     [Trait("Kural", "B3-Category"), Trait("Tur", "Entegrasyon")]
     public async Task CategoryNameWithoutTrKey_IsRejected()

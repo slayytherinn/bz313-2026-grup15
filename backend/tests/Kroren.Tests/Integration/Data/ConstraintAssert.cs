@@ -15,7 +15,6 @@ internal static class ConstraintAssert
         var postgres = Assert.IsType<PostgresException>(error.InnerException);
         Assert.Equal(constraintName, postgres.ConstraintName);
     }
-    
     /// <summary>
     /// EF Core'u atlayıp doğrudan SQL ile yazılan kayıt için (ör. tr anahtarı hiç olmayan JSON).
     /// </summary>
