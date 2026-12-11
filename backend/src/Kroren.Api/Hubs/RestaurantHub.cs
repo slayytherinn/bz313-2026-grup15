@@ -10,17 +10,25 @@ namespace Kroren.Api.Hubs;
 /// İstemciler hub'a olay göndermez; sunucu, REST işlemlerinin sonucunu olay olarak yayınlar.
 /// </summary>
 [Authorize]
-public class RestaurantHub : Hub
+public class RestaurantHub(TableSessionValidator sessionValidator) : Hub
 {
     /// <summary>
-    /// Bağlantı kurulunca token'daki role göre ilgili gruplara ekler.
-    /// CONTRACT.md Bölüm 7, grup tablosu.
+    /// Bağlantı kurulunca:
+    /// 1. Token'daki role göre ilgili gruplara ekler (CONTRACT.md Bölüm 7).
+    /// 2. TableSession rolündeyse oturumun iptal edilmediğini kontrol eder;
+    ///    iptal edilmişse bağlantıyı kapatır (CONTRACT.md Bölüm 4, madde 19).
     /// </summary>
     public override async Task OnConnectedAsync()
     {
         var groups = HubGroupAssigner.GetGroups(Context.User!);
 
         if (groups.Count == 0)
+        {
+            Context.Abort();
+            return;
+        }
+
+        if (!await sessionValidator.IsValidAsync(Context.User!))
         {
             Context.Abort();
             return;
