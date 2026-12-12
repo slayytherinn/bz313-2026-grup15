@@ -1,11 +1,14 @@
 import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
 import { MOCK_PASSWORD } from '../../mocks/data';
-import { apiRequest, newIdempotencyKey, setTokenProvider } from './client';
+import { apiRequest, newIdempotencyKey, setTokenProvider, setUnauthorizedHandler } from './client';
 import { ApiError, isApiError } from './problem';
 
 describe('API istemcisi', () => {
-  afterEach(() => setTokenProvider(() => null));
+  afterEach(() => {
+    setTokenProvider(() => null);
+    setUnauthorizedHandler(() => {});
+  });
 
   it('Sözleşme B1.1 · Hata yanıtı ApiError olur ve code alanını taşır', async () => {
     // Verilen: yanlış parola
@@ -61,5 +64,33 @@ describe('API istemcisi', () => {
 
   it('Sözleşme B1 · Her işlem için farklı Idempotency-Key üretilir', () => {
     expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
+  });
+
+  it('H14 · Token ile gönderilen istek 401 dönerse oturum kapatma bildirimi yapılır', async () => {
+    // Verilen: süresi dolmuş bir token
+    const notified: string[] = [];
+    setUnauthorizedHandler((token) => notified.push(token));
+    setTokenProvider(() => 'suresi-dolmus-token');
+
+    // Ne zaman: korunan bir uç nokta çağrılır
+    await apiRequest('/auth/me').catch(() => undefined);
+
+    // O zaman: reddedilen token'la bir kez bildirim yapılır
+    expect(notified).toEqual(['suresi-dolmus-token']);
+  });
+
+  it('H14 · Yanlış parolayla giriş 401 dönse de oturum kapatma bildirimi yapılmaz', async () => {
+    // Verilen: henüz giriş yapılmamış (token yok)
+    let notified = 0;
+    setUnauthorizedHandler(() => notified++);
+
+    // Ne zaman: yanlış parolayla giriş denenir
+    await apiRequest('/auth/login', {
+      method: 'POST',
+      body: { username: 'kasa1', password: 'yanlis-parola' },
+    }).catch(() => undefined);
+
+    // O zaman: bildirim yapılmaz (giriş ekranı kendi mesajını gösterir)
+    expect(notified).toBe(0);
   });
 });
