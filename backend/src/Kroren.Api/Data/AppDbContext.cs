@@ -24,6 +24,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TableSession> TableSessions => Set<TableSession>();
     public DbSet<WaiterCall> WaiterCalls => Set<WaiterCall>();
 
+    // Kişi 2: adisyon ve sipariş tabloları (docs/CONTRACT.md Bölüm 3).
+    public DbSet<Bill> Bills => Set<Bill>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderItemRemovedIngredient> OrderItemRemovedIngredients => Set<OrderItemRemovedIngredient>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Tablo ve sütun adları snake_case (CONTRACT.md Bölüm 1): IsSoldOut → is_sold_out.
