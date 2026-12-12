@@ -2,5 +2,6 @@
   "table": "Masa",
   "loading": "Menü yükleniyor...",
   "tableNotFound": "Masa bulunamadı.",
-  "connectionError": "Bağlantı hatası."
+  "connectionError": "Bağlantı hatası.",
+  "sessionExpired": "Masa oturumunuz sona erdi. Lütfen QR kodunu tekrar okutun."
 }

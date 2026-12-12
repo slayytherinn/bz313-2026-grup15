@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { setTokenProvider } from '../../shared/api/client';
+import {
+  setTokenProvider,
+  setUnauthorizedHandler,
+} from '../../shared/api/client';
 import { isApiError } from '../../shared/api/problem';
 import { openTableSession, type TableSession } from './session';
 import './translations';
@@ -14,30 +17,40 @@ export function MenuPage() {
   const [error, setError] = useState('');
 
   const requestRef = useRef<{
-  qrKey: string;
-  promise: Promise<TableSession>;
-} | null>(null);
+    qrKey: string;
+    promise: Promise<TableSession>;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
+    let currentToken: string | null = null;
 
     setSession(null);
     setError('');
-    setTokenProvider(() => null);
+    setTokenProvider(() => currentToken);
 
-   if (requestRef.current?.qrKey !== (qrKey ?? '')) {
-  requestRef.current = {
-    qrKey: qrKey ?? '',
-    promise: openTableSession(qrKey ?? ''),
-  };
-}
+    // Yalnızca güncel masa token'ı reddedilirse oturumu kapat.
+    setUnauthorizedHandler((token) => {
+      if (!active || token !== currentToken) return;
 
-requestRef.current.promise
+      currentToken = null;
+      requestRef.current = null;
+      setSession(null);
+      setError('sessionExpired');
+    });
 
+    if (requestRef.current?.qrKey !== (qrKey ?? '')) {
+      requestRef.current = {
+        qrKey: qrKey ?? '',
+        promise: openTableSession(qrKey ?? ''),
+      };
+    }
+
+    requestRef.current.promise
       .then((result) => {
         if (!active) return;
+        currentToken = result.tableSessionToken;
         setSession(result);
-        setTokenProvider(() => result.tableSessionToken);
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -50,7 +63,9 @@ requestRef.current.promise
 
     return () => {
       active = false;
+      currentToken = null;
       setTokenProvider(() => null);
+            setUnauthorizedHandler(() => {});
     };
   }, [qrKey]);
 

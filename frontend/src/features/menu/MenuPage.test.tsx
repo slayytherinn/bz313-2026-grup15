@@ -1,6 +1,12 @@
 import { StrictMode } from 'react';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  MemoryRouter,
+  Routes,
+  Route,
+  createMemoryRouter,
+  RouterProvider,
+} from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { TABLE_7_QR_KEY } from '../../mocks/data';
 import { server } from '../../mocks/server';
@@ -95,5 +101,82 @@ describe('Masa oturumu (H1)', () => {
 
     // O zaman: Masa tokeni Authorization başlığında gönderilir
     expect(result.token).toBe('Bearer mock-table-token-7');
+  });
+    it('H1 · Geçersiz masa tokeni oturumu kapatır', async () => {
+    // Verilen: Açık masa oturumu
+    renderMenu(TABLE_7_QR_KEY);
+    await screen.findByText('Masa 7');
+
+    server.use(
+      http.get('/api/test-session', () =>
+        HttpResponse.json(
+          { code: 'TABLE_SESSION_REQUIRED' },
+          { status: 401 }
+        )
+      )
+    );
+
+    // Ne zaman: Güncel token reddedilir
+    await act(async () => {
+      await apiRequest('/test-session').catch(() => undefined);
+    });
+
+    // O zaman: Oturum kapanır
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Masa oturumunuz sona erdi.'
+    );
+    expect(screen.queryByText('Masa 7')).not.toBeInTheDocument();
+  });
+
+  it('H1 · Eski isteğin 401 yanıtı yeni oturumu kapatmaz', async () => {
+    // Verilen: Açık masa oturumu ve bekleyen istek
+    let reply!: () => void;
+
+    server.use(
+      http.get('/api/yavas', () =>
+        new Promise<Response>((resolve) => {
+          reply = () =>
+            resolve(HttpResponse.json({}, { status: 401 }));
+        })
+      ),
+      http.post('/api/public/sessions', async ({ request }) => {
+        const body = await request.json() as { qrKey: string };
+        const tableNo = body.qrKey === TABLE_7_QR_KEY ? 7 : 8;
+
+        return HttpResponse.json({
+          tableSessionToken: `mock-table-token-${tableNo}`,
+          tableId: tableNo,
+          tableNo,
+          expiresAt: new Date(Date.now() + 10800000).toISOString(),
+        });
+      })
+    );
+
+    const router = createMemoryRouter(
+      [{ path: '/masa/:qrKey', element: <MenuPage /> }],
+      { initialEntries: [`/masa/${TABLE_7_QR_KEY}`] }
+    );
+
+    render(<RouterProvider router={router} />);
+    await screen.findByText('Masa 7');
+
+    const oldRequest = apiRequest('/yavas').catch(() => undefined);
+    await waitFor(() => expect(reply).toBeDefined());
+
+    // Ne zaman: Yeni oturum açılır ve eski istek 401 döner
+    await act(async () => {
+      await router.navigate('/masa/table-8');
+    });
+
+    await screen.findByText('Masa 8');
+
+    await act(async () => {
+      reply();
+      await oldRequest;
+    });
+
+    // O zaman: Yeni oturum açık kalır
+    expect(screen.getByText('Masa 8')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

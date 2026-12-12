@@ -2,5 +2,6 @@
   "table": "Table",
   "loading": "Loading menu...",
   "tableNotFound": "Table not found.",
-  "connectionError": "Connection error."
+  "connectionError": "Connection error.",
+  "sessionExpired": "Your table session has expired. Please scan the QR code again."
 }

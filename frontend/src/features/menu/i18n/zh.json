@@ -2,5 +2,6 @@
   "table": "餐桌",
   "loading": "菜单加载中...",
   "tableNotFound": "未找到餐桌。",
-  "connectionError": "连接错误。"
+  "connectionError": "连接错误。",
+  "sessionExpired": "餐桌会话已结束，请重新扫描二维码。"
 }
