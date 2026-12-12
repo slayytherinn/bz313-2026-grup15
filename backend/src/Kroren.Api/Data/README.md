@@ -10,6 +10,7 @@ Bu klasör A · Veri iş koluna aittir. Varlıkların alanları ve kısıtları 
 | Yapılandırmalar | `Configurations/<Varlık>Configuration.cs` (`IEntityTypeConfiguration<T>`) |
 | Ortak kod (dönüştürücüler, ad yardımcıları) | `Conventions/` |
 | Migration'lar | `Migrations/` (yalnızca veri kulvarı üretir) |
+| Deneme verisi (yalnızca geliştirme ortamı) | `Seed/`: değerler `DevelopmentSeedData`, yazma `DevelopmentSeeder`, ne zaman `DevelopmentSeedExtensions` |
 | Enum'lar | `Shared/Contract/Enums.cs` (sözleşme dosyası; burada tekrar tanımlanmaz) |
 
 `AppDbContext.OnModelCreating` yalnızca `ApplyConfigurationsFromAssembly` içerir. Arka uç kulvarı varlıkları kullanır, değiştirmez; eksik alan için veri kulvarına iş kaydı açar.
@@ -72,8 +73,20 @@ Birincil ve yabancı anahtar adları (`pk_`, `fk_`) kendiliğinden üretilir.
 - **JSON içerik** (`AuditLog.OldValue`, `AuditLog.NewValue`, `PrintJob.Payload`): `JsonDocument`, veritabanında `jsonb`.
 - **Kimlikler:** `int` identity. İstisnalar: `TableSession.Id` (`Guid`), `AuditLog.Id` (`long`).
 
+## Deneme verisi
+
+`docs/CONTRACT.md` Bölüm 9'daki ortak deneme verisi `Seed/` klasöründedir.
+
+- Yalnızca geliştirme ortamında (`Development`) ve menü, masa ve personel tablolarının hepsi boşken yüklenir. Testlerde (`Testing`) ve sunucuda yüklenmez. `HasData` kullanılmaz.
+- `Program.cs`'ten tek satırla çağrılır: `await app.SeedDevelopmentDataAsync();`
+- Kimlikler sözleşmedeki numaralardır (masa = masa no, kategori 1–5, ürün 101–501). Yüklemeden sonra kimlik sayaçları en büyük kimliğe ilerletilir.
+- Malzeme numaraları (sözleşmede yok): 1 Limon (101), 2 Yoğurt (301), 3 Hamur (301).
+- Deneme parolası ve yöneticinin deneme onay PIN'i yalnızca `Seed/DevelopmentSeedData.cs` içindedir; veritabanına `PasswordHasher<Staff>` özetleri yazılır. Giriş ve PIN doğrulaması aynı özetleyiciyi kullanmalıdır.
+- Veritabanına bağlanılamıyorsa ya da uygulanmamış migration varsa uyarı yazılır ve uygulama açılmaya devam eder.
+
 ## Testler
 
 - Kısıt testleri `backend/tests/Kroren.Tests/Integration/Data/` altında, gerçek PostgreSQL ile yazılır; InMemory sağlayıcı kullanılmaz.
 - Etiket: `Trait("Kural", "B3-<Varlık>")` (ör. `B3-Bill`); kısıt Bölüm 4'teki bir kuraldan geliyorsa ek olarak `B4-Mxx`. Bu dosyadaki ortak kuralların testleri `B1-…` etiketini taşır.
+- Deneme verisi testleri `Trait("Kural", "B9-DenemeVerisi")` etiketini taşır (sözleşme Bölüm 9).
 - Çalıştırma: `dotnet test backend/Kroren.slnx --filter "Kural~B3-"`
