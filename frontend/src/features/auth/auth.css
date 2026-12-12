@@ -1,0 +1,93 @@
+/* "Erişim yok" ekranı, oturum doğrulanıyor mesajı ve personel üst çubuğu (#87).
+   Renkler yalnızca theme.css değişkenlerinden gelir. */
+
+.auth-secondary {
+  padding: 10px 16px;
+  border: 1px solid var(--color-primary-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auth-checking {
+  padding: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.auth-denied {
+  max-width: 420px;
+  margin: var(--space-8) auto;
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.auth-denied h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.auth-denied p {
+  margin: 0 0 20px;
+  color: var(--color-text-muted);
+}
+
+/* Personel üst çubuğu */
+.staff-layout {
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.staff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.staff-bar__brand {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  color: var(--color-primary-text);
+}
+
+.staff-bar__area {
+  color: var(--color-text);
+}
+
+.staff-bar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.staff-bar__user {
+  color: var(--color-text-muted);
+}
+
+.staff-bar__logout {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.staff-bar__logout:hover {
+  background: var(--color-surface-muted);
+}
+
+.staff-main {
+  padding: var(--space-4);
+}

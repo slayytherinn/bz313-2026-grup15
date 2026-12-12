@@ -4,8 +4,11 @@
 //   /kasa         → kasa ve salon (H3, H4, H5, H6, H17)                     · C · Sude
 //   /yonetim      → yönetim paneli (menü: Roaa; masalar, personel, rapor: Sude)
 
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AuthProvider } from '../features/auth/AuthProvider';
+import { RequireRole } from '../features/auth/RequireRole';
+import '../features/auth/translations';
 
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
@@ -16,14 +19,40 @@ function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   );
 }
 
+function StaffSession() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/giris" replace />} />
       <Route path="/masa/:qrKey" element={<Message textKey="notReady" />} />
-      <Route path="/giris" element={<Message textKey="notReady" />} />
-      <Route path="/kasa/*" element={<Message textKey="notReady" />} />
-      <Route path="/yonetim/*" element={<Message textKey="notReady" />} />
+      {/* Personel oturumu yalnızca personel ekranlarını sarar; müşteri menüsü masa oturumunu kullanır. */}
+      <Route element={<StaffSession />}>
+        {/* Giriş ekranı #90 ile gelir. */}
+        <Route path="/giris" element={<Message textKey="notReady" />} />
+        <Route
+          path="/kasa/*"
+          element={
+            <RequireRole area="kasa">
+              <Message textKey="notReady" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/*"
+          element={
+            <RequireRole area="yonetim">
+              <Message textKey="notReady" />
+            </RequireRole>
+          }
+        />
+      </Route>
       <Route path="*" element={<Message textKey="notFound" />} />
     </Routes>
   );
