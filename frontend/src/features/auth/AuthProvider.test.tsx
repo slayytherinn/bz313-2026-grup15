@@ -78,6 +78,26 @@ describe('Personel oturumu (H14)', () => {
     expect(loadSession()).toBeNull();
   });
 
+  it('H14 · Eski oturumdan kalan bir istek 401 dönerse yeni oturum kapanmaz', async () => {
+    // Verilen: kasiyer giriş yapmış ve yavaş bir isteği yolda
+    let reply!: () => void;
+    server.use(http.get('/api/yavas', () => new Promise<Response>((r) => (reply = () => r(HttpResponse.json({}, { status: 401 }))))));
+    const auth = renderAuth();
+    await act(() => auth.current.login('kasa1', MOCK_PASSWORD));
+    const old = apiRequest('/yavas').catch(() => undefined);
+    await waitFor(() => expect(reply).toBeDefined());
+
+    // Ne zaman: kasiyer çıkar, yönetici girer; sonra eski istek 401 döner
+    act(() => auth.current.logout());
+    await act(() => auth.current.login('yonetici', MOCK_PASSWORD));
+    reply();
+    await act(() => old);
+
+    // O zaman: yöneticinin oturumu açık kalır
+    expect(auth.current.status).toBe('signedIn');
+    expect(loadSession()?.accessToken).toBe('mock-token-1');
+  });
+
   it('H14 · Çıkış yapınca oturum kapanır ve silinir', async () => {
     const auth = renderAuth();
     await act(() => auth.current.login('kasa1', MOCK_PASSWORD));

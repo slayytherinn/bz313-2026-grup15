@@ -15,13 +15,14 @@ export function setTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
 }
 
-let unauthorizedHandler: () => void = () => {};
+let unauthorizedHandler: (token: string) => void = () => {};
 
 /**
- * Token'la gönderilen bir istek 401 dönerse (token süresi doldu ya da geçersiz) çağrılır.
- * Oturumu tutan katman burada oturumu kapatır.
+ * Token'la gönderilen bir istek 401 dönerse (token süresi doldu ya da geçersiz) o token'la
+ * çağrılır. Oturumu tutan katman, token hâlâ kendi güncel token'ıysa oturumu kapatır;
+ * eski bir oturumdan ya da başka bir oturum türünden kalan istek yeni oturumu kapatmaz.
  */
-export function setUnauthorizedHandler(handler: () => void): void {
+export function setUnauthorizedHandler(handler: (token: string) => void): void {
   unauthorizedHandler = handler;
 }
 
@@ -61,7 +62,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    if (response.status === 401 && token) unauthorizedHandler();
+    if (response.status === 401 && token) unauthorizedHandler(token);
     throw new ApiError(await readProblem(response));
   }
 

@@ -45,7 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setTokenProvider(() => tokenRef.current);
-    setUnauthorizedHandler(signOut);
+    // Yalnızca güncel token reddedildiyse: eski oturumdan kalan bir isteğin 401'i yeni oturumu kapatmaz.
+    setUnauthorizedHandler((token) => {
+      if (token === tokenRef.current) signOut();
+    });
     return () => {
       setTokenProvider(() => null);
       setUnauthorizedHandler(() => {});

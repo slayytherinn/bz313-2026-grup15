@@ -68,15 +68,15 @@ describe('API istemcisi', () => {
 
   it('H14 · Token ile gönderilen istek 401 dönerse oturum kapatma bildirimi yapılır', async () => {
     // Verilen: süresi dolmuş bir token
-    let notified = 0;
-    setUnauthorizedHandler(() => notified++);
+    const notified: string[] = [];
+    setUnauthorizedHandler((token) => notified.push(token));
     setTokenProvider(() => 'suresi-dolmus-token');
 
     // Ne zaman: korunan bir uç nokta çağrılır
     await apiRequest('/auth/me').catch(() => undefined);
 
-    // O zaman: oturumu kapatma bildirimi bir kez yapılır
-    expect(notified).toBe(1);
+    // O zaman: reddedilen token'la bir kez bildirim yapılır
+    expect(notified).toEqual(['suresi-dolmus-token']);
   });
 
   it('H14 · Yanlış parolayla giriş 401 dönse de oturum kapatma bildirimi yapılmaz', async () => {
