@@ -1,0 +1,136 @@
+/*
+ * Kroren tema dosyası. Renk, yazı ve köşe değerleri yalnızca burada tanımlanır;
+ * bileşenler bu değişkenleri kullanır. Tema değişince yalnızca bu dosya değişir.
+ *
+ * Tema (ekip kararı, 10.12.2026): ferah, açık, sıcak ve profesyonel. Kırık beyaz
+ * zemin, krem kartlar (birbirine yakın tonlar, ince kenar çizgisiyle ayrılır);
+ * turkuaz ana renk; pişmiş toprak/turuncu vurgu; uyarılarda yeşil, sarı, kırmızı.
+ * Müşteriyi boğmamak için renkli alanlar küçük tutulur, zemin açık kalır.
+ *
+ * Okunabilirlik: metin/arka plan kontrastı en az 4.5:1 (WCAG AA, gereksinim raporu
+ * Bölüm 4). Yanındaki sayı, o rengin kendi zemini üzerindeki kontrastıdır.
+ * "yalnız süs" yazan renkler metin rengi olarak KULLANILMAZ (kontrastı yetmez).
+ */
+:root {
+  /* Zemin ve yüzeyler */
+  --color-bg: #fcfaf6; /* kırık beyaz, sayfa zemini */
+  --color-surface: #fff8ee; /* krem kartlar ve paneller; zeminle yakın ton */
+  --color-surface-muted: #f4e8d5; /* yumuşak bej: seçili sekme, bölüm zemini */
+  --color-border: #efe3d0; /* kartları zeminden ayıran ince çizgi */
+  --color-divider: #f3eadc;
+  --color-selected-border: #e9b949; /* yalnız süs: sepete eklenmiş ürün kartının kenarı */
+
+  /* Metin */
+  --color-text: #2b2420; /* 14.5 krem kart üzerinde */
+  --color-text-muted: #6b5e53; /* 5.9 krem kart, 6.0 kırık beyaz, 5.2 bej üzerinde */
+
+  /* Ana renk: turkuaz */
+  --color-primary: #006a6a; /* düğme zemini; beyaz yazıyla 6.4 */
+  --color-primary-hover: #004d4d; /* beyaz yazıyla 9.7 */
+  --color-on-primary: #ffffff;
+  --color-primary-text: #006a6a; /* krem kart üzerinde bağlantı/vurgu metni 6.1 */
+  --color-primary-accent: #008b8b; /* yalnız süs: ikon, çizgi, kenarlık */
+  --color-primary-soft: #e3f2f1; /* açık turkuaz zemin */
+
+  /* Vurgu: pişmiş toprak / turuncu */
+  --color-accent: #bc5833; /* rozet zemini; beyaz yazıyla 4.6 */
+  --color-on-accent: #ffffff;
+  --color-accent-text: #a3482a; /* krem kart üzerinde vurgu metni 5.7 */
+  --color-accent-action: #b54a12; /* turuncu düğme zemini ("Sepete Ekle"); beyaz yazıyla 5.3 */
+  --color-accent-action-hover: #9a3f0f; /* beyaz yazıyla 6.8 */
+  --color-accent-warm: #e07b39; /* yalnız süs: mandalina, ince çizgi, ikon */
+  --color-accent-soft: #fbede6; /* açık turuncu zemin */
+
+  /*
+   * Müşteri ekranındaki ana düğmeler ("Sepete Ekle", "Sepeti Görüntüle").
+   * Turkuaz (A) ile turuncu (B) arasında karar verilmedi; şimdilik A.
+   * Turuncuya geçmek için iki satırı --color-accent-action ve
+   * --color-accent-action-hover yapmak yeterli.
+   */
+  --color-cta: var(--color-primary);
+  --color-cta-hover: var(--color-primary-hover);
+  --color-on-cta: #ffffff;
+
+  /* Durumlar: koyu renk metin/ikon için, açık renk şerit/rozet zemini için */
+  --color-success: #1e7a46; /* beyazla 5.4 */
+  --color-success-soft: #e8f5ec; /* üzerinde başarı metni 5.8 */
+  --color-warning: #8a5a00; /* açık sarı üzerinde 5.4 */
+  --color-warning-soft: #fff4d6;
+  --color-warning-stripe: #f2b705; /* yalnız süs: uyarı şeridinin kenarı */
+  --color-danger: #b42318; /* beyazla 6.6 */
+  --color-danger-soft: #fdecea; /* üzerinde hata metni 5.8 */
+  --color-info: #1d4f91;
+  --color-info-soft: #e8f0fb; /* üzerinde bilgi metni 7.1 */
+
+  /* Yazı tipleri (fonts.ts yükler). Çince karakterler bu yazı tiplerinde yok;
+     cihazın kendi Çince yazı tipine (Noto Sans SC vb.) düşer. */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', 'Noto Serif SC', serif;
+  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+
+  /* Boşluk, köşe, gölge: yumuşak köşeler ve hafif gölge */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(43 36 32 / 0.06), 0 4px 12px rgb(43 36 32 / 0.05);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  /* 360 piksel genişlikte yatay kaydırma olmamalı (gereksinim raporu Bölüm 4). */
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Fiyat ve sayılar: hizalı rakamlar */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary-accent);
+  outline-offset: 2px;
+}

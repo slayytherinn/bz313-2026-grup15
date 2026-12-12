@@ -1,0 +1,34 @@
+// Ortak deneme verisi (docs/CONTRACT.md Bölüm 9). Sahte API ve testler bu
+// değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
+// Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
+
+/** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
+export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
+
+export const tables = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, no: i + 1, isActive: true }));
+
+export const categories = [
+  { id: 5, name: { tr: 'Kampanyalı Menüler' }, sortOrder: 0 },
+  { id: 1, name: { tr: 'Çorbalar', en: 'Soups', zh: '汤' }, sortOrder: 1 },
+  { id: 2, name: { tr: 'Ana Yemekler' }, sortOrder: 2 },
+  { id: 3, name: { tr: 'İçecekler' }, sortOrder: 3 },
+  { id: 4, name: { tr: 'Tatlılar' }, sortOrder: 4 },
+];
+
+export const products = [
+  { id: 101, categoryId: 1, name: { tr: 'Mercimek Çorbası', en: 'Lentil Soup', zh: '扁豆汤' }, price: 90.0, isFeatured: true, isSoldOut: false, isBundle: false },
+  { id: 201, categoryId: 3, name: { tr: 'Ayran', en: 'Ayran', zh: '酸奶饮料' }, price: 35.0, isFeatured: false, isSoldOut: false, isBundle: false },
+  { id: 301, categoryId: 2, name: { tr: 'Mantı' }, price: 180.0, isFeatured: false, isSoldOut: false, isBundle: false },
+  { id: 302, categoryId: 2, name: { tr: 'Tavuk Döner' }, price: 160.0, isFeatured: false, isSoldOut: false, isBundle: false },
+  { id: 401, categoryId: 4, name: { tr: 'Künefe' }, price: 120.0, isFeatured: false, isSoldOut: true, isBundle: false },
+  { id: 501, categoryId: 5, name: { tr: 'Döner + Ayran Menü' }, price: 199.0, isFeatured: false, isSoldOut: false, isBundle: true },
+];
+
+/** Deneme personeli. Parola yalnızca sahte API içindir; gerçek parola değildir. */
+export const MOCK_PASSWORD = 'deneme123';
+
+export const staff = [
+  { id: 1, username: 'yonetici', fullName: 'Yönetici', role: 'Manager' },
+  { id: 2, username: 'kasa1', fullName: 'Ayşe Kaya', role: 'Cashier' },
+  { id: 3, username: 'garson1', fullName: 'Garson', role: 'Waiter' },
+] as const;
