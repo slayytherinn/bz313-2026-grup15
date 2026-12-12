@@ -35,4 +35,7 @@ public interface IRestaurantNotifier
 
     /// <summary>SessionEnded → table-{tableId}.</summary>
     Task SessionEndedAsync(int tableId, SessionEndedPayload payload, CancellationToken ct = default);
+
+    /// <summary>PaymentCancelled → staff. Ödeme iptal edilince; düzeltmede eski ödeme için de.</summary>
+    Task PaymentCancelledAsync(PaymentCancelledPayload payload, CancellationToken ct = default);
 }
