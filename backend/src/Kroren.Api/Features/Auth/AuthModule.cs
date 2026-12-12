@@ -1,6 +1,8 @@
 using System.Text;
+using Kroren.Api.Data.Entities;
 using Kroren.Api.Shared.Contract;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -29,7 +31,10 @@ public static class AuthModule
             sp.GetRequiredService<IOptions<JwtOptions>>().Value,
             sp.GetRequiredService<TimeProvider>()));
 
-        // 3) Kapı görevlisi: gelen her isteğin token'ını denetler (CONTRACT Bölüm 1.4).
+        // 3) Parola ve onay PIN'i özeti. Deneme verisi de aynı özetleyiciyi kullanır (Data/README.md).
+        services.AddSingleton<IPasswordHasher<Staff>, PasswordHasher<Staff>>();
+
+        // 4) Kapı görevlisi: gelen her isteğin token'ını denetler (CONTRACT Bölüm 1.4).
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
@@ -69,7 +74,7 @@ public static class AuthModule
                 };
             });
 
-        // 4) Tabelalar: hangi rol hangi kapıdan geçer.
+        // 5) Tabelalar: hangi rol hangi kapıdan geçer.
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.ManagerOnly, policy => policy
                 .RequireAuthenticatedUser()
@@ -92,7 +97,14 @@ public static class AuthModule
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder api)
     {
-        // POST /api/auth/login ve GET /api/auth/me, Staff tablosu gelince eklenecek.
+        var auth = api.MapGroup("/auth");
+
+        // POST /api/auth/login: herkese açık.
+        auth.MapPost("/login", AuthEndpoints.LoginAsync).AllowAnonymous();
+
+        // GET /api/auth/me: giriş yapmış personel.
+        auth.MapGet("/me", AuthEndpoints.MeAsync).RequireAuthorization();
+
         return api;
     }
 }
