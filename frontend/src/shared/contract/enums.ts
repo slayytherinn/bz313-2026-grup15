@@ -80,5 +80,7 @@ export const AuditAction = {
   SoldOutChanged: 'SoldOutChanged',
   ProductMenuChanged: 'ProductMenuChanged',
   ItemsTransferred: 'ItemsTransferred',
+  PaymentCancelled: 'PaymentCancelled',
+  PaymentCorrected: 'PaymentCorrected',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

@@ -22,6 +22,7 @@ export const HubEvents = {
   PrintJobCreated: 'PrintJobCreated',
   PrintJobStatusChanged: 'PrintJobStatusChanged',
   SessionEnded: 'SessionEnded',
+  PaymentCancelled: 'PaymentCancelled',
 } as const;
 export type HubEvent = (typeof HubEvents)[keyof typeof HubEvents];
 
@@ -60,7 +61,8 @@ export interface WaiterCalledPayload {
 
 export interface PrintJobStatusChangedPayload {
   printJobId: number;
-  orderId: number;
+  /** Masa aktarma fişinin siparişi yoktur; o durumda null gelir. */
+  orderId: number | null;
   tableNo: number;
   status: PrintJobStatus;
   lastError: string | null;
@@ -69,4 +71,13 @@ export interface PrintJobStatusChangedPayload {
 export interface SessionEndedPayload {
   tableNo: number;
   reason: SessionEndReason;
+}
+
+/** Ödeme iptal edilince; ödeme düzeltmesinde de eski ödeme için önce bu olay gelir. */
+export interface PaymentCancelledPayload {
+  billId: number;
+  tableNo: number;
+  paymentId: number;
+  remaining: number;
+  billStatus: BillStatus;
 }

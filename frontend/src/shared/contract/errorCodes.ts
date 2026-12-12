@@ -23,5 +23,14 @@ export const ErrorCodes = {
   TableInactive: 'TABLE_INACTIVE',
   PrintJobNotFailed: 'PRINT_JOB_NOT_FAILED',
   PrintJobNotPending: 'PRINT_JOB_NOT_PENDING',
+  BillHasPendingOrders: 'BILL_HAS_PENDING_ORDERS',
+  TotalBelowPaid: 'TOTAL_BELOW_PAID',
+  InvalidApprovalPin: 'INVALID_APPROVAL_PIN',
+  PaymentAlreadyCancelled: 'PAYMENT_ALREADY_CANCELLED',
+  PaymentOutsideBusinessDay: 'PAYMENT_OUTSIDE_BUSINESS_DAY',
+  OrderItemNotPayable: 'ORDER_ITEM_NOT_PAYABLE',
+  DayAlreadyClosed: 'DAY_ALREADY_CLOSED',
+  DayHasOpenBills: 'DAY_HAS_OPEN_BILLS',
+  BusinessDayClosed: 'BUSINESS_DAY_CLOSED',
 } as const;
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];
