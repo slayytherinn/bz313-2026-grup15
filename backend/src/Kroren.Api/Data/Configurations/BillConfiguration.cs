@@ -23,10 +23,6 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
             .HasForeignKey(b => b.TableId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Ödeme tablosu ayrı PR'da kurulur; o PR bu satırı kaldırır.
-        // O zamana kadar EF Core bu listeyi izleyip payments tablosunu bu migration'a katmaz.
-        builder.Ignore(b => b.Payments);
-
         // Bir masada aynı anda en fazla bir açık adisyon; kapanmış adisyonlar birikebilir.
         // Aynı anda gelen iki ilk siparişten ikincisi bu indekse takılır (PostgreSQL 23505).
         var openBillIndex = DbNames.Unique(Table, "table", "open");

@@ -79,4 +79,26 @@ public class OrderConcurrencyTests(KrorenApiFactory factory) : DataTestBase(fact
         await OnlyOneSavedAsync(first, second, "ux_orders_idempotency_key");
         Assert.Equal(1, NewDb().Orders.Count(o => o.IdempotencyKey == "siparis-302"));
     }
+
+    [Fact(DisplayName = "B3-Payment · Aynı istek anahtarıyla aynı anda gelen iki ödemeden yalnızca biri yazılır")]
+    [Trait("Kural", "B3-Payment"), Trait("Kural", "B4-M12"), Trait("Tur", "Entegrasyon")]
+    public async Task SamePaymentKeyAtOnce_OnlyOneSaved()
+    {
+        // Verilen: Masa 303'ün açık adisyonu ve kasiyer
+        var setup = NewDb();
+        var bill = OpenBill(TestValues.Table(303));
+        var cashier = Cashier("kasa303");
+        setup.AddRange(bill, cashier);
+        await setup.SaveChangesAsync();
+
+        // Ne zaman: aynı "odeme-303" anahtarlı iki 100,00 TL nakit ödeme iki bağlamdan aynı anda yazılınca
+        var first = NewDb();
+        var second = NewDb();
+        first.Payments.Add(new() { BillId = bill.Id, Method = PaymentMethod.Cash, Amount = 100.00m, RecordedAt = At, RecordedByStaffId = cashier.Id, IdempotencyKey = "odeme-303" });
+        second.Payments.Add(new() { BillId = bill.Id, Method = PaymentMethod.Cash, Amount = 100.00m, RecordedAt = At, RecordedByStaffId = cashier.Id, IdempotencyKey = "odeme-303" });
+
+        // O zaman: biri yazılır, öteki benzersiz indekse takılır; para iki kez kaydedilmez
+        await OnlyOneSavedAsync(first, second, "ux_payments_idempotency_key");
+        Assert.Equal(1, NewDb().Payments.Count(p => p.IdempotencyKey == "odeme-303"));
+    }
 }
