@@ -1,5 +1,19 @@
 {
   "brand": "Kroren",
+  "subtitle": "Cashier and management sign-in",
+  "username": "Username",
+  "password": "Password",
+  "submit": "Sign in",
+  "submitting": "Signing in…",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "errors": {
+    "required": "Enter your username and password.",
+    "invalidCredentials": "Incorrect username or password",
+    "network": "Can't reach the server. Check the connection and try again.",
+    "screenAccess": "This account can't sign in to the screens.",
+    "unknown": "Couldn't sign in. Please try again."
+  },
   "checking": "Checking your session…",
   "logout": "Sign out",
   "areas": {

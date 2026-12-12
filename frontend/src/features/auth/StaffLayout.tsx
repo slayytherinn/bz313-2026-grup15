@@ -1,8 +1,9 @@
-// Personel ekranlarının üst çubuğu: bölüm adı, giriş yapan kişi, rolü ve "Çıkış yap".
+// Personel ekranlarının üst çubuğu: bölüm adı, giriş yapan kişi, rolü, dil ve "Çıkış yap".
 // Ortak bilgisayarda yanlış hesapta kalındığı böylece fark edilir (#87).
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import type { StaffArea } from './access';
 import { useAuth } from './AuthProvider';
 import './auth.css';
@@ -24,6 +25,7 @@ export function StaffLayout({ area, children }: { area: StaffArea | null; childr
               {user.fullName} · {t(`roles.${user.role}`)}
             </span>
           )}
+          <LanguageSwitcher />
           <button type="button" className="staff-bar__logout" onClick={logout}>
             {t('logout')}
           </button>
