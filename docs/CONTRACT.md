@@ -1,6 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.6 (taslak) · **Tarih:** 10.12.2026
+> **Sürüm:** 0.7 (taslak) · **Tarih:** 12.12.2026
+> **0.7'deki değişiklikler:** Yönetici için iptal listesi eklendi (H16, #84): bir iş gününde iptal edilen siparişler ve ödemeler, geçmiş günler dahil (Bölüm 5.4). 1 yeni uç nokta; mevcut uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.6'daki değişiklikler:** 08.12.2026 ve 10.12.2026 veri kararları (#46): ödeme silinmez, iptal edilir ya da düzeltilir; kasiyer bunu yalnızca yönetici onay PIN'iyle ve yalnızca aynı iş günü içinde yapar (Bölüm 4, madde 36–39). Hesap bölüşme için ürün bazlı ödeme eklendi (madde 40–43). Gün sonu raporu, yönetici günü kapatınca bir kez kaydedilir (madde 44–46). Boş kalan adisyon kapanır (madde 33); düzeltme ve iptal toplamı ödenenin altına düşüremez (madde 34); sipariş iptali yalnızca kendi masasındaki satırlara uygulanır (madde 35); onay bekleyen siparişi olan adisyondan aktarma yapılmaz (madde 20). Aktarma fişi siparişe bağlanmaz. 9 yeni hata kodu, 2 yeni değişiklik kaydı türü, 5 yeni uç nokta, 1 yeni SignalR olayı.
 > **0.5'teki değişiklikler:** Masa PIN'i kaldırıldı (08.12.2026 ekip kararı): müşteri QR kodu okutunca masa oturumu açılır ve menü gelir. Bu nedenle gereksinim raporundaki H1'in PIN'li kabul ölçütleri uygulanmaz. Satır iptalinin nasıl kaydedileceği netleşti (Bölüm 4, madde 10). Adisyon kilidi açık kararlara eklendi (Bölüm 11).
 > **0.4'teki değişiklikler:** 06.12.2026 müşteri görüşmesinin kararları (`docs/gorusmeler/2026-12-06.pdf`): adet bazlı stok takibi kaldırıldı, yerine elle "tükendi" işareti geldi; masa aktarma eklendi; kampanyalı paket menüler eklendi (tek ürün indirimi için yönetici ürünün fiyatını değiştirir); gün sonu raporu genişletildi ve iş günü 05.00'te başlıyor.
@@ -485,6 +486,7 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 | `GET /api/staff`, `POST /api/staff`, `PATCH /api/staff/{id}` | Personel hesapları. `PATCH` gövdesi: `{ "fullName": "...", "role": "Cashier", "isActive": true, "newPassword": "..." }`; alanlar isteğe bağlı, `newPassword` parola sıfırlamadır. 409 `DUPLICATE_VALUE` | Must |
 | `GET /api/orders/{id}/history` | Siparişin değişiklik geçmişi | Should |
 | `GET /api/reports/daily?date=2026-12-05` | Gün sonu raporu | Should |
+| `GET /api/reports/cancellations?date=2026-12-15` | Bir iş gününde iptal edilen siparişler ve ödemeler (H16). 400 (geçersiz tarih ya da bugünün iş gününden ileride) | Should |
 | `POST /api/reports/daily/{date}/close` | Günü kapatır ve raporu kaydeder (Bölüm 4, madde 44–45). 201; 400 (tarih bugünün iş gününden ileride); 409 `DAY_ALREADY_CLOSED` / `DAY_HAS_OPEN_BILLS` | Should (öneri) |
 | `PUT /api/staff/me/approval-pin` | Yöneticinin onay PIN'ini belirler ya da değiştirir (`{ "pin": "1234" }`; Bölüm 4, madde 38) | Should (öneri) |
 
@@ -534,6 +536,57 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 - `closedBy`, ödemedeki `recordedBy` gibi `{ "id", "fullName" }` biçimindedir.
 - Ödemesi ve satışı olmayan günde toplamlar `0.00`, `products` boş liste ve `topProduct` `null`'dır.
 - Rapor yalnızca yöneticiye açıktır; satış bilgisi masadaki müşteriye hiçbir yanıtta gönderilmez.
+
+**`GET /api/reports/cancellations`** — 200
+```json
+{
+  "date": "2026-12-15",
+  "businessDay": { "start": "2026-12-15T02:00:00Z", "end": "2026-12-16T02:00:00Z" },
+  "orders": [
+    {
+      "orderId": 42,
+      "billId": 310,
+      "tableNo": 7,
+      "amount": 215.00,
+      "createdAt": "2026-12-15T10:30:00Z",
+      "cancelledAt": "2026-12-15T11:05:00Z",
+      "cancelledBy": { "id": 2, "fullName": "Ayşe Kaya" },
+      "reason": "Müşteri vazgeçti",
+      "items": [
+        { "name": "Mercimek Çorbası", "quantity": 2, "unitPrice": 90.00 },
+        { "name": "Ayran", "quantity": 1, "unitPrice": 35.00 }
+      ]
+    }
+  ],
+  "payments": [
+    {
+      "paymentId": 77,
+      "billId": 305,
+      "tableNo": 3,
+      "method": "Cash",
+      "amount": 100.00,
+      "recordedAt": "2026-12-15T11:20:00Z",
+      "recordedBy": { "id": 2, "fullName": "Ayşe Kaya" },
+      "cancelledAt": "2026-12-15T11:25:00Z",
+      "cancelledBy": { "id": 2, "fullName": "Ayşe Kaya" },
+      "cancelApprovedBy": { "id": 1, "fullName": "Deneme Yönetici" },
+      "cancelReason": "Yanlışlıkla nakit girildi",
+      "correctedByPaymentIds": []
+    }
+  ],
+  "totals": { "orderCount": 1, "orderAmount": 215.00, "paymentCount": 1, "paymentAmount": 100.00 }
+}
+```
+- İş günü ve `date`, `GET /api/reports/daily` ile aynıdır (05.00'te başlar, Bölüm 1). `date` verilmezse bugünün iş günü kullanılır.
+- Bir kayıt, **iptal zamanı** (`cancelledAt`) iş günü içindeyse listelenir; siparişin verildiği ya da ödemenin kaydedildiği gün farklı olabilir. Listeler iptal zamanına göre eskiden yeniye sıralıdır.
+- `orders`: durumu `Cancelled` olan siparişler. Reddedilen siparişler (`Rejected`) ve satır düzeltmeleri bu listede yoktur; satır düzeltmeleri siparişin değişiklik geçmişinde görünür (`GET /api/orders/{id}/history`).
+- `orders[].amount`, iptalin adisyon toplamına etkisidir (pozitif sayı); sipariş geçmişindeki `amountChange` ile aynı hesaptır. Sipariş iptali yalnızca kendi masasındaki satırlara uygulandığından (Bölüm 4, madde 35) aktarılmış satırlar bu tutara ve `items` listesine girmez.
+- `orders[].reason`, siparişin `OrderCancelled` değişiklik kaydındaki nedendir.
+- `payments`: iptal alanları dolu bütün ödemeler; düzeltmeyle iptal edilenler de dahil (Bölüm 4, madde 36–37). `correctedByPaymentIds`, bu ödemenin yerine düzeltmeyle girilen ödemelerin numaralarıdır (`CorrectedFromPaymentId` bu ödemeyi gösterenler); düz iptalde boş listedir.
+- `totals`, iki listenin kayıt sayısı ve tutar toplamıdır.
+- `cancelledBy`, `recordedBy` ve `cancelApprovedBy`, ödemedeki `recordedBy` gibi `{ "id", "fullName" }` biçimindedir.
+- İptal olmayan günde `orders` ve `payments` boş liste, `totals` içindeki sayılar ve tutarlar sıfırdır; ön yüz "Bu gün iptal yok" yazar (H16 AC2).
+- Liste yalnızca yöneticiye açıktır (giriş yoksa 401, başka rolde 403).
 
 ### 5.5 Ortak yanıt nesneleri
 
@@ -606,7 +659,7 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 | Ödeme iptali ve düzeltmesi | — | — | ✓ (yönetici onay PIN'iyle) | ✓ |
 | Menü, fiyat, "tükendi" işareti, paket menü, personel | — | — | — | ✓ |
 | Masa ekleme, QR yenileme | — | — | — | ✓ |
-| Rapor ve değişiklik geçmişi | — | — | — | ✓ |
+| Rapor, iptal listesi ve değişiklik geçmişi | — | — | — | ✓ |
 | Günü kapatma, onay PIN'ini belirleme | — | — | — | ✓ |
 
 Yetki denetimi **her zaman sunucuda** yapılır. Ön yüzde düğmeleri gizlemek yalnızca kullanım kolaylığıdır.
@@ -831,6 +884,7 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [x] Gün sonu raporu, yönetici günü kapatınca bir kez kaydedilir; kapatılmamış gün anlık hesaplanır (10.12.2026, madde 44–46)
 - [ ] Geçmiş iş günlerinin ödemelerinde iptal ve düzeltme: ilk aşamada yok, ileride değerlendirilecek
 - [ ] 0.6'daki yeni uç noktaların önceliği (öneri: Should)
+- [x] İptal listesi (H16): tek iş günü, iptal zamanına göre; reddedilen siparişler ve satır düzeltmeleri dahil değil; düzeltmeyle iptal edilen ödemeler dahil (12.12.2026, #85)
 
 ## Ek · Ön yüz demosunun bu sözleşmeye uyarlanması (C iş kolu)
 
