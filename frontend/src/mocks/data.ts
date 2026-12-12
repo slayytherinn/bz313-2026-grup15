@@ -31,4 +31,6 @@ export const staff = [
   { id: 1, username: 'yonetici', fullName: 'Yönetici', role: 'Manager' },
   { id: 2, username: 'kasa1', fullName: 'Ayşe Kaya', role: 'Cashier' },
   { id: 3, username: 'garson1', fullName: 'Garson', role: 'Waiter' },
+  // Fiş programının hesabı (CONTRACT Bölüm 8.3); ekranlara giriş yapamaz.
+  { id: 4, username: 'yazici', fullName: 'Fiş programı', role: 'Printer' },
 ] as const;
