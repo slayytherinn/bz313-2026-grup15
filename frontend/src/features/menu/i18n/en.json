@@ -3,5 +3,8 @@
   "loading": "Loading menu...",
   "tableNotFound": "Table not found.",
   "connectionError": "Connection error.",
-  "sessionExpired": "Your table session has expired. Please scan the QR code again."
+  "sessionExpired": "Your table session has expired. Please scan the QR code again.",
+  "featured": "Featured",
+  "soldOut": "Sold out",
+  "emptyMenu": "No products available."
 }

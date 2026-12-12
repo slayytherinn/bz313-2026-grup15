@@ -1,3 +1,5 @@
+import { MenuContent } from './MenuContent';
+import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -69,12 +71,22 @@ export function MenuPage() {
     };
   }, [qrKey]);
 
-  return (
-    <main>
+    return (
+    <main className="menu-page">
       {error ? (
         <p role="alert">{t(error)}</p>
       ) : session ? (
-        <h1>{t('table')} {session.tableNo}</h1>
+        <>
+          <header className="menu-header">
+            <div>
+              <h1>Kroren Restaurant</h1>
+              <h2>{t('table')} {session.tableNo}</h2>
+            </div>
+            <LanguageSwitcher />
+          </header>
+
+          <MenuContent key={session.tableSessionToken} />
+        </>
       ) : (
         <p>{t('loading')}</p>
       )}

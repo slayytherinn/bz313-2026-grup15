@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { isLanguage } from '../../shared/i18n/setup';
+import { isApiError } from '../../shared/api/problem';
+import {
+  getMenu,
+  type MenuResponse,
+  type MenuProduct,
+  type LocalizedText,
+} from './menuApi';
+import './MenuContent.css';
+import './translations';
+
+export function MenuContent() {
+  const { t, i18n } = useTranslation('menu');
+
+  const [menu, setMenu] = useState<MenuResponse | null>(null);
+  const [error, setError] = useState('');
+
+  const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
+
+  function localized(text: LocalizedText) {
+    return text[lang]?.trim() || text.tr;
+  }
+
+  function formatPrice(price: number) {
+    const locale = lang === 'tr' ? 'tr-TR'
+      : lang === 'zh' ? 'zh-CN' : 'en-US';
+
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(price) + ' TL';
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    getMenu(controller.signal)
+      .then((result) => {
+        if (active) setMenu(result);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+
+        setError(
+          isApiError(err) && err.status === 401
+            ? 'sessionExpired'
+            : 'connectionError'
+        );
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (!menu) return <p role="status">{t('loading')}</p>;
+
+  const categories = [...menu.categories].sort(
+    (a, b) => a.sortOrder - b.sortOrder
+  );
+
+  const featured = categories
+    .flatMap((category) => category.products)
+    .filter((product) => product.isFeatured);
+
+  function renderProduct(product: MenuProduct) {
+    return (
+      <article key={product.id} className="menu-card">
+        {product.imageUrl && (
+          <img
+            src={product.imageUrl}
+            alt={localized(product.name)}
+            loading="lazy"
+          />
+        )}
+
+        <h3>{localized(product.name)}</h3>
+
+        {localized(product.description) && (
+          <p>{localized(product.description)}</p>
+        )}
+
+        {product.isBundle && (
+          <ul>
+            {product.bundleItems.map((item) => (
+              <li key={item.productId}>
+                {item.quantity} × {localized(item.name)}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <strong className="menu-price num">
+          {formatPrice(product.price)}
+        </strong>
+
+        {!product.isAvailable && (
+          <span className="menu-sold-out">
+            {t('soldOut')}
+          </span>
+        )}
+      </article>
+    );
+  }
+
+  if (!categories.some((category) => category.products.length)) {
+    return <p>{t('emptyMenu')}</p>;
+  }
+
+  return (
+    <div className="menu-content">
+      {featured.length > 0 && (
+        <section>
+          <h2>{t('featured')}</h2>
+          <div className="menu-grid">
+            {featured.map(renderProduct)}
+          </div>
+        </section>
+      )}
+
+      {categories.map((category) => (
+        <section key={category.id}>
+          <h2>{localized(category.name)}</h2>
+          <div className="menu-grid">
+            {category.products.map(renderProduct)}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

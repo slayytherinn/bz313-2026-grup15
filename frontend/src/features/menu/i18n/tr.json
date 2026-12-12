@@ -3,5 +3,8 @@
   "loading": "Menü yükleniyor...",
   "tableNotFound": "Masa bulunamadı.",
   "connectionError": "Bağlantı hatası.",
-  "sessionExpired": "Masa oturumunuz sona erdi. Lütfen QR kodunu tekrar okutun."
+  "sessionExpired": "Masa oturumunuz sona erdi. Lütfen QR kodunu tekrar okutun.",
+  "featured": "Öne Çıkanlar",
+  "soldOut": "Tükendi",
+  "emptyMenu": "Menüde ürün bulunmamaktadır."
 }
