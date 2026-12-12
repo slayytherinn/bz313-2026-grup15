@@ -486,7 +486,7 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 | `GET /api/staff`, `POST /api/staff`, `PATCH /api/staff/{id}` | Personel hesapları. `PATCH` gövdesi: `{ "fullName": "...", "role": "Cashier", "isActive": true, "newPassword": "..." }`; alanlar isteğe bağlı, `newPassword` parola sıfırlamadır. 409 `DUPLICATE_VALUE` | Must |
 | `GET /api/orders/{id}/history` | Siparişin değişiklik geçmişi | Should |
 | `GET /api/reports/daily?date=2026-12-05` | Gün sonu raporu | Should |
-| `GET /api/reports/cancellations?date=2026-12-15` | Bir iş gününde iptal edilen siparişler ve ödemeler (H16). 400 (geçersiz tarih ya da bugünün iş gününden ileride) | Should |
+| `GET /api/reports/cancellations?date=2026-12-15` | Bir iş gününde iptal edilen siparişler ve ödemeler (H16). 400 `VALIDATION_FAILED` (geçersiz tarih ya da bugünün iş gününden ileride) | Should |
 | `POST /api/reports/daily/{date}/close` | Günü kapatır ve raporu kaydeder (Bölüm 4, madde 44–45). 201; 400 (tarih bugünün iş gününden ileride); 409 `DAY_ALREADY_CLOSED` / `DAY_HAS_OPEN_BILLS` | Should (öneri) |
 | `PUT /api/staff/me/approval-pin` | Yöneticinin onay PIN'ini belirler ya da değiştirir (`{ "pin": "1234" }`; Bölüm 4, madde 38) | Should (öneri) |
 
@@ -574,18 +574,20 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
       "correctedByPaymentIds": []
     }
   ],
-  "totals": { "orderCount": 1, "orderAmount": 215.00, "paymentCount": 1, "paymentAmount": 100.00 }
+  "totals": { "orderCount": 1, "orderAmount": 215.00, "paymentCount": 1, "paymentAmount": 100.00, "correctionCount": 0, "correctionAmount": 0.00 }
 }
 ```
 - İş günü ve `date`, `GET /api/reports/daily` ile aynıdır (05.00'te başlar, Bölüm 1). `date` verilmezse bugünün iş günü kullanılır.
 - Bir kayıt, **iptal zamanı** (`cancelledAt`) iş günü içindeyse listelenir; siparişin verildiği ya da ödemenin kaydedildiği gün farklı olabilir. Listeler iptal zamanına göre eskiden yeniye sıralıdır.
 - `orders`: durumu `Cancelled` olan siparişler. Reddedilen siparişler (`Rejected`) ve satır düzeltmeleri bu listede yoktur; satır düzeltmeleri siparişin değişiklik geçmişinde görünür (`GET /api/orders/{id}/history`).
 - `orders[].amount`, iptalin adisyon toplamına etkisidir (pozitif sayı); sipariş geçmişindeki `amountChange` ile aynı hesaptır. Sipariş iptali yalnızca kendi masasındaki satırlara uygulandığından (Bölüm 4, madde 35) aktarılmış satırlar bu tutara ve `items` listesine girmez.
+- `orders[].items`, sipariş iptal edildiği anda iptal edilen satırlardır. Daha önce satır düzeltmesiyle iptal edilmiş satırlar listede yoktur; adedi düzeltilmiş satır iptal anındaki adediyle yer alır. Böylece `items` içindeki `quantity × unitPrice` toplamı her zaman `amount`'a eşittir.
 - `orders[].reason`, siparişin `OrderCancelled` değişiklik kaydındaki nedendir.
 - `payments`: iptal alanları dolu bütün ödemeler; düzeltmeyle iptal edilenler de dahil (Bölüm 4, madde 36–37). `correctedByPaymentIds`, bu ödemenin yerine düzeltmeyle girilen ödemelerin numaralarıdır (`CorrectedFromPaymentId` bu ödemeyi gösterenler); düz iptalde boş listedir.
-- `totals`, iki listenin kayıt sayısı ve tutar toplamıdır.
+- `totals`: `orderCount` ve `orderAmount` iptal edilen siparişlerin sayısı ve tutar toplamıdır. `paymentCount` ve `paymentAmount` yalnızca düz iptal edilen ödemeleri sayar (`correctedByPaymentIds` boş). Düzeltmeyle iptal edilen ödemeler kasadan para eksiltmediği için ayrı sayılır: `correctionCount` ve `correctionAmount`. Örnek: 100 TL nakit, kart olarak düzeltildiyse `paymentAmount` 0,00, `correctionAmount` 100,00 olur.
 - `cancelledBy`, `recordedBy` ve `cancelApprovedBy`, ödemedeki `recordedBy` gibi `{ "id", "fullName" }` biçimindedir.
 - İptal olmayan günde `orders` ve `payments` boş liste, `totals` içindeki sayılar ve tutarlar sıfırdır; ön yüz "Bu gün iptal yok" yazar (H16 AC2).
+- `date` geçersizse ya da bugünün iş gününden ilerideyse `400 VALIDATION_FAILED` döner (gün sonu raporuyla aynı).
 - Liste yalnızca yöneticiye açıktır (giriş yoksa 401, başka rolde 403).
 
 ### 5.5 Ortak yanıt nesneleri
