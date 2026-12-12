@@ -35,4 +35,7 @@ public sealed class RestaurantNotifier(IHubContext<RestaurantHub> hub) : IRestau
 
     public Task SessionEndedAsync(int tableId, SessionEndedPayload payload, CancellationToken ct = default) =>
         hub.Clients.Group(HubGroups.Table(tableId)).SendAsync(HubEvents.SessionEnded, payload, ct);
+
+    public Task PaymentCancelledAsync(PaymentCancelledPayload payload, CancellationToken ct = default) =>
+        hub.Clients.Group(HubGroups.Staff).SendAsync(HubEvents.PaymentCancelled, payload, ct);
 }
