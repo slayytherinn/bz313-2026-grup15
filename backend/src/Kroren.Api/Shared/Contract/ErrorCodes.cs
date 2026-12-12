@@ -24,4 +24,13 @@ public static class ErrorCodes
     public const string TableInactive = "TABLE_INACTIVE";
     public const string PrintJobNotFailed = "PRINT_JOB_NOT_FAILED";
     public const string PrintJobNotPending = "PRINT_JOB_NOT_PENDING";
+    public const string BillHasPendingOrders = "BILL_HAS_PENDING_ORDERS";
+    public const string TotalBelowPaid = "TOTAL_BELOW_PAID";
+    public const string InvalidApprovalPin = "INVALID_APPROVAL_PIN";
+    public const string PaymentAlreadyCancelled = "PAYMENT_ALREADY_CANCELLED";
+    public const string PaymentOutsideBusinessDay = "PAYMENT_OUTSIDE_BUSINESS_DAY";
+    public const string OrderItemNotPayable = "ORDER_ITEM_NOT_PAYABLE";
+    public const string DayAlreadyClosed = "DAY_ALREADY_CLOSED";
+    public const string DayHasOpenBills = "DAY_HAS_OPEN_BILLS";
+    public const string BusinessDayClosed = "BUSINESS_DAY_CLOSED";
 }

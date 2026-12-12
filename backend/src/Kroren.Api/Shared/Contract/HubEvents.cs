@@ -13,6 +13,7 @@ public static class HubEvents
     public const string PrintJobCreated = "PrintJobCreated";
     public const string PrintJobStatusChanged = "PrintJobStatusChanged";
     public const string SessionEnded = "SessionEnded";
+    public const string PaymentCancelled = "PaymentCancelled";
 }
 
 public static class HubGroups
