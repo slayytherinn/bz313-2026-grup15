@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
@@ -18,6 +19,7 @@ public class JwtOptions
 
     /// <summary>
     /// Gelen token'ın nasıl denetleneceği. Hem uygulama hem testler bunu kullanır.
+    /// Rol, ASP.NET Core'un standart rol claim'i olarak okunur ("role" → ClaimTypes.Role).
     /// </summary>
     public TokenValidationParameters CreateValidationParameters() => new()
     {
@@ -30,6 +32,6 @@ public class JwtOptions
         ValidateLifetime = true,
         ClockSkew = TimeSpan.FromMinutes(1),
         NameClaimType = AuthClaims.Name,
-        RoleClaimType = AuthClaims.Role,
+        RoleClaimType = ClaimTypes.Role,
     };
 }

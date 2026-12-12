@@ -34,7 +34,7 @@ public static class AuthModule
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
             {
-                bearer.MapInboundClaims = false; // "sub", "name", "role" adları olduğu gibi kalsın
+                // "sub" → ClaimTypes.NameIdentifier, "role" → ClaimTypes.Role olarak eşlenir (hub kodu bu adları okur).
                 bearer.TokenValidationParameters = jwt.Value.CreateValidationParameters();
                 bearer.Events = new JwtBearerEvents
                 {

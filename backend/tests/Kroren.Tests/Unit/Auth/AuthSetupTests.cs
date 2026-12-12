@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Kroren.Api.Features.Auth;
+using Kroren.Api.Hubs;
 using Kroren.Api.Shared.Contract;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,11 +39,13 @@ public class AuthSetupTests
     private static JwtBearerOptions BearerOptions(ServiceProvider sp) =>
         sp.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
 
-    /// <summary>Token'ı uygulamanın kendi doğrulama ayarlarıyla açar ve kullanıcıyı döner.</summary>
+    /// <summary>
+    /// Token'ı uygulamanın kendi doğrulama ayarlarıyla, uygulamadaki gibi claim adlarını eşleyerek açar.
+    /// </summary>
     private static async Task<ClaimsPrincipal> SignInAsync(ServiceProvider sp, string token)
     {
-        var result = await new JsonWebTokenHandler()
-            .ValidateTokenAsync(token, BearerOptions(sp).TokenValidationParameters);
+        var handler = new JsonWebTokenHandler { MapInboundClaims = true };
+        var result = await handler.ValidateTokenAsync(token, BearerOptions(sp).TokenValidationParameters);
         Assert.True(result.IsValid);
         return new ClaimsPrincipal(result.ClaimsIdentity);
     }
@@ -89,6 +92,42 @@ public class AuthSetupTests
         // O zaman
         Assert.True(asCustomer.Succeeded);
         Assert.False(asStaff.Succeeded);
+    }
+
+    [Fact(DisplayName = "Personel token'ı hub'ın beklediği claim adlarıyla açılır")]
+    [Trait("Hikaye", "H14")]
+    [Trait("Tur", "Birim")]
+    public async Task StaffToken_MatchesHubClaimNames()
+    {
+        // Verilen
+        using var sp = BuildServices();
+        var token = sp.GetRequiredService<TokenService>().CreateStaffToken(2, "kasa1", StaffRole.Cashier).Token;
+
+        // Ne zaman
+        var user = await SignInAsync(sp, token);
+
+        // O zaman
+        Assert.Equal("2", user.FindFirstValue(ClaimTypes.NameIdentifier));
+        Assert.Equal("kasa1", user.Identity?.Name);
+        Assert.Equal(new[] { HubGroups.Staff }, HubGroupAssigner.GetGroups(user));
+    }
+
+    [Fact(DisplayName = "Masa oturumu token'ı hub'da masa gruplarına yerleşir")]
+    [Trait("Hikaye", "H1")]
+    [Trait("Tur", "Birim")]
+    public async Task TableSessionToken_MatchesHubGroups()
+    {
+        // Verilen
+        using var sp = BuildServices();
+        var sessionId = Guid.NewGuid();
+        var token = sp.GetRequiredService<TokenService>().CreateTableSessionToken(sessionId, 7, 7).Token;
+
+        // Ne zaman
+        var user = await SignInAsync(sp, token);
+
+        // O zaman
+        Assert.Equal(sessionId.ToString(), user.FindFirstValue(ClaimTypes.NameIdentifier));
+        Assert.Equal(new[] { HubGroups.Table(7), HubGroups.AllTables }, HubGroupAssigner.GetGroups(user));
     }
 
     [Fact(DisplayName = "Giriş yapmamış kullanıcı hiçbir kapıdan geçemez")]
