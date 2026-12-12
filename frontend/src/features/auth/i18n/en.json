@@ -1,0 +1,11 @@
+{
+  "checking": "Checking your session…",
+  "denied": {
+    "title": "No access",
+    "message": "You don't have permission to open this screen.",
+    "back": {
+      "kasa": "Back to the cashier screen",
+      "yonetim": "Back to management"
+    }
+  }
+}

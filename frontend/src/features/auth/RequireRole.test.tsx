@@ -1,0 +1,89 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { AppRoutes } from '../../app/AppRoutes';
+import { saveSession } from './session';
+
+/** Testte o anki adresi okumak için. */
+function CurrentPath() {
+  return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+      <CurrentPath />
+    </MemoryRouter>,
+  );
+}
+
+const currentPath = () => screen.getByTestId('path').textContent;
+const denied = () => screen.queryByRole('heading', { name: 'Erişim yok' });
+
+type Role = 'Manager' | 'Cashier' | 'Waiter';
+const ids: Record<Role, number> = { Manager: 1, Cashier: 2, Waiter: 3 };
+
+/** Giriş yapılmış gibi oturum saklar (sahte API bu token'ı tanır). */
+function signedInAs(role: Role) {
+  saveSession({
+    accessToken: `mock-token-${ids[role]}`,
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    user: { id: ids[role], username: role, fullName: role, role },
+  });
+}
+
+/** Oturum /api/auth/me ile doğrulanıp sayfa içeriği görünene kadar bekler. */
+const settled = () => screen.findByText('Bu ekran henüz hazırlanıyor.');
+
+describe('Korunan sayfalar (H14)', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('H14 AC3 · Kasiyer yönetim adresine girince aynı adreste "Erişim yok" görür', async () => {
+    // Verilen: kasiyer giriş yapmış
+    signedInAs('Cashier');
+
+    // Ne zaman: yönetim adresini açar
+    renderAt('/yonetim');
+
+    // O zaman: adres değişmeden "Erişim yok" gösterilir
+    expect(await screen.findByRole('heading', { name: 'Erişim yok' })).toBeInTheDocument();
+    expect(currentPath()).toBe('/yonetim');
+  });
+
+  it('H14 AC3 · "Kasa ekranına dön" kasiyeri kasa ekranına götürür', async () => {
+    signedInAs('Cashier');
+    renderAt('/yonetim/raporlar');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Kasa ekranına dön' }));
+    expect(currentPath()).toBe('/kasa');
+    expect(denied()).not.toBeInTheDocument();
+  });
+
+  it('H14 · Garson kasa ekranını açabilir, yönetim ekranını açamaz', async () => {
+    signedInAs('Waiter');
+    const { unmount } = renderAt('/kasa');
+    await settled();
+    expect(denied()).not.toBeInTheDocument();
+    unmount();
+
+    renderAt('/yonetim');
+    expect(await screen.findByRole('heading', { name: 'Erişim yok' })).toBeInTheDocument();
+  });
+
+  it('H14 · Yönetici hem yönetim hem kasa ekranını açabilir', async () => {
+    signedInAs('Manager');
+    const { unmount } = renderAt('/yonetim');
+    await settled();
+    expect(denied()).not.toBeInTheDocument();
+    unmount();
+
+    renderAt('/kasa');
+    await settled();
+    expect(denied()).not.toBeInTheDocument();
+  });
+
+  it('H14 · Giriş yapmadan korunan adres açılırsa giriş adresine gidilir', async () => {
+    renderAt('/kasa');
+    await waitFor(() => expect(currentPath()).toBe('/giris'));
+  });
+});
