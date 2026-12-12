@@ -7,6 +7,7 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '../features/auth/AuthProvider';
+import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
 import '../features/auth/translations';
 
@@ -34,8 +35,7 @@ export function AppRoutes() {
       <Route path="/masa/:qrKey" element={<Message textKey="notReady" />} />
       {/* Personel oturumu yalnızca personel ekranlarını sarar; müşteri menüsü masa oturumunu kullanır. */}
       <Route element={<StaffSession />}>
-        {/* Giriş ekranı #90 ile gelir. */}
-        <Route path="/giris" element={<Message textKey="notReady" />} />
+        <Route path="/giris" element={<LoginPage />} />
         <Route
           path="/kasa/*"
           element={

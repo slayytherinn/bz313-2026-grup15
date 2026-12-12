@@ -1,5 +1,14 @@
 {
   "brand": "Kroren",
+  "subtitle": "Cashier and management sign-in",
+  "username": "Username",
+  "password": "Password",
+  "submit": "Sign in",
+  "submitting": "Signing in…",
+  "errors": {
+    "invalidCredentials": "Incorrect username or password",
+    "unknown": "Couldn't sign in. Please try again."
+  },
   "checking": "Checking your session…",
   "logout": "Sign out",
   "areas": {
