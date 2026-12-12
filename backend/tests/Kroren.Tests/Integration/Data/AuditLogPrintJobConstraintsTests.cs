@@ -175,4 +175,30 @@ public class AuditLogPrintJobConstraintsTests(KrorenApiFactory factory) : DataTe
         // O zaman
         await ConstraintAssert.RejectedByAsync(db, "ck_print_jobs_attempts_non_negative");
     }
+
+    [Fact(DisplayName = "B3-PrintJob · Listede olmayan fiş türü yazılamaz")]
+    [Trait("Kural", "B3-PrintJob"), Trait("Tur", "Entegrasyon")]
+    public async Task UnknownType_IsRejected()
+    {
+        // Verilen
+        var db = NewDb();
+
+        // Ne zaman ve O zaman: EF Core'u atlayıp 'Campaign' türüyle yazılınca reddedilir
+        await ConstraintAssert.SqlRejectedByAsync(db,
+            $"INSERT INTO print_jobs (type, status, payload, created_at, attempts) VALUES ('Campaign', 'Pending', '{{}}'::jsonb, {At}, 0)",
+            "ck_print_jobs_type");
+    }
+
+    [Fact(DisplayName = "B3-PrintJob · Listede olmayan fiş durumu yazılamaz")]
+    [Trait("Kural", "B3-PrintJob"), Trait("Tur", "Entegrasyon")]
+    public async Task UnknownStatus_IsRejected()
+    {
+        // Verilen
+        var db = NewDb();
+
+        // Ne zaman ve O zaman: EF Core'u atlayıp 'Lost' durumuyla yazılınca reddedilir
+        await ConstraintAssert.SqlRejectedByAsync(db,
+            $"INSERT INTO print_jobs (type, status, payload, created_at, attempts) VALUES ('Transfer', 'Lost', '{{}}'::jsonb, {At}, 0)",
+            "ck_print_jobs_status");
+    }
 }
