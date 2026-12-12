@@ -23,6 +23,48 @@ namespace Kroren.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Bill", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("integer")
+                        .HasColumnName("table_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bills");
+
+                    b.HasIndex(new[] { "TableId" }, "ux_bills_table_open")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bills_table_open")
+                        .HasFilter("status = 'Open'");
+
+                    b.ToTable("bills", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bills_status", "status IN ('Open', 'Closed')");
+
+                            t.HasCheckConstraint("ck_bills_status_closed_at", "(status = 'Closed') = (closed_at IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Kroren.Api.Data.Entities.BundleItem", b =>
                 {
                     b.Property<int>("BundleProductId")
@@ -184,6 +226,186 @@ namespace Kroren.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_ingredients_name_tr", "coalesce(name->>'tr', '') <> ''");
                         });
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Order", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BillId")
+                        .HasColumnType("integer")
+                        .HasColumnName("bill_id");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<int?>("CancelledByStaffId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cancelled_by_staff_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CustomerNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_note");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<int?>("DecidedByStaffId")
+                        .HasColumnType("integer")
+                        .HasColumnName("decided_by_staff_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_orders");
+
+                    b.HasIndex("CancelledAt")
+                        .HasDatabaseName("ix_orders_cancelled_at");
+
+                    b.HasIndex("CancelledByStaffId")
+                        .HasDatabaseName("ix_orders_cancelled_by_staff_id");
+
+                    b.HasIndex("DecidedAt")
+                        .HasDatabaseName("ix_orders_decided_at");
+
+                    b.HasIndex("DecidedByStaffId")
+                        .HasDatabaseName("ix_orders_decided_by_staff_id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_idempotency_key");
+
+                    b.HasIndex("BillId", "Status")
+                        .HasDatabaseName("ix_orders_bill_id_status");
+
+                    b.ToTable("orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_orders_cancelled_by", "(cancelled_at IS NULL) = (cancelled_by_staff_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_orders_decided_by", "(decided_at IS NULL) = (decided_by_staff_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_orders_status", "status IN ('PendingApproval', 'Approved', 'Rejected', 'Cancelled')");
+
+                            t.HasCheckConstraint("ck_orders_status_cancelled_at", "(status = 'Cancelled') = (cancelled_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_orders_status_decided_at", "(status = 'PendingApproval') = (decided_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_orders_status_reject_reason", "(status = 'Rejected') = (reject_reason IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.OrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BillId")
+                        .HasColumnType("integer")
+                        .HasColumnName("bill_id");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_cancelled");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductNameTr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("product_name_tr");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int?>("TransferredFromItemId")
+                        .HasColumnType("integer")
+                        .HasColumnName("transferred_from_item_id");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_items");
+
+                    b.HasIndex("BillId")
+                        .HasDatabaseName("ix_order_items_bill_id");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_order_items_order_id");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_order_items_product_id");
+
+                    b.HasIndex("TransferredFromItemId")
+                        .HasDatabaseName("ix_order_items_transferred_from_item_id");
+
+                    b.ToTable("order_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_items_quantity_positive", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_order_items_transferred_from_not_self", "transferred_from_item_id <> id");
+
+                            t.HasCheckConstraint("ck_order_items_unit_price_positive", "unit_price > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.OrderItemRemovedIngredient", b =>
+                {
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_item_id");
+
+                    b.Property<int>("IngredientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ingredient_id");
+
+                    b.HasKey("OrderItemId", "IngredientId")
+                        .HasName("pk_order_item_removed_ingredients");
+
+                    b.HasIndex("IngredientId")
+                        .HasDatabaseName("ix_order_item_removed_ingredients_ingredient_id");
+
+                    b.ToTable("order_item_removed_ingredients", (string)null);
                 });
 
             modelBuilder.Entity("Kroren.Api.Data.Entities.Product", b =>
@@ -398,6 +620,18 @@ namespace Kroren.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Bill", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.DiningTable", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bills_dining_tables_table_id");
+
+                    b.Navigation("Table");
+                });
+
             modelBuilder.Entity("Kroren.Api.Data.Entities.BundleItem", b =>
                 {
                     b.HasOne("Kroren.Api.Data.Entities.Product", "BundleProduct")
@@ -441,6 +675,93 @@ namespace Kroren.Api.Data.Migrations
                         .HasConstraintName("fk_ingredients_products_product_id");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Order", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.Bill", "Bill")
+                        .WithMany("Orders")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_orders_bills_bill_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.Staff", "CancelledBy")
+                        .WithMany()
+                        .HasForeignKey("CancelledByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_orders_staff_cancelled_by_staff_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.Staff", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedByStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_orders_staff_decided_by_staff_id");
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("CancelledBy");
+
+                    b.Navigation("DecidedBy");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.OrderItem", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.Bill", "Bill")
+                        .WithMany("Items")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_bills_bill_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.Order", "Order")
+                        .WithMany("Items")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_orders_order_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_products_product_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.OrderItem", "TransferredFrom")
+                        .WithMany()
+                        .HasForeignKey("TransferredFromItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_order_items_order_items_transferred_from_item_id");
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("TransferredFrom");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.OrderItemRemovedIngredient", b =>
+                {
+                    b.HasOne("Kroren.Api.Data.Entities.Ingredient", "Ingredient")
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_item_removed_ingredients_ingredients_ingredient_id");
+
+                    b.HasOne("Kroren.Api.Data.Entities.OrderItem", "OrderItem")
+                        .WithMany("RemovedIngredients")
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_item_removed_ingredients_order_items_order_item_id");
+
+                    b.Navigation("Ingredient");
+
+                    b.Navigation("OrderItem");
                 });
 
             modelBuilder.Entity("Kroren.Api.Data.Entities.Product", b =>
@@ -487,9 +808,26 @@ namespace Kroren.Api.Data.Migrations
                     b.Navigation("Table");
                 });
 
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Bill", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Orders");
+                });
+
             modelBuilder.Entity("Kroren.Api.Data.Entities.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.Order", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Kroren.Api.Data.Entities.OrderItem", b =>
+                {
+                    b.Navigation("RemovedIngredients");
                 });
 
             modelBuilder.Entity("Kroren.Api.Data.Entities.Product", b =>

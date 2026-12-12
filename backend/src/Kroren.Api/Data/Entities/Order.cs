@@ -4,7 +4,7 @@ namespace Kroren.Api.Data.Entities;
 
 /// <summary>
 /// Sipariş. BillId sipariş anındaki adisyondur; aktarmada değişmez.
-/// docs/CONTRACT.md Bölüm 3 (sürüm 0.5 alanları). Sahibi: Kişi 2 (sipariş, ödeme, kayıt, fiş).
+/// docs/CONTRACT.md Bölüm 3 (sürüm 0.6 alanları). Sahibi: Kişi 2 (sipariş, ödeme, kayıt, fiş).
 /// </summary>
 public class Order
 {
@@ -17,8 +17,12 @@ public class Order
     public int? DecidedByStaffId { get; set; }
     public string? RejectReason { get; set; }
     public required string IdempotencyKey { get; set; }
+    /// <summary>İptal zamanı (sözleşme 0.6). Yalnızca Cancelled siparişte dolu.</summary>
+    public DateTimeOffset? CancelledAt { get; set; }
+    public int? CancelledByStaffId { get; set; }
 
     public Bill Bill { get; set; } = null!;
     public Staff? DecidedBy { get; set; }
+    public Staff? CancelledBy { get; set; }
     public List<OrderItem> Items { get; } = [];
 }
