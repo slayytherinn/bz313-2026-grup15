@@ -1,0 +1,6 @@
+{
+  "table": "Masa",
+  "loading": "Menü yükleniyor...",
+  "tableNotFound": "Masa bulunamadı.",
+  "connectionError": "Bağlantı hatası."
+}
