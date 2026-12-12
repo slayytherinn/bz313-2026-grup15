@@ -13,6 +13,9 @@ public abstract class DataTestBase(KrorenApiFactory factory) : IClassFixture<Kro
 {
     private readonly List<IServiceScope> _scopes = [];
 
+    /// <summary>Uygulamanın servisleri; açılışta çalışan kodu (ör. deneme verisi) testte doğrudan çağırmak için.</summary>
+    protected IServiceProvider Services => factory.Services;
+
     protected AppDbContext NewDb()
     {
         var scope = factory.Services.CreateScope();
