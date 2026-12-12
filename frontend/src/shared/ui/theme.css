@@ -2,8 +2,8 @@
  * Kroren tema dosyası. Renk, yazı ve köşe değerleri yalnızca burada tanımlanır;
  * bileşenler bu değişkenleri kullanır. Tema değişince yalnızca bu dosya değişir.
  *
- * Tema (ekip kararı, 10.12.2026): ferah, açık, sıcak ve profesyonel. Kırık beyaz
- * zemin, krem kartlar (birbirine yakın tonlar, ince kenar çizgisiyle ayrılır);
+ * Tema (ekip kararı, 10.12.2026; 12.12.2026'da daha beyaz yapıldı): ferah, açık ve
+ * profesyonel. Neredeyse beyaz zemin, beyaz kartlar (ince kenar çizgisiyle ayrılır);
  * turkuaz ana renk; pişmiş toprak/turuncu vurgu; uyarılarda yeşil, sarı, kırmızı.
  * Müşteriyi boğmamak için renkli alanlar küçük tutulur, zemin açık kalır.
  *
@@ -13,29 +13,29 @@
  */
 :root {
   /* Zemin ve yüzeyler */
-  --color-bg: #fcfaf6; /* kırık beyaz, sayfa zemini */
-  --color-surface: #fff8ee; /* krem kartlar ve paneller; zeminle yakın ton */
-  --color-surface-muted: #f4e8d5; /* yumuşak bej: seçili sekme, bölüm zemini */
-  --color-border: #efe3d0; /* kartları zeminden ayıran ince çizgi */
-  --color-divider: #f3eadc;
+  --color-bg: #f7f7f5; /* neredeyse beyaz, nötr sayfa zemini */
+  --color-surface: #ffffff; /* beyaz kartlar ve paneller */
+  --color-surface-muted: #f1f1ee; /* açık gri: seçili sekme, bölüm zemini */
+  --color-border: #e6e6e2; /* kartları zeminden ayıran ince çizgi */
+  --color-divider: #eeeeea;
   --color-selected-border: #e9b949; /* yalnız süs: sepete eklenmiş ürün kartının kenarı */
 
   /* Metin */
-  --color-text: #2b2420; /* 14.5 krem kart üzerinde */
-  --color-text-muted: #6b5e53; /* 5.9 krem kart, 6.0 kırık beyaz, 5.2 bej üzerinde */
+  --color-text: #2b2420; /* 15.3 beyaz, 14.2 zemin üzerinde */
+  --color-text-muted: #6b5e53; /* 6.3 beyaz, 5.8 zemin, 5.5 seçili alan üzerinde */
 
   /* Ana renk: turkuaz */
   --color-primary: #006a6a; /* düğme zemini; beyaz yazıyla 6.4 */
   --color-primary-hover: #004d4d; /* beyaz yazıyla 9.7 */
   --color-on-primary: #ffffff;
-  --color-primary-text: #006a6a; /* krem kart üzerinde bağlantı/vurgu metni 6.1 */
+  --color-primary-text: #006a6a; /* beyaz kart üzerinde bağlantı/vurgu metni 6.4 */
   --color-primary-accent: #008b8b; /* yalnız süs: ikon, çizgi, kenarlık */
   --color-primary-soft: #e3f2f1; /* açık turkuaz zemin */
 
   /* Vurgu: pişmiş toprak / turuncu */
   --color-accent: #bc5833; /* rozet zemini; beyaz yazıyla 4.6 */
   --color-on-accent: #ffffff;
-  --color-accent-text: #a3482a; /* krem kart üzerinde vurgu metni 5.7 */
+  --color-accent-text: #a3482a; /* beyaz üzerinde 6.0, zemin üzerinde 5.6 */
   --color-accent-action: #b54a12; /* turuncu düğme zemini ("Sepete Ekle"); beyaz yazıyla 5.3 */
   --color-accent-action-hover: #9a3f0f; /* beyaz yazıyla 6.8 */
   --color-accent-warm: #e07b39; /* yalnız süs: mandalina, ince çizgi, ikon */

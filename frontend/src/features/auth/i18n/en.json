@@ -1,0 +1,26 @@
+{
+  "brand": "Kroren",
+  "subtitle": "Cashier and management sign-in",
+  "username": "Username",
+  "password": "Password",
+  "submit": "Sign in",
+  "submitting": "Signing in…",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "errors": {
+    "required": "Enter your username and password.",
+    "invalidCredentials": "Incorrect username or password",
+    "network": "Can't reach the server. Check the connection and try again.",
+    "screenAccess": "This account can't sign in to the screens.",
+    "unknown": "Couldn't sign in. Please try again."
+  },
+  "checking": "Checking your session…",
+  "logout": "Sign out",
+  "areas": { "kasa": "Cashier", "yonetim": "Management" },
+  "roles": { "Manager": "Manager", "Cashier": "Cashier", "Waiter": "Waiter", "Printer": "Receipt printer" },
+  "denied": {
+    "title": "No access",
+    "message": "You don't have permission to open this screen.",
+    "back": { "kasa": "Back to the cashier screen", "yonetim": "Back to management" }
+  }
+}

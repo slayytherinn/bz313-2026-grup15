@@ -1,0 +1,26 @@
+{
+  "brand": "Kroren",
+  "subtitle": "Kasa ve yönetim girişi",
+  "username": "Kullanıcı adı",
+  "password": "Parola",
+  "submit": "Giriş yap",
+  "submitting": "Giriş yapılıyor…",
+  "showPassword": "Parolayı göster",
+  "hidePassword": "Parolayı gizle",
+  "errors": {
+    "required": "Kullanıcı adı ve parolayı girin.",
+    "invalidCredentials": "Kullanıcı adı veya parola hatalı",
+    "network": "Sunucuya ulaşılamıyor. Bağlantıyı kontrol edip tekrar deneyin.",
+    "screenAccess": "Bu hesapla ekranlara giriş yapılamaz.",
+    "unknown": "Giriş yapılamadı. Lütfen tekrar deneyin."
+  },
+  "checking": "Oturum doğrulanıyor…",
+  "logout": "Çıkış yap",
+  "areas": { "kasa": "Kasa", "yonetim": "Yönetim" },
+  "roles": { "Manager": "Yönetici", "Cashier": "Kasiyer", "Waiter": "Garson", "Printer": "Fiş programı" },
+  "denied": {
+    "title": "Erişim yok",
+    "message": "Bu ekrana erişim yetkiniz yok.",
+    "back": { "kasa": "Kasa ekranına dön", "yonetim": "Yönetim ekranına dön" }
+  }
+}

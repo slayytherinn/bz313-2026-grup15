@@ -1,0 +1,26 @@
+{
+  "brand": "Kroren",
+  "subtitle": "收银与管理登录",
+  "username": "用户名",
+  "password": "密码",
+  "submit": "登录",
+  "submitting": "正在登录…",
+  "showPassword": "显示密码",
+  "hidePassword": "隐藏密码",
+  "errors": {
+    "required": "请输入用户名和密码。",
+    "invalidCredentials": "用户名或密码错误",
+    "network": "无法连接服务器。请检查网络后重试。",
+    "screenAccess": "此账户无法登录界面。",
+    "unknown": "登录失败，请重试。"
+  },
+  "checking": "正在验证登录状态…",
+  "logout": "退出登录",
+  "areas": { "kasa": "收银", "yonetim": "管理" },
+  "roles": { "Manager": "经理", "Cashier": "收银员", "Waiter": "服务员", "Printer": "小票打印程序" },
+  "denied": {
+    "title": "无权访问",
+    "message": "您无权访问此页面。",
+    "back": { "kasa": "返回收银页面", "yonetim": "返回管理页面" }
+  }
+}
