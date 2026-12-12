@@ -3,6 +3,7 @@
 
 using System.Text.Json.Serialization;
 using Kroren.Api.Data;
+using Kroren.Api.Data.Seed;
 using Kroren.Api.Features.Auth;
 using Kroren.Api.Features.Menu;
 using Kroren.Api.Features.Orders;
@@ -69,6 +70,7 @@ api.MapPrintingEndpoints();
 
 app.MapHub<RestaurantHub>("/hubs/restaurant");
 
+await app.SeedDevelopmentDataAsync();
 app.Run();
 
 // Testlerin (WebApplicationFactory) uygulamayı başlatabilmesi için.
