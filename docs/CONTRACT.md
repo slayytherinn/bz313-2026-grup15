@@ -837,7 +837,7 @@ Her test, karşıladığı hikâyeyi ve kabul ölçütünü adında ve etiketler
 [Trait("Hikaye", "H4"), Trait("AC", "AC2"), Trait("Tur", "Entegrasyon")]
 ```
 
-Hikâyeye bağlı olmayan kural testleri `Trait("Kural", "B4-M7")` (Bölüm 4, madde 7) etiketini taşır. Veritabanı kısıt testleri `Trait("Kural", "B3-<Varlık>")` etiketini taşır (ör. `B3-Bill`; varlık adı Bölüm 3'teki C# adıdır). Kısıt Bölüm 4'teki bir kuraldan geliyorsa o maddenin etiketi de eklenir (ör. `B4-M36`). Bölüm 1'deki ortak veri kurallarının testleri (adlandırma, enum, para, çok dilli metin) `Trait("Kural", "B1-<Kural>")` etiketini taşır (ör. `B1-Adlandirma`). Bir hikâyenin testleri şöyle listelenir:
+Hikâyeye bağlı olmayan kural testleri `Trait("Kural", "B4-M7")` (Bölüm 4, madde 7) etiketini taşır. Veritabanı kısıt testleri `Trait("Kural", "B3-<Varlık>")` etiketini taşır (ör. `B3-Bill`; varlık adı Bölüm 3'teki C# adıdır). Kısıt Bölüm 4'teki bir kuraldan geliyorsa o maddenin etiketi de eklenir (ör. `B4-M36`). Bölüm 1'deki ortak veri kurallarının testleri (adlandırma, enum, para, çok dilli metin) `Trait("Kural", "B1-<Kural>")` etiketini taşır (ör. `B1-Adlandirma`). Bölüm 9'daki deneme verisinin testleri `Trait("Kural", "B9-DenemeVerisi")` etiketini taşır. Bir hikâyenin testleri şöyle listelenir:
 
 ```powershell
 dotnet test backend/Kroren.slnx --filter "Hikaye=H4"
