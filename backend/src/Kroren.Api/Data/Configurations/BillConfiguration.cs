@@ -23,8 +23,8 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
             .HasForeignKey(b => b.TableId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Ödeme tablosu ayrı görevde (#61, PR 2b) kurulur. O görev bu satırı kaldırır;
-        // o zamana kadar EF Core bu listeyi izleyip payments tablosunu bu migration'a katmaz.
+        // Ödeme tablosu ayrı PR'da kurulur; o PR bu satırı kaldırır.
+        // O zamana kadar EF Core bu listeyi izleyip payments tablosunu bu migration'a katmaz.
         builder.Ignore(b => b.Payments);
 
         // Bir masada aynı anda en fazla bir açık adisyon; kapanmış adisyonlar birikebilir.

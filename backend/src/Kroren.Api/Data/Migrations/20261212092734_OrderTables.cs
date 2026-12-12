@@ -57,6 +57,7 @@ namespace Kroren.Api.Data.Migrations
                 {
                     table.PrimaryKey("pk_orders", x => x.id);
                     table.CheckConstraint("ck_orders_cancelled_by", "(cancelled_at IS NULL) = (cancelled_by_staff_id IS NULL)");
+                    table.CheckConstraint("ck_orders_decided_by", "(decided_at IS NULL) = (decided_by_staff_id IS NULL)");
                     table.CheckConstraint("ck_orders_status", "status IN ('PendingApproval', 'Approved', 'Rejected', 'Cancelled')");
                     table.CheckConstraint("ck_orders_status_cancelled_at", "(status = 'Cancelled') = (cancelled_at IS NOT NULL)");
                     table.CheckConstraint("ck_orders_status_decided_at", "(status = 'PendingApproval') = (decided_at IS NULL)");

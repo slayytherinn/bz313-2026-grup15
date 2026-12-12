@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Kroren.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261211205524_OrderTables")]
+    [Migration("20261212092734_OrderTables")]
     partial class OrderTables
     {
         /// <inheritdoc />
@@ -310,6 +310,8 @@ namespace Kroren.Api.Data.Migrations
                     b.ToTable("orders", null, t =>
                         {
                             t.HasCheckConstraint("ck_orders_cancelled_by", "(cancelled_at IS NULL) = (cancelled_by_staff_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_orders_decided_by", "(decided_at IS NULL) = (decided_by_staff_id IS NULL)");
 
                             t.HasCheckConstraint("ck_orders_status", "status IN ('PendingApproval', 'Approved', 'Rejected', 'Cancelled')");
 

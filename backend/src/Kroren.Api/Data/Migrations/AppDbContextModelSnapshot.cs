@@ -308,6 +308,8 @@ namespace Kroren.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_orders_cancelled_by", "(cancelled_at IS NULL) = (cancelled_by_staff_id IS NULL)");
 
+                            t.HasCheckConstraint("ck_orders_decided_by", "(decided_at IS NULL) = (decided_by_staff_id IS NULL)");
+
                             t.HasCheckConstraint("ck_orders_status", "status IN ('PendingApproval', 'Approved', 'Rejected', 'Cancelled')");
 
                             t.HasCheckConstraint("ck_orders_status_cancelled_at", "(status = 'Cancelled') = (cancelled_at IS NOT NULL)");

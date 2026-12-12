@@ -65,6 +65,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             // Karar verilmemiş siparişin karar zamanı yok, verilmişin var. İptalde karar zamanı değişmez.
             t.HasCheckConstraint(DbNames.Check(Table, "status_decided_at"), "(status = 'PendingApproval') = (decided_at IS NULL)");
 
+            // Karar zamanı ve karar veren birlikte dolu ya da birlikte boş (onay ve ret yalnızca personel tarafından yapılır).
+            t.HasCheckConstraint(DbNames.Check(Table, "decided_by"), "(decided_at IS NULL) = (decided_by_staff_id IS NULL)");
+
             // Ret nedeni yalnızca reddedilmiş siparişte dolu.
             t.HasCheckConstraint(DbNames.Check(Table, "status_reject_reason"), "(status = 'Rejected') = (reject_reason IS NOT NULL)");
 

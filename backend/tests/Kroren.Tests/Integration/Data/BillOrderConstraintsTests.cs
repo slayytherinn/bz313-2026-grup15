@@ -120,6 +120,7 @@ public class BillOrderConstraintsTests(KrorenApiFactory factory) : DataTestBase(
         var db = NewDb();
         var order = PendingOrder(OpenBill(TestValues.Table(112)), "siparis-112");
         order.DecidedAt = At.AddMinutes(2);
+        order.DecidedBy = Cashier("kasa112");
         db.Orders.Add(order);
 
         // O zaman
@@ -134,10 +135,42 @@ public class BillOrderConstraintsTests(KrorenApiFactory factory) : DataTestBase(
         var db = NewDb();
         var order = ApprovedOrder(OpenBill(TestValues.Table(113)), Cashier("kasa113"), "siparis-113");
         order.DecidedAt = null;
+        order.DecidedBy = null;
         db.Orders.Add(order);
 
         // O zaman
         await ConstraintAssert.RejectedByAsync(db, "ck_orders_status_decided_at");
+    }
+
+    [Fact(DisplayName = "B3-Order · Karar veren personel boş, onaylanmış sipariş yazılamaz")]
+    [Trait("Kural", "B3-Order"), Trait("Tur", "Entegrasyon")]
+    public async Task ApprovedOrderWithoutDecidedBy_IsRejected()
+    {
+        // Verilen ve Ne zaman: onay zamanı yazılmış ama onaylayan personel unutulmuş sipariş kaydedilince
+        var db = NewDb();
+        var order = ApprovedOrder(OpenBill(TestValues.Table(123)), Cashier("kasa123"), "siparis-123");
+        order.DecidedBy = null;
+        db.Orders.Add(order);
+
+        // O zaman: karar zamanı ve karar veren eşleşme kuralı reddeder
+        await ConstraintAssert.RejectedByAsync(db, "ck_orders_decided_by");
+    }
+
+    [Fact(DisplayName = "B3-Order · Karar zamanı ve karar veren personeliyle onaylanmış sipariş yazılır")]
+    [Trait("Kural", "B3-Order"), Trait("Tur", "Entegrasyon")]
+    public async Task ApprovedOrderWithDecidedBy_IsAccepted()
+    {
+        // Verilen ve Ne zaman: kasiyerin onayladığı sipariş zamanı ve onaylayanıyla kaydedilince
+        var db = NewDb();
+        var cashier = Cashier("kasa124");
+        var order = ApprovedOrder(OpenBill(TestValues.Table(124)), cashier, "siparis-124");
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+
+        // O zaman: onaylayan personel siparişte yazılı
+        var saved = NewDb().Orders.Single(o => o.Id == order.Id);
+        Assert.Equal(OrderStatus.Approved, saved.Status);
+        Assert.Equal(cashier.Id, saved.DecidedByStaffId);
     }
 
     [Fact(DisplayName = "B3-Order · Ret nedeni boş, reddedilmiş sipariş yazılamaz")]
