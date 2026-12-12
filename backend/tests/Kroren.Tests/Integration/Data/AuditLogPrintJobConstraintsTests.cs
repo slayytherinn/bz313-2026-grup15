@@ -180,12 +180,15 @@ public class AuditLogPrintJobConstraintsTests(KrorenApiFactory factory) : DataTe
     [Trait("Kural", "B3-PrintJob"), Trait("Tur", "Entegrasyon")]
     public async Task UnknownType_IsRejected()
     {
-        // Verilen
+        // Verilen: onaylanmış sipariş (kayıt yalnızca tür kuralını bozsun diye fiş siparişe bağlanır)
         var db = NewDb();
+        var order = ApprovedOrder(OpenBill(TestValues.Table(605)), Cashier("kasa605"), "siparis-605");
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
 
         // Ne zaman ve O zaman: EF Core'u atlayıp 'Campaign' türüyle yazılınca reddedilir
         await ConstraintAssert.SqlRejectedByAsync(db,
-            $"INSERT INTO print_jobs (type, status, payload, created_at, attempts) VALUES ('Campaign', 'Pending', '{{}}'::jsonb, {At}, 0)",
+            $"INSERT INTO print_jobs (type, order_id, status, payload, created_at, attempts) VALUES ('Campaign', {order.Id}, 'Pending', '{{}}'::jsonb, {At}, 0)",
             "ck_print_jobs_type");
     }
 
