@@ -12,6 +12,8 @@ public sealed record ProductAvailabilityChangedPayload(int ProductId, bool IsAva
 
 public sealed record WaiterCalledPayload(int CallId, int TableNo, DateTimeOffset CreatedAt);
 
-public sealed record PrintJobStatusChangedPayload(int PrintJobId, int OrderId, int TableNo, PrintJobStatus Status, string? LastError);
+public sealed record PrintJobStatusChangedPayload(int PrintJobId, int? OrderId, int TableNo, PrintJobStatus Status, string? LastError);
 
 public sealed record SessionEndedPayload(int TableNo, SessionEndReason Reason);
+
+public sealed record PaymentCancelledPayload(int BillId, int TableNo, int PaymentId, decimal Remaining, BillStatus BillStatus);
