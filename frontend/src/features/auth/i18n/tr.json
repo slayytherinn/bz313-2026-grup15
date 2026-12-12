@@ -1,5 +1,17 @@
 {
+  "brand": "Kroren",
   "checking": "Oturum doğrulanıyor…",
+  "logout": "Çıkış yap",
+  "areas": {
+    "kasa": "Kasa",
+    "yonetim": "Yönetim"
+  },
+  "roles": {
+    "Manager": "Yönetici",
+    "Cashier": "Kasiyer",
+    "Waiter": "Garson",
+    "Printer": "Fiş programı"
+  },
   "denied": {
     "title": "Erişim yok",
     "message": "Bu ekrana erişim yetkiniz yok.",

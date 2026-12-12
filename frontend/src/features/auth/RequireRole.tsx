@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AREA_PATHS, canAccess, homeArea, type StaffArea } from './access';
 import { useAuth } from './AuthProvider';
+import { StaffLayout } from './StaffLayout';
 import './auth.css';
 
 export function RequireRole({ area, children }: { area: StaffArea; children: ReactNode }) {
@@ -28,10 +29,14 @@ export function RequireRole({ area, children }: { area: StaffArea; children: Rea
   }
 
   if (!canAccess(area, user.role)) {
-    return <AccessDenied />;
+    return (
+      <StaffLayout area={null}>
+        <AccessDenied />
+      </StaffLayout>
+    );
   }
 
-  return <>{children}</>;
+  return <StaffLayout area={area}>{children}</StaffLayout>;
 }
 
 function AccessDenied() {
