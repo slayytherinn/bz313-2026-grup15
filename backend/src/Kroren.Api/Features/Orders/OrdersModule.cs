@@ -1,3 +1,5 @@
+using Kroren.Api.Features.Auth;
+
 namespace Kroren.Api.Features.Orders;
 
 /// <summary>
@@ -15,7 +17,10 @@ public static class OrdersModule
 
     public static IEndpointRouteBuilder MapOrdersEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        // POST /api/public/orders: müşteri masadan sipariş gönderir (H2).
+        api.MapPost("/public/orders", SubmitOrderEndpoint.HandleAsync)
+            .RequireAuthorization(AuthPolicies.TableSession);
+
         return api;
     }
 }
