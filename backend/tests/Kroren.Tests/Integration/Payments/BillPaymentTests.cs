@@ -28,7 +28,7 @@ public class BillPaymentTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
     /// Açık adisyon: onaylanmış 2 × 425 TL = 850 TL (H4 örneği) ve isteğe bağlı onay bekleyen bir sipariş (90 TL).
     /// Masanın açık bir müşteri oturumu da vardır.
     /// </summary>
-    private async Task<ArrangedBill> ArrangeBillAsync(bool withPendingOrder = false)
+    private async Task<ArrangedBill> ArrangeBillAsync(bool withPendingOrder = false, bool withApprovedOrder = true)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -47,7 +47,10 @@ public class BillPaymentTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
             IdempotencyKey = Guid.NewGuid().ToString(),
         };
         approved.Items.Add(new OrderItem { Bill = bill, Product = meal, ProductNameTr = "Karışık Izgara", UnitPrice = 425.00m, Quantity = 2 });
-        db.Orders.Add(approved);
+        if (withApprovedOrder)
+            db.Orders.Add(approved);
+        else
+            db.Bills.Add(bill);
 
         if (withPendingOrder)
         {
@@ -144,6 +147,54 @@ public class BillPaymentTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.Equal(1, await db.Payments.CountAsync(p => p.BillId == arranged.BillId));
+    }
+
+    [Fact(DisplayName = "H4 AC2 · Sınır dışı: kalan 350,00 iken 350,01 TL ödeme reddedilir (409 AMOUNT_EXCEEDS_REMAINING)")]
+    [Trait("Hikaye", "H4"), Trait("AC", "AC2"), Trait("Kural", "B1.3"), Trait("Tur", "Entegrasyon")]
+    public async Task PaymentOneCentAboveRemaining_Returns409()
+    {
+        // Verilen: 850 TL'nin 500 TL'si ödendi, kalan 350,00 TL
+        var arranged = await ArrangeBillAsync();
+        var cashier = await StaffClientAsync(StaffRole.Cashier);
+        await PayAsync(cashier, arranged.BillId, "Cash", 500.00m);
+
+        // Ne zaman
+        var response = await PayAsync(cashier, arranged.BillId, "Card", 350.01m);
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.AmountExceedsRemaining, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "H4 AC2 · Sınır dışı: yalnızca onay bekleyen siparişi olan (kalan 0) açık adisyona 0,01 TL ödeme reddedilir")]
+    [Trait("Hikaye", "H4"), Trait("AC", "AC2"), Trait("Kural", "B4-M2"), Trait("Tur", "Entegrasyon")]
+    public async Task PaymentToBillWithOnlyPendingOrder_Returns409()
+    {
+        // Verilen: adisyon açık ama onaylı satırı yok, kalan 0
+        var arranged = await ArrangeBillAsync(withPendingOrder: true, withApprovedOrder: false);
+        var cashier = await StaffClientAsync(StaffRole.Cashier);
+
+        // Ne zaman
+        var response = await PayAsync(cashier, arranged.BillId, "Cash", 0.01m);
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.AmountExceedsRemaining, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "Olmayan adisyon 404 NOT_FOUND döner")]
+    [Trait("Tur", "Entegrasyon")]
+    public async Task GetMissingBill_Returns404()
+    {
+        // Verilen
+        var waiter = await StaffClientAsync(StaffRole.Waiter);
+
+        // Ne zaman
+        var response = await waiter.GetAsync("/api/bills/999999");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(ErrorCodes.NotFound, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
     [Fact(DisplayName = "H4 AC3 · Giriş yapmamış kullanıcı ödeme kaydedemez (401)")]

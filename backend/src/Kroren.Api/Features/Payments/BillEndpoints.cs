@@ -136,7 +136,7 @@ public static class BillEndpoints
                 EntityId = payment.Id,
                 Action = AuditAction.PaymentRecorded,
                 NewValue = JsonSerializer.SerializeToDocument(
-                    new { billId = id, method = method.ToString(), amount }, JsonSerializerOptions.Web),
+                    new { method = method.ToString(), amount }, JsonSerializerOptions.Web),
             });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
