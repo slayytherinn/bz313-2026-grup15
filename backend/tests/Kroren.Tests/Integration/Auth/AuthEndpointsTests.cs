@@ -46,9 +46,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
 
-    [Fact(DisplayName = "Doğru kullanıcı adı ve parolayla giriş token ve kullanıcı bilgisi döner")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC1 · Doğru kullanıcı adı ve parolayla giriş token ve kullanıcı bilgisi döner")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC1"), Trait("Tur", "Entegrasyon")]
     public async Task Login_WithCorrectPassword_ReturnsToken()
     {
         // Verilen
@@ -67,9 +66,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal("Cashier", body.GetProperty("user").GetProperty("role").GetString());
     }
 
-    [Fact(DisplayName = "Fiş programı (Printer) da giriş yapabilir")]
-    [Trait("Hikaye", "H6")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC1 · Fiş programı (Printer) da giriş yapabilir")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC1"), Trait("Tur", "Entegrasyon")]
     public async Task Login_AsPrinter_Works()
     {
         // Verilen
@@ -85,9 +83,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal("Printer", body.GetProperty("user").GetProperty("role").GetString());
     }
 
-    [Fact(DisplayName = "Yanlış parolayla giriş 401 INVALID_CREDENTIALS döner")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC2 · Yanlış parolayla giriş 401 INVALID_CREDENTIALS döner")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC2"), Trait("Tur", "Entegrasyon")]
     public async Task Login_WithWrongPassword_Returns401()
     {
         // Verilen
@@ -102,9 +99,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal(ErrorCodes.InvalidCredentials, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
-    [Fact(DisplayName = "Olmayan kullanıcıyla giriş de aynı 401 cevabını alır")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC2 · Olmayan kullanıcıyla giriş de aynı 401 cevabını alır")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC2"), Trait("Tur", "Entegrasyon")]
     public async Task Login_WithUnknownUser_Returns401()
     {
         // Verilen
@@ -118,9 +114,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal(ErrorCodes.InvalidCredentials, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
-    [Fact(DisplayName = "Pasif personel doğru parolayla da giriş yapamaz")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC2 · Pasif personel doğru parolayla da giriş yapamaz")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC2"), Trait("Tur", "Entegrasyon")]
     public async Task Login_WithInactiveStaff_Returns401()
     {
         // Verilen
@@ -135,9 +130,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal(ErrorCodes.InvalidCredentials, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
-    [Fact(DisplayName = "Girişten alınan token ile /me kullanıcının bilgisini döner")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC1 · Girişten alınan token ile /me kullanıcının bilgisini döner")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC1"), Trait("Tur", "Entegrasyon")]
     public async Task Me_WithLoginToken_ReturnsUser()
     {
         // Verilen
@@ -158,9 +152,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal("Cashier", body.GetProperty("role").GetString());
     }
 
-    [Fact(DisplayName = "Token olmadan /me 401 döner")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC3 · Token olmadan /me 401 döner")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC3"), Trait("Tur", "Entegrasyon")]
     public async Task Me_WithoutToken_Returns401()
     {
         // Verilen
@@ -173,9 +166,8 @@ public class AuthEndpointsTests(KrorenApiFactory factory) : IClassFixture<Kroren
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact(DisplayName = "Müşteri (masa oturumu) token'ıyla /me 401 döner")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Entegrasyon")]
+    [Fact(DisplayName = "H14 AC3 · Müşteri (masa oturumu) token'ıyla /me 401 döner")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC3"), Trait("Tur", "Entegrasyon")]
     public async Task Me_WithTableSessionToken_Returns401()
     {
         // Verilen
