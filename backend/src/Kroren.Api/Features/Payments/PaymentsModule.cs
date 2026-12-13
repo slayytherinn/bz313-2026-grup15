@@ -1,3 +1,5 @@
+using Kroren.Api.Features.Auth;
+
 namespace Kroren.Api.Features.Payments;
 
 /// <summary>
@@ -15,7 +17,14 @@ public static class PaymentsModule
 
     public static IEndpointRouteBuilder MapPaymentsEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        var bills = api.MapGroup("/bills");
+
+        // GET /api/bills/{id}: Manager, Cashier, Waiter.
+        bills.MapGet("/{id:int}", BillEndpoints.GetAsync).RequireAuthorization(AuthPolicies.AnyStaff);
+
+        // POST /api/bills/{id}/payments: Manager, Cashier (H4).
+        bills.MapPost("/{id:int}/payments", BillEndpoints.RecordPaymentAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
