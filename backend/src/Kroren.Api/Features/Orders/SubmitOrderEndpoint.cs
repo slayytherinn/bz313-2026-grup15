@@ -123,8 +123,13 @@ public static class SubmitOrderEndpoint
         IReadOnlyDictionary<int, Product> products,
         CancellationToken ct)
     {
-        // Masanın açık adisyonu yoksa yenisi açılır (madde 1).
-        var bill = await db.Bills.FirstOrDefaultAsync(b => b.TableId == tableId && b.Status == BillStatus.Open, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Masanın açık adisyonu kilitlenerek okunur: aynı anda bir ret adisyonu kapatıyorsa bu istek onu bekler
+        // ve adisyon kapandıysa onu görmez, yeni adisyon açar (madde 1, 33).
+        var bill = await db.Bills
+            .FromSql($"SELECT * FROM bills WHERE table_id = {tableId} AND status = 'Open' FOR UPDATE")
+            .FirstOrDefaultAsync(ct);
         if (bill is null)
         {
             bill = new Bill { TableId = tableId, OpenedAt = now };
@@ -161,6 +166,7 @@ public static class SubmitOrderEndpoint
 
         db.Orders.Add(order);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return order.Id;
     }
 

@@ -6,14 +6,18 @@ using Microsoft.EntityFrameworkCore;
 namespace Kroren.Api.Features.Orders;
 
 /// <summary>
-/// Siparişi veritabanından okuyup Order nesnesine (CONTRACT Bölüm 5.5) çevirir.
+/// Siparişleri veritabanından okuyup Order nesnesine (CONTRACT Bölüm 5.5) çevirir.
 /// Müşteri ve kasa uç noktaları aynı biçimi kullanır.
 /// </summary>
 public static class OrderMapper
 {
-    public static async Task<OrderDto?> LoadAsync(AppDbContext db, int orderId, CancellationToken ct)
+    public static async Task<OrderDto?> LoadAsync(AppDbContext db, int orderId, CancellationToken ct) =>
+        (await LoadManyAsync(db, db.Orders.Where(o => o.Id == orderId), ct)).FirstOrDefault();
+
+    /// <summary>Verilen sorgunun siparişlerini, sıralarını koruyarak Order nesnesi olarak döner.</summary>
+    public static async Task<List<OrderDto>> LoadManyAsync(AppDbContext db, IQueryable<Order> orders, CancellationToken ct)
     {
-        var order = await db.Orders
+        var list = await orders
             .AsNoTracking()
             .AsSplitQuery()
             .Include(o => o.Bill).ThenInclude(b => b.Table)
@@ -21,19 +25,22 @@ public static class OrderMapper
             .Include(o => o.CancelledBy)
             .Include(o => o.Items).ThenInclude(i => i.Product)
             .Include(o => o.Items).ThenInclude(i => i.RemovedIngredients).ThenInclude(r => r.Ingredient)
-            .FirstOrDefaultAsync(o => o.Id == orderId, ct);
+            .ToListAsync(ct);
 
-        if (order is null)
-            return null;
+        // printStatus: her siparişin son fiş işinin durumu; onaylanmamış siparişte fiş işi yoktur (null).
+        var orderIds = list.Select(o => o.Id).ToList();
+        var jobs = await db.PrintJobs
+            .AsNoTracking()
+            .Where(p => p.OrderId != null && orderIds.Contains(p.OrderId.Value))
+            .Select(p => new { OrderId = p.OrderId!.Value, p.Id, p.Status })
+            .ToListAsync(ct);
+        var lastStatus = jobs
+            .GroupBy(j => j.OrderId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(j => j.Id)!.Status);
 
-        // printStatus: siparişin son fiş işinin durumu; onaylanmadıysa fiş işi yoktur ve null döner.
-        var printStatus = await db.PrintJobs
-            .Where(p => p.OrderId == orderId)
-            .OrderByDescending(p => p.Id)
-            .Select(p => (PrintJobStatus?)p.Status)
-            .FirstOrDefaultAsync(ct);
-
-        return ToDto(order, printStatus);
+        return list
+            .Select(o => ToDto(o, lastStatus.TryGetValue(o.Id, out var status) ? (PrintJobStatus?)status : null))
+            .ToList();
     }
 
     public static OrderDto ToDto(Order order, PrintJobStatus? printStatus)
