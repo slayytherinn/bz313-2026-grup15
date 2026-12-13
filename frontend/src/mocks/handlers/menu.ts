@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { TABLE_7_QR_KEY, categories, products } from '../data';
-
+const sentOrders = new Map<string, object>();
+let nextOrderId = 42;
 export const menuHandlers = [
   http.post('/api/public/sessions', async ({ request }) => {
     const { qrKey } = (await request.json()) as {
@@ -80,5 +81,101 @@ export const menuHandlers = [
           })),
       })),
     });
+  }),
+    http.post('/api/public/orders', async ({ request }) => {
+    if (
+      request.headers.get('Authorization') !==
+      'Bearer mock-table-token-7'
+    ) {
+      return HttpResponse.json(
+        { code: 'TABLE_SESSION_REQUIRED' },
+        { status: 401 }
+      );
+    }
+
+    const key = request.headers.get('Idempotency-Key');
+
+    if (!key) {
+      return HttpResponse.json(
+        { code: 'VALIDATION_FAILED' },
+        { status: 400 }
+      );
+    }
+
+    const previousOrder = sentOrders.get(key);
+
+    if (previousOrder) {
+      return HttpResponse.json(previousOrder, { status: 201 });
+    }
+
+    const body = await request.json() as {
+      items: {
+        productId: number;
+        quantity: number;
+        removedIngredientIds: number[];
+      }[];
+      customerNote: string;
+    };
+
+    if (!body.items.length) {
+      return HttpResponse.json(
+        { code: 'EMPTY_CART' },
+        { status: 400 }
+      );
+    }
+
+    if (
+      body.items.length > 30 ||
+      body.customerNote.length > 200 ||
+      body.items.some((item) =>
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 20
+      )
+    ) {
+      return HttpResponse.json(
+        { code: 'VALIDATION_FAILED' },
+        { status: 400 }
+      );
+    }
+
+    let totalCents = 0;
+
+    for (const item of body.items) {
+      const product = products.find(
+        (p) => p.id === item.productId
+      );
+
+      if (!product || product.isSoldOut) {
+        return HttpResponse.json(
+          { code: 'PRODUCT_UNAVAILABLE' },
+          { status: 409 }
+        );
+      }
+
+      if (item.removedIngredientIds.some(
+        (id) => product.id !== 101 || id !== 1001
+      )) {
+        return HttpResponse.json(
+          { code: 'INGREDIENT_NOT_REMOVABLE' },
+          { status: 409 }
+        );
+      }
+
+      totalCents +=
+        Math.round(product.price * 100) * item.quantity;
+    }
+
+    const order = {
+      id: nextOrderId++,
+      tableNo: 7,
+      billId: 310,
+      status: 'PendingApproval',
+      total: totalCents / 100,
+    };
+
+    sentOrders.set(key, order);
+
+    return HttpResponse.json(order, { status: 201 });
   }),
 ];
