@@ -81,6 +81,7 @@ Birincil ve yabancı anahtar adları (`pk_`, `fk_`) kendiliğinden üretilir.
 - `Program.cs`'ten tek satırla çağrılır: `await app.SeedDevelopmentDataAsync();`
 - Kimlikler sözleşmedeki numaralardır (masa = masa no, kategori 1–5, ürün 101–501). Yüklemeden sonra kimlik sayaçları en büyük kimliğe ilerletilir.
 - Malzeme numaraları (sözleşmede yok): 1 Limon (101), 2 Yoğurt (301), 3 Hamur (301).
+- Örnek senaryo (`DevelopmentSampleScenario`) ayrı adımdır: adisyon tablosu boşsa ve Masa 7, `kasa1`, ürün 101 ve 201 varsa yüklenir; deneme verisi önceden yüklenmiş veritabanına da eklenir. Masa 7'de açık adisyon, `kasa1`'in onayladığı 2 × Mercimek Çorbası (Limonsuz) + 1 × Ayran = 215,00 TL, "Çorbalar sıcak olsun." notu, 100,00 TL nakit ödeme (kalan 115,00 TL), iki değişiklik kaydı ve basılmış (`Printed`) fiş işi. Numaraları veritabanı verir; bütün kayıtların zamanı yükleme anıdır. Yeni masa, ürün ya da personel eklemez.
 - Deneme parolası ve yöneticinin deneme onay PIN'i yalnızca `Seed/DevelopmentSeedData.cs` içindedir; veritabanına `PasswordHasher<Staff>` özetleri yazılır. Giriş ve PIN doğrulaması aynı özetleyiciyi kullanmalıdır.
 - Veritabanına bağlanılamıyorsa ya da uygulanmamış migration varsa uyarı yazılır ve uygulama açılmaya devam eder.
 

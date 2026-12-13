@@ -40,6 +40,12 @@ public static class DevelopmentSeedExtensions
         var seeded = await new DevelopmentSeeder(db, passwordHasher).SeedAsync(ct);
         if (seeded)
             logger.LogInformation("Deneme verisi yüklendi (docs/CONTRACT.md Bölüm 9).");
-        return seeded;
+
+        // Örnek senaryo ayrı adımdır: deneme verisi önceden yüklenmiş veritabanına da adisyon tablosu boşsa eklenir
+        var time = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
+        var scenarioSeeded = await new DevelopmentSampleScenario(db, time).SeedAsync(ct);
+        if (scenarioSeeded)
+            logger.LogInformation("Örnek senaryo yüklendi: Masa 7, kalan 115,00 TL (docs/CONTRACT.md Bölüm 9).");
+        return seeded || scenarioSeeded;
     }
 }
