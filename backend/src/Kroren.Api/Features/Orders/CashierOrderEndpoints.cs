@@ -123,6 +123,13 @@ public static class CashierOrderEndpoints
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        // Adisyon satırı kilitlenir: ret sırasında aynı masadan yeni sipariş gelirse adisyonun
+        // "boş" sanılıp kapatılmaması için (madde 33). Yeni sipariş bu işlem bitene kadar bekler.
+        await db.Bills
+            .FromSql($"SELECT * FROM bills WHERE id = {order.BillId} FOR UPDATE")
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ct);
+
         var updated = await db.Orders
             .Where(o => o.Id == id && o.Status == OrderStatus.PendingApproval)
             .ExecuteUpdateAsync(s => s

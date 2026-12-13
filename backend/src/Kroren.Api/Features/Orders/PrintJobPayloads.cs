@@ -18,7 +18,7 @@ public static class PrintJobPayloads
         orderId = order.Id,
         tableNo,
         previousTableNo = (int?)null,
-        createdAt,
+        createdAt = createdAt.UtcDateTime, // örnek senaryodaki gibi "Z" ile yazılır
         lines = order.Items
             .Where(i => !i.IsCancelled)
             .OrderBy(i => i.Id)

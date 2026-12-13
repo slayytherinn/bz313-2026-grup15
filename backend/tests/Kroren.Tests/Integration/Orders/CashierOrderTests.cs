@@ -194,6 +194,74 @@ public class CashierOrderTests(KrorenApiFactory factory) : IClassFixture<KrorenA
         Assert.Equal(ErrorCodes.ForbiddenRole, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact(DisplayName = "B4-M33 · Adisyonda onaylı başka sipariş varken ret yapılırsa adisyon açık kalır")]
+    [Trait("Hikaye", "H3"), Trait("AC", "AC2"), Trait("Kural", "B4-M33"), Trait("Tur", "Entegrasyon")]
+    public async Task RejectWithOtherApprovedOrder_KeepsBillOpen()
+    {
+        // Verilen: aynı masadan iki sipariş; ilki onaylandı
+        var (table, firstId) = await SubmittedOrderAsync();
+        var second = await ReadJsonAsync(await SubmitAsync(Client(factory, table.Token), SampleOrder(table)));
+        var cashier = await StaffClientAsync(StaffRole.Cashier);
+        await ApproveAsync(cashier, firstId);
+
+        // Ne zaman: ikinci sipariş reddedilir
+        var response = await RejectAsync(cashier, second.GetProperty("id").GetInt32(), "Müşteri vazgeçti.");
+
+        // O zaman: adisyonda onaylı satır kaldığı için adisyon açık kalır
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var bill = await db.Bills.SingleAsync(b => b.Id == second.GetProperty("billId").GetInt32());
+        Assert.Equal(BillStatus.Open, bill.Status);
+    }
+
+    [Fact(DisplayName = "H3 AC2 · Onaylanmış sipariş reddedilemez (409 ORDER_NOT_PENDING)")]
+    [Trait("Hikaye", "H3"), Trait("AC", "AC2"), Trait("Kural", "B2.2"), Trait("Tur", "Entegrasyon")]
+    public async Task RejectApprovedOrder_Returns409()
+    {
+        // Verilen
+        var (_, orderId) = await SubmittedOrderAsync();
+        var cashier = await StaffClientAsync(StaffRole.Cashier);
+        await ApproveAsync(cashier, orderId);
+
+        // Ne zaman
+        var response = await RejectAsync(cashier, orderId, "Geç kaldı.");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.OrderNotPending, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "H3 AC3 · Giriş yapmamış kullanıcı siparişi reddedemez (401)")]
+    [Trait("Hikaye", "H3"), Trait("AC", "AC3"), Trait("Tur", "Entegrasyon")]
+    public async Task RejectWithoutLogin_Returns401()
+    {
+        // Verilen
+        var (_, orderId) = await SubmittedOrderAsync();
+
+        // Ne zaman
+        var response = await RejectAsync(factory.CreateClient(), orderId, "Ürün kalmadı.");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "H3 AC3 · Garson siparişi reddedemez (403 FORBIDDEN_ROLE)")]
+    [Trait("Hikaye", "H3"), Trait("AC", "AC3"), Trait("Tur", "Entegrasyon")]
+    public async Task RejectAsWaiter_Returns403()
+    {
+        // Verilen
+        var (_, orderId) = await SubmittedOrderAsync();
+        var waiter = await StaffClientAsync(StaffRole.Waiter);
+
+        // Ne zaman
+        var response = await RejectAsync(waiter, orderId, "Ürün kalmadı.");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ErrorCodes.ForbiddenRole, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
     [Fact(DisplayName = "B1.3 · Ret nedeni 3 karakterden kısa olamaz (400 VALIDATION_FAILED)")]
     [Trait("Kural", "B1.3"), Trait("Tur", "Entegrasyon")]
     public async Task RejectWithShortReason_Returns400()
