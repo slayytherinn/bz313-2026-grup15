@@ -16,4 +16,15 @@ public static class BusinessDay
         var local = TimeZoneInfo.ConvertTime(instant, Istanbul);
         return DateOnly.FromDateTime(local.DateTime - DayStart);
     }
+
+    /// <summary>İş gününün başladığı ve bittiği anlar: [05.00, ertesi gün 05.00).</summary>
+    public static (DateTimeOffset Start, DateTimeOffset End) Range(DateOnly day)
+    {
+        var localStart = day.ToDateTime(new TimeOnly(5, 0));
+        var start = new DateTimeOffset(localStart, Istanbul.GetUtcOffset(localStart));
+        var localEnd = localStart.AddDays(1);
+        var end = new DateTimeOffset(localEnd, Istanbul.GetUtcOffset(localEnd));
+        // Veritabanı sürücüsü (Npgsql) timestamptz için yalnızca UTC kabul eder.
+        return (start.ToUniversalTime(), end.ToUniversalTime());
+    }
 }

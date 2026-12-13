@@ -21,6 +21,13 @@ public static class OrdersModule
         api.MapPost("/public/orders", SubmitOrderEndpoint.HandleAsync)
             .RequireAuthorization(AuthPolicies.TableSession);
 
+        // Kasa ve salon (H3). Görüntüleme: Manager, Cashier, Waiter. Onay ve ret: Manager, Cashier.
+        var orders = api.MapGroup("/orders");
+        orders.MapGet("", CashierOrderEndpoints.ListAsync).RequireAuthorization(AuthPolicies.AnyStaff);
+        orders.MapGet("/{id:int}", CashierOrderEndpoints.GetAsync).RequireAuthorization(AuthPolicies.AnyStaff);
+        orders.MapPost("/{id:int}/approve", CashierOrderEndpoints.ApproveAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+        orders.MapPost("/{id:int}/reject", CashierOrderEndpoints.RejectAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
