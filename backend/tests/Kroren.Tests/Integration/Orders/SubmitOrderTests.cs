@@ -180,6 +180,89 @@ public class SubmitOrderTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
         Assert.Equal(ErrorCodes.TableSessionRequired, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact(DisplayName = "B4-M12 · Aynı Idempotency-Key ile aynı anda gelen iki istek tek sipariş oluşturur")]
+    [Trait("Kural", "B4-M12"), Trait("Tur", "Entegrasyon")]
+    public async Task ConcurrentSameKey_CreatesSingleOrder()
+    {
+        // Verilen
+        var table = await ArrangeAsync(factory);
+        var client = Client(factory, table.Token);
+        var key = Guid.NewGuid().ToString();
+
+        // Ne zaman: aynı anahtarla iki istek aynı anda
+        var responses = await Task.WhenAll(
+            SubmitAsync(client, SampleOrder(table), key),
+            SubmitAsync(client, SampleOrder(table), key));
+
+        // O zaman: ikisi de aynı siparişi döner, veritabanında tek sipariş vardır
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+        var ids = await Task.WhenAll(responses.Select(async r => (await ReadJsonAsync(r)).GetProperty("id").GetInt32()));
+        Assert.Equal(ids[0], ids[1]);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Orders.CountAsync(o => o.IdempotencyKey == key));
+    }
+
+    [Fact(DisplayName = "B4-M1 · Adisyonu olmayan masaya aynı anda gelen iki sipariş aynı adisyona yazılır")]
+    [Trait("Kural", "B4-M1"), Trait("Tur", "Entegrasyon")]
+    public async Task ConcurrentFirstOrders_ShareOneBill()
+    {
+        // Verilen: masanın açık adisyonu yok
+        var table = await ArrangeAsync(factory);
+        var client = Client(factory, table.Token);
+
+        // Ne zaman: farklı anahtarlarla iki sipariş aynı anda (ikisi de adisyon açmaya çalışır)
+        var responses = await Task.WhenAll(
+            SubmitAsync(client, SampleOrder(table)),
+            SubmitAsync(client, SampleOrder(table)));
+
+        // O zaman: ikisi de kaydedilir; ux_bills_table_open'a takılan istek yeniden dener ve aynı adisyonu kullanır
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+        var billIds = await Task.WhenAll(responses.Select(async r => (await ReadJsonAsync(r)).GetProperty("billId").GetInt32()));
+        Assert.Equal(billIds[0], billIds[1]);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Bills.CountAsync(b => b.TableId == table.TableId));
+    }
+
+    [Fact(DisplayName = "B4-M7 · İçindeki ürün tükenmiş paket menü sipariş edilemez (409 PRODUCT_UNAVAILABLE)")]
+    [Trait("Hikaye", "H9"), Trait("Kural", "B4-M7"), Trait("Tur", "Entegrasyon")]
+    public async Task BundleWithSoldOutContent_Returns409()
+    {
+        // Verilen: Çorba + Ayran paketinde Ayran tükendi
+        var table = await ArrangeAsync(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Products.Where(p => p.Id == table.AyranId).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsSoldOut, true));
+        }
+        var client = Client(factory, table.Token);
+
+        // Ne zaman
+        var response = await SubmitAsync(client, new { items = new[] { new { productId = table.BundleId, quantity = 1 } } });
+
+        // O zaman: paketin kendisi satılamaz olarak döner
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.ProductUnavailable, body.GetProperty("code").GetString());
+        Assert.Equal(table.BundleId, body.GetProperty("details")[0].GetProperty("productId").GetInt32());
+    }
+
+    [Fact(DisplayName = "B4-M19 · Masa oturumu olmadan sipariş gönderilemez (401 TABLE_SESSION_REQUIRED)")]
+    [Trait("Kural", "B4-M19"), Trait("Tur", "Entegrasyon")]
+    public async Task WithoutToken_Returns401()
+    {
+        // Verilen
+        var table = await ArrangeAsync(factory);
+
+        // Ne zaman: token olmadan
+        var response = await SubmitAsync(factory.CreateClient(), SampleOrder(table));
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(ErrorCodes.TableSessionRequired, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
     /// <summary>Hangi olayın gönderildiğini kaydeden sahte bildirim servisi (CONTRACT Bölüm 7.1).</summary>
     private sealed class RecordingNotifier : IRestaurantNotifier
     {
