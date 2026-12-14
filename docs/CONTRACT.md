@@ -1,6 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.7 (taslak) · **Tarih:** 12.12.2026
+> **Sürüm:** 0.8 (taslak) · **Tarih:** 14.12.2026
+> **0.8'deki değişiklikler:** Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (H10, #124): onaylı siparişte sipariş iptali, onay bekleyen siparişte ret kullanılır (Bölüm 4, madde 10; Bölüm 5.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.7'deki değişiklikler:** Yönetici için iptal listesi eklendi (H16, #84): bir iş gününde iptal edilen siparişler ve ödemeler, geçmiş günler dahil (Bölüm 5.4). 1 yeni uç nokta; mevcut uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.6'daki değişiklikler:** 08.12.2026 ve 10.12.2026 veri kararları (#46): ödeme silinmez, iptal edilir ya da düzeltilir; kasiyer bunu yalnızca yönetici onay PIN'iyle ve yalnızca aynı iş günü içinde yapar (Bölüm 4, madde 36–39). Hesap bölüşme için ürün bazlı ödeme eklendi (madde 40–43). Gün sonu raporu, yönetici günü kapatınca bir kez kaydedilir (madde 44–46). Boş kalan adisyon kapanır (madde 33); düzeltme ve iptal toplamı ödenenin altına düşüremez (madde 34); sipariş iptali yalnızca kendi masasındaki satırlara uygulanır (madde 35); onay bekleyen siparişi olan adisyondan aktarma yapılmaz (madde 20). Aktarma fişi siparişe bağlanmaz. 9 yeni hata kodu, 2 yeni değişiklik kaydı türü, 5 yeni uç nokta, 1 yeni SignalR olayı.
 > **0.5'teki değişiklikler:** Masa PIN'i kaldırıldı (08.12.2026 ekip kararı): müşteri QR kodu okutunca masa oturumu açılır ve menü gelir. Bu nedenle gereksinim raporundaki H1'in PIN'li kabul ölçütleri uygulanmaz. Satır iptalinin nasıl kaydedileceği netleşti (Bölüm 4, madde 10). Adisyon kilidi açık kararlara eklendi (Bölüm 11).
@@ -247,7 +248,7 @@ Approved        → Cancelled   (kasiyer iptal eder)
 7. **Tükendi işareti:** Adet bazlı stok takibi yoktur. Yönetici bir ürünü elle "tükendi" olarak işaretler ya da işareti kaldırır (H9). Bir paket menü, kendisi ya da içindeki ürünlerden biri "tükendi" ise satılamaz.
 8. **Satılabilirlik:** `isAvailable = IsOnMenu && !IsSoldOut` (paket menüde içindeki bütün ürünler için de aynı koşul). Satılamayan ürün sepete eklenemez; sipariş gönderilirken ya da **onaylanırken** siparişte satılamayan bir ürün varsa `409 PRODUCT_UNAVAILABLE` döner. Kasiyer siparişi düzeltir (satırı iptal eder, madde 10) ya da reddeder.
 9. **Geçmiş siparişler:** "Tükendi" işareti onaylanmış siparişleri ve adisyonları etkilemez. Tükenmiş ürünün menüde gizlenmesi mi soluk gösterilmesi mi müşteriyle teyit edilecek; bu bir ön yüz kararıdır, API her iki durumda da ürünü `isAvailable = false` ile döner.
-10. **Düzeltme:** `PendingApproval` ve `Approved` siparişlerde yapılabilir. `Approved` siparişte yapılan her düzeltme bir `AuditLog` kaydı ve bir `Update` fiş işi üretir. **Satır iptalinde `Quantity` değişmez, `IsCancelled = true` olur; istekteki adet `0` yalnızca iptal işaretidir.** Böylece iptal edilen adet fişte ve değişiklik kaydında görünür.
+10. **Düzeltme:** `PendingApproval` ve `Approved` siparişlerde yapılabilir. `Approved` siparişte yapılan her düzeltme bir `AuditLog` kaydı ve bir `Update` fiş işi üretir. **Satır iptalinde `Quantity` değişmez, `IsCancelled = true` olur; istekteki adet `0` yalnızca iptal işaretidir.** Böylece iptal edilen adet fişte ve değişiklik kaydında görünür. Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (`400 VALIDATION_FAILED`); bunun için `Approved` siparişte sipariş iptali (madde 35), `PendingApproval` siparişte ret kullanılır. Böylece satırı kalmamış onaylı sipariş oluşmaz ve mutfağa `Cancel` fişi gider.
 11. **Fiş:** Onay, `New` tipinde bir fiş işi oluşturur. Aynı fiş işi en fazla bir kez `Printed` olur (H6).
 12. **Mükerrer istek:** Aynı `Idempotency-Key` ile ikinci istek gelirse yeni kayıt oluşmaz, ilk isteğin yanıtı aynen döner (KS-3, 3b).
 13. **Değişiklik kaydı:** `AuditAction` listesindeki her işlem bir `AuditLog` kaydı oluşturur: kim, ne zaman, eski ve yeni değer.
@@ -428,6 +429,7 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 ```json
 { "items": [ { "orderItemId": 5002, "quantity": 0 } ], "reason": "Müşteri ayranı istemedi." }
 ```
+Düzeltmeden sonra siparişte iptal edilmemiş satır kalmayacaksa (satırlar tek istekte ya da önceki düzeltmelerle birlikte iptal edilmiş olsun) `400 VALIDATION_FAILED` döner; kasiyer `Approved` siparişte `POST /api/orders/{id}/cancel`, `PendingApproval` siparişte `POST /api/orders/{id}/reject` kullanır (Bölüm 4, madde 10).
 
 **`POST /api/bills/{id}/payments`**
 ```json
@@ -863,6 +865,7 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [ ] Token süreleri: personel 12 saat, masa oturumu 3 saat (Bölüm 1.4)
 - [x] Masa PIN'i kaldırıldı; QR okutulunca menü açılır (08.12.2026 ekip kararı, Bölüm 4, madde 14)
 - [x] Satır iptalinde `Quantity` değişmez, `IsCancelled = true` olur (08.12.2026, Bölüm 4, madde 10)
+- [x] Siparişin bütün satırları düzeltmeyle iptal edilemez; sipariş iptali ya da ret kullanılır (14.12.2026, #124, Bölüm 4, madde 10)
 - [ ] Masa oturumu süresi (Bölüm 4, madde 15)
 - [ ] Onaylanmış siparişte müşteri ekleme yapabilir mi, yoksa her ekleme yeni sipariş mi? (Bu sözleşmede: her gönderim yeni bir sipariştir.)
 - [ ] Ön yüz test araçları: Vitest ve React Testing Library (Bölüm 10.4)
