@@ -172,6 +172,21 @@ public class OrderHistoryTests(KrorenApiFactory factory) : IClassFixture<KrorenA
         Assert.Equal(ErrorCodes.ForbiddenRole, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact(DisplayName = "H10 AC3 · Oturum açmadan sipariş geçmişi görülemez (401)")]
+    [Trait("Hikaye", "H10"), Trait("AC", "AC3"), Trait("Kural", "B4-M13"), Trait("Tur", "Entegrasyon")]
+    public async Task History_WithoutToken_Returns401()
+    {
+        // Verilen
+        var orderId = await ArrangeAsync(RemoveAyran);
+        var anonymous = factory.CreateClient();
+
+        // Ne zaman
+        var response = await anonymous.GetAsync($"/api/orders/{orderId}/history");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact(DisplayName = "B4-M13 · Olmayan siparişin geçmişi istenirse 404 NOT_FOUND")]
     [Trait("Hikaye", "H10"), Trait("Kural", "B4-M13"), Trait("Tur", "Entegrasyon")]
     public async Task History_MissingOrder_Returns404()
