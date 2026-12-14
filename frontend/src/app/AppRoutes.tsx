@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
+import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
@@ -40,7 +41,7 @@ export function AppRoutes() {
           path="/kasa/*"
           element={
             <RequireRole area="kasa">
-              <Message textKey="notReady" />
+              <KasaPage />
             </RequireRole>
           }
         />

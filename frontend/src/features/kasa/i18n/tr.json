@@ -1,0 +1,7 @@
+{
+  "pendingTitle": "Onay bekleyen siparişler",
+  "empty": "Onay bekleyen sipariş yok.",
+  "table": "Masa {{no}}",
+  "total": "Toplam Tutar:",
+  "status": { "PendingApproval": "Onay bekliyor" }
+}

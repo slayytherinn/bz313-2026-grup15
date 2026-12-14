@@ -1,0 +1,75 @@
+/* Kasa ekranı (H5): soldaki sipariş sütunu. Sağdaki masalar paneli H4 göreviyle gelir. */
+.kasa-page {
+  max-width: 480px;
+  padding: var(--space-6);
+}
+
+.pending__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.pending__note {
+  color: var(--color-text-muted);
+}
+
+.order-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-card {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 2px solid var(--color-warning-stripe);
+  border-radius: var(--radius-md);
+}
+
+.order-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-warning-soft);
+}
+
+.order-card__head h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.order-card__no {
+  padding: 2px 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+}
+
+.order-card__time {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+
+.order-card__status {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+}
+
+.order-card__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.order-card__total strong {
+  font-size: var(--font-size-xl);
+  color: var(--color-text);
+}
