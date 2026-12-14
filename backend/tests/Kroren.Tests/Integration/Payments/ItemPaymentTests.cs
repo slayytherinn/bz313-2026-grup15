@@ -58,26 +58,49 @@ public class ItemPaymentTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
         return new Arranged(bill.Id, soupItem.Id, ayranItem.Id, withPendingOrder ? pendingItem.Id : 0);
     }
 
-    private async Task<HttpClient> CashierAsync()
+    private Task<HttpClient> CashierAsync() => StaffAsync(StaffRole.Cashier);
+
+    private async Task<HttpClient> StaffAsync(StaffRole role)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var staff = new Staff { Username = $"kasiyer.{Guid.NewGuid():N}"[..24], FullName = "Deneme Kasiyer", Role = StaffRole.Cashier, PasswordHash = "test-ozet" };
+        var staff = new Staff
+        {
+            Username = $"{role.ToString().ToLowerInvariant()}.{Guid.NewGuid():N}"[..24],
+            FullName = $"Deneme {role}",
+            Role = role,
+            PasswordHash = "test-ozet",
+        };
         db.Staff.Add(staff);
         await db.SaveChangesAsync();
 
         var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<TokenService>().CreateStaffToken(staff.Id, staff.Username, StaffRole.Cashier).Token;
+        var token = factory.Services.GetRequiredService<TokenService>().CreateStaffToken(staff.Id, staff.Username, role).Token;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
 
-    private static Task<HttpResponseMessage> PayAsync(HttpClient client, int billId, object body)
+    private static Task<HttpResponseMessage> PayAsync(HttpClient client, int billId, object body, string? idempotencyKey = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"/api/bills/{billId}/payments") { Content = JsonContent.Create(body) };
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        request.Headers.Add("Idempotency-Key", idempotencyKey ?? Guid.NewGuid().ToString());
         return client.SendAsync(request);
     }
+
+    private static Task<HttpResponseMessage> QuoteAsync(HttpClient client, int billId, params (int OrderItemId, int Quantity)[] lines) =>
+        client.PostAsJsonAsync($"/api/bills/{billId}/payment-quote", new
+        {
+            items = lines.Select(l => new { orderItemId = l.OrderItemId, quantity = l.Quantity }).ToArray(),
+        });
+
+    /// <summary>Hatalı ürün listeleri: boş liste, aynı satır iki kez, 0 adet.</summary>
+    private static (int OrderItemId, int Quantity)[] BadLines(string kind, Arranged a) => kind switch
+    {
+        "bos" => [],
+        "tekrar" => [(a.SoupItemId, 1), (a.SoupItemId, 1)],
+        "sifir" => [(a.SoupItemId, 0)],
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
 
     private static object Items(string method, params (int OrderItemId, int Quantity)[] lines) => new
     {
@@ -219,5 +242,152 @@ public class ItemPaymentTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
         // O zaman
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ErrorCodes.BillClosed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Theory(DisplayName = "B4-M40 · Hatalı ürün listesiyle ödeme yapılamaz (400 VALIDATION_FAILED): boş liste, tekrarlı satır, 0 adet")]
+    [InlineData("bos")]
+    [InlineData("tekrar")]
+    [InlineData("sifir")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M40"), Trait("Tur", "Entegrasyon")]
+    public async Task PayWithBadItemList_Returns400(string kind)
+    {
+        // Verilen
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+
+        // Ne zaman
+        var response = await PayAsync(cashier, a.BillId, Items("Cash", BadLines(kind, a)));
+
+        // O zaman: hata döner ve ödeme kaydedilmez
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.Payments.AnyAsync(p => p.BillId == a.BillId));
+    }
+
+    [Fact(DisplayName = "B4-M41 · İptal edilmiş ödemenin ürünleri yeniden ödenebilir (yalnızca iptal edilmemiş ödemeler sayılır)")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M41"), Trait("Tur", "Entegrasyon")]
+    public async Task ItemsOfCancelledPayment_CanBePaidAgain()
+    {
+        // Verilen: 2 Mercimek ödendi, sonra bu ödeme iptal edildi (iptal ucu henüz yok; alanlar doğrudan yazılır)
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+        var first = await PayAsync(cashier, a.BillId, Items("Cash", (a.SoupItemId, 2)));
+        var firstId = (await ReadJsonAsync(first)).GetProperty("payment").GetProperty("id").GetInt32();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var payment = await db.Payments.SingleAsync(p => p.Id == firstId);
+            payment.CancelledAt = DateTimeOffset.UtcNow;
+            payment.CancelledByStaffId = payment.RecordedByStaffId;
+            payment.CancelApprovedByStaffId = payment.RecordedByStaffId;
+            payment.CancelReason = "Yanlış masaya girildi.";
+            await db.SaveChangesAsync();
+        }
+
+        // Ne zaman: aynı 2 Mercimek yeniden ödenir
+        var response = await PayAsync(cashier, a.BillId, Items("Card", (a.SoupItemId, 2)));
+
+        // O zaman: kabul edilir; iptal edilen ödeme ödenmiş adede sayılmaz
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var bill = (await ReadJsonAsync(response)).GetProperty("bill");
+        Assert.Equal(35.00m, bill.GetProperty("remaining").GetDecimal());
+        var soupLine = bill.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("orderItemId").GetInt32() == a.SoupItemId);
+        Assert.Equal(2, soupLine.GetProperty("paidQuantity").GetInt32());
+    }
+
+    [Fact(DisplayName = "B4-M12 · Ürün bazlı ödeme aynı Idempotency-Key ile tekrar gelirse ödeme ve ödeme satırları ikinci kez yazılmaz")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M12"), Trait("Tur", "Entegrasyon")]
+    public async Task ItemPaymentReplay_DoesNotDuplicatePaymentItems()
+    {
+        // Verilen
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+        var key = Guid.NewGuid().ToString();
+        var body = Items("Cash", (a.SoupItemId, 1), (a.AyranItemId, 1));
+
+        // Ne zaman: aynı istek aynı anahtarla iki kez gönderilir
+        var first = await PayAsync(cashier, a.BillId, body, key);
+        var second = await PayAsync(cashier, a.BillId, body, key);
+
+        // O zaman: ikisi de aynı ödemeyi döner; veritabanında tek ödeme ve iki ödeme satırı vardır
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var firstId = (await ReadJsonAsync(first)).GetProperty("payment").GetProperty("id").GetInt32();
+        Assert.Equal(firstId, (await ReadJsonAsync(second)).GetProperty("payment").GetProperty("id").GetInt32());
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Payments.CountAsync(p => p.BillId == a.BillId));
+        Assert.Equal(2, await db.PaymentItems.CountAsync(p => p.PaymentId == firstId));
+    }
+
+    [Theory(DisplayName = "B4-M40 · Hatalı ürün listesiyle tutar hesaplanmaz (payment-quote 400 VALIDATION_FAILED)")]
+    [InlineData("bos")]
+    [InlineData("tekrar")]
+    [InlineData("sifir")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M40"), Trait("Tur", "Entegrasyon")]
+    public async Task QuoteWithBadItemList_Returns400(string kind)
+    {
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+
+        var response = await QuoteAsync(cashier, a.BillId, BadLines(kind, a));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "H4 AC3 · Oturum açmadan tutar hesaplanmaz (payment-quote 401)")]
+    [Trait("Hikaye", "H4"), Trait("AC", "AC3"), Trait("Kural", "B4-M40"), Trait("Tur", "Entegrasyon")]
+    public async Task QuoteWithoutToken_Returns401()
+    {
+        var a = await ArrangeAsync();
+        var anonymous = factory.CreateClient();
+
+        var response = await QuoteAsync(anonymous, a.BillId, (a.SoupItemId, 1));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "H4 AC3 · Garson tutar hesaplatamaz (payment-quote 403 FORBIDDEN_ROLE)")]
+    [Trait("Hikaye", "H4"), Trait("AC", "AC3"), Trait("Kural", "B4-M40"), Trait("Tur", "Entegrasyon")]
+    public async Task QuoteAsWaiter_Returns403()
+    {
+        var a = await ArrangeAsync();
+        var waiter = await StaffAsync(StaffRole.Waiter);
+
+        var response = await QuoteAsync(waiter, a.BillId, (a.SoupItemId, 1));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ErrorCodes.ForbiddenRole, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "B4-M40 · Olmayan adisyon için tutar hesaplanmaz (payment-quote 404 NOT_FOUND)")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M40"), Trait("Tur", "Entegrasyon")]
+    public async Task QuoteOnMissingBill_Returns404()
+    {
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+
+        var response = await QuoteAsync(cashier, 999_999, (a.SoupItemId, 1));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(ErrorCodes.NotFound, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "B4-M41 · Onay bekleyen satır için tutar hesaplanmaz (payment-quote 409 ORDER_ITEM_NOT_PAYABLE)")]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M41"), Trait("Tur", "Entegrasyon")]
+    public async Task QuoteOnPendingItem_Returns409()
+    {
+        var a = await ArrangeAsync();
+        var cashier = await CashierAsync();
+
+        var response = await QuoteAsync(cashier, a.BillId, (a.PendingItemId, 1));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.OrderItemNotPayable, body.GetProperty("code").GetString());
+        Assert.Equal("NotApproved", body.GetProperty("details")[0].GetProperty("reason").GetString());
     }
 }
