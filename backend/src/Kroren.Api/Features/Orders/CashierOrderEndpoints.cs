@@ -43,13 +43,7 @@ public static class CashierOrderEndpoints
         int id, ClaimsPrincipal user, AppDbContext db, TimeProvider time, IRestaurantNotifier notifier,
         ILoggerFactory loggers, CancellationToken ct)
     {
-        var order = await db.Orders
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(o => o.Bill).ThenInclude(b => b.Table)
-            .Include(o => o.Items).ThenInclude(i => i.Product).ThenInclude(p => p.BundleItems).ThenInclude(b => b.Product)
-            .Include(o => o.Items).ThenInclude(i => i.RemovedIngredients).ThenInclude(r => r.Ingredient)
-            .FirstOrDefaultAsync(o => o.Id == id, ct);
+        var order = await LoadForApprovalAsync(db, id, ct);
         if (order is null)
             return NotFound();
 
@@ -79,6 +73,10 @@ public static class CashierOrderEndpoints
                 .SetProperty(o => o.DecidedByStaffId, staffId), ct);
         if (updated == 0)
             return ApiProblems.Create(409, ErrorCodes.OrderNotPending, "Sipariş onay beklemiyor.");
+
+        // Güncelleme, aynı anda süren bir düzeltmenin bitmesini bekler. Fiş eski kopyadan değil,
+        // düzeltmeden sonraki hâlinden basılsın diye sipariş yeniden okunur.
+        order = (await LoadForApprovalAsync(db, id, ct))!;
 
         db.AuditLogs.Add(StatusLog(id, staffId, now, AuditAction.OrderApproved, OrderStatus.Approved, note: null));
 
@@ -183,6 +181,16 @@ public static class CashierOrderEndpoints
         NewValue = PrintJobPayloads.ToJson(new { status = newStatus.ToString() }),
         Note = note,
     };
+
+    /// <summary>Onay ve fiş için sipariş; satırlar, ürünler, paket içerikleri ve çıkarılan malzemelerle.</summary>
+    private static Task<Order?> LoadForApprovalAsync(AppDbContext db, int id, CancellationToken ct) =>
+        db.Orders
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(o => o.Bill).ThenInclude(b => b.Table)
+            .Include(o => o.Items).ThenInclude(i => i.Product).ThenInclude(p => p.BundleItems).ThenInclude(b => b.Product)
+            .Include(o => o.Items).ThenInclude(i => i.RemovedIngredients).ThenInclude(r => r.Ingredient)
+            .FirstOrDefaultAsync(o => o.Id == id, ct);
 
     private static IResult NotFound() =>
         ApiProblems.Create(404, ErrorCodes.NotFound, "Sipariş bulunamadı.");

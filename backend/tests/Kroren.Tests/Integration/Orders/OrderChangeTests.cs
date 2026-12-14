@@ -110,6 +110,26 @@ public class OrderChangeTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
 
     private static string? Code(JsonElement body) => body.GetProperty("code").GetString();
 
+    /// <summary>
+    /// Veritabanında bir sorgunun kilit beklemeye başlamasını bekler (en fazla 5 sn). Sabit bir bekleme değildir:
+    /// koşul sağlanınca hemen döner. Kilit hiç beklenmezse false döner.
+    /// </summary>
+    private async Task<bool> WaitUntilBlockedAsync()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            var waiting = await db.Database
+                .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
+                .SingleAsync();
+            if (waiting > 0)
+                return true;
+            await Task.Delay(50);
+        }
+        return false;
+    }
+
     [Fact(DisplayName = "H10 AC1 · Onaylı siparişten 1 Ayran çıkarılır: satır iptal işaretlenir, adet değişmez, kayıt ve DÜZELTME fişi oluşur")]
     [Trait("Hikaye", "H10"), Trait("AC", "AC1"), Trait("Kural", "B4-M10"), Trait("Tur", "Entegrasyon")]
     public async Task RemoveAyran_CancelsLineAndCreatesUpdateJob()
@@ -317,5 +337,146 @@ public class OrderChangeTests(KrorenApiFactory factory) : IClassFixture<KrorenAp
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ErrorCodes.OrderNotEditable, Code(await ReadJsonAsync(response)));
+    }
+
+    [Fact(DisplayName = "B4-M10 · Düzeltme sürerken gelen onay düzeltmenin bitmesini bekler; mutfak fişine iptal edilen satır girmez")]
+    [Trait("Hikaye", "H10"), Trait("Kural", "B4-M10"), Trait("Tur", "Entegrasyon")]
+    public async Task ApproveDuringEdit_PrintsEditedOrder()
+    {
+        // Verilen: onay bekleyen sipariş; bir düzeltme siparişi kilitlemiş, Ayran'ı iptal etmiş ama henüz bitmemiş
+        var a = await ArrangeAsync(approved: false);
+        var cashier = await StaffClientAsync();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var transaction = await db.Database.BeginTransactionAsync();
+        await db.Orders.FromSql($"SELECT * FROM orders WHERE id = {a.OrderId} FOR UPDATE").AsNoTracking().ToListAsync();
+        var ayran = await db.OrderItems.SingleAsync(i => i.Id == a.AyranItemId);
+        ayran.IsCancelled = true;
+        await db.SaveChangesAsync();
+
+        // Ne zaman: kasiyer onaylar, sonra düzeltme biter
+        var approve = cashier.PostAsync($"/api/orders/{a.OrderId}/approve", null);
+        var blocked = await WaitUntilBlockedAsync();
+        await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+        var response = await approve;
+
+        // O zaman: onay beklemiştir; mutfak fişinde yalnızca Mercimek vardır
+        Assert.True(blocked, "Onay, düzeltmenin kilidini beklemedi.");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var check = factory.Services.CreateScope();
+        var checkDb = check.ServiceProvider.GetRequiredService<AppDbContext>();
+        var job = await checkDb.PrintJobs.SingleAsync(p => p.OrderId == a.OrderId && p.Type == PrintJobType.New);
+        var names = job.Payload.RootElement.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("name").GetString()).ToList();
+        Assert.Equal(["Mercimek Çorbası"], names);
+    }
+
+    [Fact(DisplayName = "B4-M10 · Onay sürerken gelen düzeltme onayın bitmesini bekler; onaylı siparişe kayıt ve DÜZELTME fişi yazar")]
+    [Trait("Hikaye", "H10"), Trait("Kural", "B4-M10"), Trait("Tur", "Entegrasyon")]
+    public async Task EditDuringApprove_WritesAuditAndUpdateJob()
+    {
+        // Verilen: onay bekleyen sipariş; bir onay durumu Approved yapmış (satır kilitli) ama henüz bitmemiş
+        var a = await ArrangeAsync(approved: false);
+        var cashier = await StaffClientAsync();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var staffId = await db.Staff.Select(s => s.Id).FirstAsync();
+        var transaction = await db.Database.BeginTransactionAsync();
+        await db.Orders
+            .Where(o => o.Id == a.OrderId && o.Status == OrderStatus.PendingApproval)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, OrderStatus.Approved)
+                .SetProperty(o => o.DecidedAt, DateTimeOffset.UtcNow)
+                .SetProperty(o => o.DecidedByStaffId, staffId));
+
+        // Ne zaman: kasiyer Ayran'ı çıkarır, sonra onay biter
+        var edit = EditAsync(cashier, a.OrderId, "Müşteri ayranı istemedi.", (a.AyranItemId, 0));
+        var blocked = await WaitUntilBlockedAsync();
+        await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+        var response = await edit;
+
+        // O zaman: düzeltme beklemiştir ve siparişi onaylı görüp kayıt ile DÜZELTME fişi üretmiştir
+        Assert.True(blocked, "Düzeltme, onayın kilidini beklemedi.");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var check = factory.Services.CreateScope();
+        var checkDb = check.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.True(await checkDb.AuditLogs.AnyAsync(l => l.EntityId == a.OrderId && l.Action == AuditAction.OrderItemsChanged));
+        Assert.True(await checkDb.PrintJobs.AnyAsync(p => p.OrderId == a.OrderId && p.Type == PrintJobType.Update));
+    }
+
+    [Fact(DisplayName = "H10 AC3 · Oturum açmadan sipariş düzeltilemez (401)")]
+    [Trait("Hikaye", "H10"), Trait("AC", "AC3"), Trait("Kural", "B4-M10"), Trait("Tur", "Entegrasyon")]
+    public async Task EditWithoutToken_Returns401()
+    {
+        var a = await ArrangeAsync();
+
+        var response = await EditAsync(factory.CreateClient(), a.OrderId, "Müşteri ayranı istemedi.", (a.AyranItemId, 0));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "H10 AC3 · Oturum açmadan sipariş iptal edilemez (401)")]
+    [Trait("Hikaye", "H10"), Trait("AC", "AC3"), Trait("Kural", "B4-M35"), Trait("Tur", "Entegrasyon")]
+    public async Task CancelWithoutToken_Returns401()
+    {
+        var a = await ArrangeAsync();
+
+        var response = await CancelAsync(factory.CreateClient(), a.OrderId, "Müşteri masadan kalktı.");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "B4-M35 · Garson siparişi iptal edemez (403 FORBIDDEN_ROLE)")]
+    [Trait("Kural", "B4-M35"), Trait("Tur", "Entegrasyon")]
+    public async Task CancelAsWaiter_Returns403()
+    {
+        var a = await ArrangeAsync();
+        var waiter = await StaffClientAsync(StaffRole.Waiter);
+
+        var response = await CancelAsync(waiter, a.OrderId, "Müşteri masadan kalktı.");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ErrorCodes.ForbiddenRole, Code(await ReadJsonAsync(response)));
+    }
+
+    [Fact(DisplayName = "B1.3 · İptal nedeni 3 karakterden kısa olamaz (400 VALIDATION_FAILED); sipariş değişmez")]
+    [Trait("Kural", "B1.3"), Trait("Tur", "Entegrasyon")]
+    public async Task CancelWithShortReason_Returns400()
+    {
+        var a = await ArrangeAsync();
+        var cashier = await StaffClientAsync();
+
+        var response = await CancelAsync(cashier, a.OrderId, "ok");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ErrorCodes.ValidationFailed, Code(await ReadJsonAsync(response)));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(OrderStatus.Approved, (await db.Orders.SingleAsync(o => o.Id == a.OrderId)).Status);
+    }
+
+    [Fact(DisplayName = "B4-M10 · Olmayan sipariş düzeltilemez (404 NOT_FOUND)")]
+    [Trait("Kural", "B4-M10"), Trait("Tur", "Entegrasyon")]
+    public async Task EditMissingOrder_Returns404()
+    {
+        var cashier = await StaffClientAsync();
+
+        var response = await EditAsync(cashier, 999_999, "Müşteri ayranı istemedi.", (1, 0));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(ErrorCodes.NotFound, Code(await ReadJsonAsync(response)));
+    }
+
+    [Fact(DisplayName = "B4-M35 · Olmayan sipariş iptal edilemez (404 NOT_FOUND)")]
+    [Trait("Kural", "B4-M35"), Trait("Tur", "Entegrasyon")]
+    public async Task CancelMissingOrder_Returns404()
+    {
+        var cashier = await StaffClientAsync();
+
+        var response = await CancelAsync(cashier, 999_999, "Müşteri masadan kalktı.");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(ErrorCodes.NotFound, Code(await ReadJsonAsync(response)));
     }
 }

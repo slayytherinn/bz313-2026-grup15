@@ -211,6 +211,13 @@ public static class OrderChangeEndpoints
             .AsNoTracking()
             .ToListAsync(ct);
 
+        // Siparişin satırı da kilitlenir: aynı anda gelen onay bu kilidi bekler, düzeltme de onayın bitmesini bekler.
+        // Kilitten sonra okunan sipariş en son durumu gösterir (onaylandıysa kayıt ve DÜZELTME fişi yazılır).
+        await db.Orders
+            .FromSql($"SELECT * FROM orders WHERE id = {orderId} FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(ct);
+
         return await db.Orders
             .AsSplitQuery()
             .Include(o => o.Bill).ThenInclude(b => b.Table)
