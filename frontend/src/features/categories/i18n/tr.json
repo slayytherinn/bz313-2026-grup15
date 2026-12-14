@@ -8,5 +8,12 @@
   "chinese": "Çince",
   "forbidden": "Bu işlem için yetkiniz yok.",
   "unauthorized": "Lütfen giriş yapın.",
-  "connectionError": "Kategoriler yüklenemedi."
+  "connectionError": "Kategoriler yüklenemedi.",
+    "add": "Yeni kategori",
+  "edit": "Düzenle",
+  "actions": "İşlemler",
+  "save": "Kaydet",
+  "cancel": "İptal",
+  "invalidCategory": "Kategori bilgilerini kontrol edin.",
+  "saveError": "Kategori kaydedilemedi."
 }

@@ -33,3 +33,43 @@
 .category-page [role='alert'] {
   color: var(--color-danger);
 }
+.category-form {
+  padding: var(--space-4);
+  margin: var(--space-4) 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.category-form fieldset {
+  border: 0;
+  padding: 0;
+}
+
+.category-form label {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.category-form input {
+  display: block;
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.category-page button {
+  padding: var(--space-2) var(--space-3);
+  margin: var(--space-1);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.category-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

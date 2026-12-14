@@ -8,5 +8,12 @@
   "chinese": "Chinese",
   "forbidden": "You are not authorized.",
   "unauthorized": "Please sign in.",
-  "connectionError": "Categories could not be loaded."
+  "connectionError": "Categories could not be loaded.",
+    "add": "New category",
+  "edit": "Edit",
+  "actions": "Actions",
+  "save": "Save",
+  "cancel": "Cancel",
+  "invalidCategory": "Please check the category details.",
+  "saveError": "Category could not be saved."
 }
