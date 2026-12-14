@@ -28,6 +28,10 @@ public static class OrdersModule
         orders.MapPost("/{id:int}/approve", CashierOrderEndpoints.ApproveAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
         orders.MapPost("/{id:int}/reject", CashierOrderEndpoints.RejectAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
 
+        // Düzeltme ve iptal (madde 10, 33–35): Manager, Cashier.
+        orders.MapPut("/{id:int}/items", OrderChangeEndpoints.EditAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+        orders.MapPost("/{id:int}/cancel", OrderChangeEndpoints.CancelAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
