@@ -5,8 +5,13 @@
   "password": "Parola",
   "submit": "Giriş yap",
   "submitting": "Giriş yapılıyor…",
+  "showPassword": "Parolayı göster",
+  "hidePassword": "Parolayı gizle",
   "errors": {
+    "required": "Kullanıcı adı ve parolayı girin.",
     "invalidCredentials": "Kullanıcı adı veya parola hatalı",
+    "network": "Sunucuya ulaşılamıyor. Bağlantıyı kontrol edip tekrar deneyin.",
+    "screenAccess": "Bu hesapla ekranlara giriş yapılamaz.",
     "unknown": "Giriş yapılamadı. Lütfen tekrar deneyin."
   },
   "checking": "Oturum doğrulanıyor…",
