@@ -36,6 +36,36 @@ public static class PrintJobPayloads
         note = order.CustomerNote,
     };
 
+    /// <summary>
+    /// Masa aktarma fişi: "MASA DEĞİŞİKLİĞİ: Masa 3 → Masa 5". Siparişe bağlı değildir (orderId = null);
+    /// satırlar aktarılan adetlerdir (Bölüm 8.1).
+    /// </summary>
+    public static object Transfer(
+        int printJobId, int fromTableNo, int toTableNo, DateTimeOffset createdAt,
+        IEnumerable<(OrderItem Item, int Quantity)> lines) => new
+    {
+        id = printJobId,
+        type = nameof(PrintJobType.Transfer),
+        orderId = (int?)null,
+        tableNo = toTableNo,
+        previousTableNo = fromTableNo,
+        createdAt = createdAt.UtcDateTime,
+        lines = lines
+            .OrderBy(l => l.Item.Id)
+            .Select(l => new
+            {
+                name = l.Item.ProductNameTr,
+                quantity = l.Quantity,
+                previousQuantity = (int?)null,
+                removedIngredients = l.Item.RemovedIngredients.Select(r => r.Ingredient.Name.Tr).ToArray(),
+                bundleItems = l.Item.Product.BundleItems
+                    .Select(b => new { name = b.Product.Name.Tr, quantity = b.Quantity })
+                    .ToArray(),
+            })
+            .ToArray(),
+        note = (string?)null,
+    };
+
     public static JsonDocument ToJson(object payload) =>
         JsonSerializer.SerializeToDocument(payload, JsonSerializerOptions.Web);
 }

@@ -25,6 +25,9 @@ public static class PaymentsModule
         // POST /api/bills/{id}/payments: Manager, Cashier (H4).
         bills.MapPost("/{id:int}/payments", BillEndpoints.RecordPaymentAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
 
+        // POST /api/bills/{id}/transfer: Manager, Cashier (H17; madde 20–27).
+        bills.MapPost("/{id:int}/transfer", TransferEndpoint.HandleAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
