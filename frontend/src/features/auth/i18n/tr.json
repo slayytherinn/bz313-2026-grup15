@@ -1,0 +1,11 @@
+{
+  "checking": "Oturum doğrulanıyor…",
+  "denied": {
+    "title": "Erişim yok",
+    "message": "Bu ekrana erişim yetkiniz yok.",
+    "back": {
+      "kasa": "Kasa ekranına dön",
+      "yonetim": "Yönetim ekranına dön"
+    }
+  }
+}
