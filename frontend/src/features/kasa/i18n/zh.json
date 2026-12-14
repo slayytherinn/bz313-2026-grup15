@@ -3,5 +3,8 @@
   "empty": "没有待确认的订单。",
   "table": "{{no}} 号桌",
   "total": "合计：",
+  "customerNote": "顾客备注：",
+  "cancelledLine": "已取消",
+  "minutesAgo_other": "{{count}} 分钟前",
   "status": { "PendingApproval": "待确认" }
 }

@@ -3,5 +3,9 @@
   "empty": "Onay bekleyen sipariş yok.",
   "table": "Masa {{no}}",
   "total": "Toplam Tutar:",
+  "customerNote": "Müşteri notu:",
+  "cancelledLine": "İptal",
+  "minutesAgo_one": "{{count}} dk önce",
+  "minutesAgo_other": "{{count}} dk önce",
   "status": { "PendingApproval": "Onay bekliyor" }
 }
