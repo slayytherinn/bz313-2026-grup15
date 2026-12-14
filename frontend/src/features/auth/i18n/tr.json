@@ -1,5 +1,14 @@
 {
   "brand": "Kroren",
+  "subtitle": "Kasa ve yönetim girişi",
+  "username": "Kullanıcı adı",
+  "password": "Parola",
+  "submit": "Giriş yap",
+  "submitting": "Giriş yapılıyor…",
+  "errors": {
+    "invalidCredentials": "Kullanıcı adı veya parola hatalı",
+    "unknown": "Giriş yapılamadı. Lütfen tekrar deneyin."
+  },
   "checking": "Oturum doğrulanıyor…",
   "logout": "Çıkış yap",
   "areas": {

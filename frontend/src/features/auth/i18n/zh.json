@@ -1,5 +1,14 @@
 {
   "brand": "Kroren",
+  "subtitle": "收银与管理登录",
+  "username": "用户名",
+  "password": "密码",
+  "submit": "登录",
+  "submitting": "正在登录…",
+  "errors": {
+    "invalidCredentials": "用户名或密码错误",
+    "unknown": "登录失败，请重试。"
+  },
   "checking": "正在验证登录状态…",
   "logout": "退出登录",
   "areas": {
