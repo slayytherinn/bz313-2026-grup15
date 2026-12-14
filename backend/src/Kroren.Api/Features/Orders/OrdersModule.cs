@@ -25,6 +25,8 @@ public static class OrdersModule
         var orders = api.MapGroup("/orders");
         orders.MapGet("", CashierOrderEndpoints.ListAsync).RequireAuthorization(AuthPolicies.AnyStaff);
         orders.MapGet("/{id:int}", CashierOrderEndpoints.GetAsync).RequireAuthorization(AuthPolicies.AnyStaff);
+        // GET /api/orders/{id}/history: yalnızca Manager (H10; Bölüm 5.4).
+        orders.MapGet("/{id:int}/history", OrderHistoryEndpoint.HandleAsync).RequireAuthorization(AuthPolicies.ManagerOnly);
         orders.MapPost("/{id:int}/approve", CashierOrderEndpoints.ApproveAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
         orders.MapPost("/{id:int}/reject", CashierOrderEndpoints.RejectAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
 
