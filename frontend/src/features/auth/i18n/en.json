@@ -1,5 +1,17 @@
 {
+  "brand": "Kroren",
   "checking": "Checking your session…",
+  "logout": "Sign out",
+  "areas": {
+    "kasa": "Cashier",
+    "yonetim": "Management"
+  },
+  "roles": {
+    "Manager": "Manager",
+    "Cashier": "Cashier",
+    "Waiter": "Waiter",
+    "Printer": "Receipt printer"
+  },
   "denied": {
     "title": "No access",
     "message": "You don't have permission to open this screen.",
