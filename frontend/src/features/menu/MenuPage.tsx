@@ -6,7 +6,14 @@ import {
   setUnauthorizedHandler,
 } from '../../shared/api/client';
 import { isApiError } from '../../shared/api/problem';
-import { openTableSession, type TableSession } from './session';
+import { ErrorCodes } from '../../shared/contract';
+import {
+  openTableSession,
+  loadTableSession,
+  saveTableSession,
+  clearTableSession,
+  type TableSession,
+} from './session';
 import './translations';
 
 export function MenuPage() {
@@ -24,6 +31,7 @@ export function MenuPage() {
   useEffect(() => {
     let active = true;
     let currentToken: string | null = null;
+    const key = qrKey ?? '';
 
     setSession(null);
     setError('');
@@ -35,27 +43,36 @@ export function MenuPage() {
 
       currentToken = null;
       requestRef.current = null;
+      clearTableSession();
       setSession(null);
       setError('sessionExpired');
     });
 
-    if (requestRef.current?.qrKey !== (qrKey ?? '')) {
+    if (requestRef.current?.qrKey !== key) {
+      const stored = loadTableSession(key);
+
       requestRef.current = {
-        qrKey: qrKey ?? '',
-        promise: openTableSession(qrKey ?? ''),
+        qrKey: key,
+        promise: stored
+          ? Promise.resolve(stored)
+          : openTableSession(key),
       };
     }
 
     requestRef.current.promise
       .then((result) => {
         if (!active) return;
+
         currentToken = result.tableSessionToken;
+        saveTableSession(key, result);
         setSession(result);
       })
       .catch((err: unknown) => {
         if (!active) return;
+
+        requestRef.current = null;
         setError(
-          isApiError(err, 'TABLE_NOT_FOUND')
+          isApiError(err, ErrorCodes.TableNotFound)
             ? 'tableNotFound'
             : 'connectionError'
         );
@@ -65,7 +82,7 @@ export function MenuPage() {
       active = false;
       currentToken = null;
       setTokenProvider(() => null);
-            setUnauthorizedHandler(() => {});
+      setUnauthorizedHandler(() => {});
     };
   }, [qrKey]);
 

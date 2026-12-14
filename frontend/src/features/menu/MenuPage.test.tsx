@@ -13,6 +13,7 @@ import { server } from '../../mocks/server';
 import { apiRequest } from '../../shared/api/client';
 import { changeLanguage } from '../../shared/i18n/setup';
 import { MenuPage } from './MenuPage';
+import { loadTableSession, saveTableSession } from './session';
 
 function renderMenu(qrKey: string) {
   return render(
@@ -25,7 +26,56 @@ function renderMenu(qrKey: string) {
 }
 
 describe('Masa oturumu (H1)', () => {
-  beforeEach(() => changeLanguage('tr'));
+  beforeEach(async () => {
+    sessionStorage.clear();
+    await changeLanguage('tr');
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('H1 · Sayfa yenilenince mevcut oturum korunur', async () => {
+    let count = 0;
+
+    server.use(
+      http.post('/api/public/sessions', () => {
+        count++;
+        return HttpResponse.json({
+          tableSessionToken: 'mock-table-token-7',
+          tableId: 7,
+          tableNo: 7,
+          expiresAt: new Date(Date.now() + 10800000).toISOString(),
+        });
+      })
+    );
+
+    const first = renderMenu(TABLE_7_QR_KEY);
+    await screen.findByText('Masa 7');
+    first.unmount();
+
+    renderMenu(TABLE_7_QR_KEY);
+    await screen.findByText('Masa 7');
+
+    expect(count).toBe(1);
+    expect(loadTableSession(TABLE_7_QR_KEY)?.tableSessionToken)
+      .toBe('mock-table-token-7');
+  });
+
+  it('H1 · Süresi dolmuş oturum yeniden açılır', async () => {
+    saveTableSession(TABLE_7_QR_KEY, {
+      tableSessionToken: 'expired-token',
+      tableId: 7,
+      tableNo: 7,
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+    });
+
+    renderMenu(TABLE_7_QR_KEY);
+    await screen.findByText('Masa 7');
+
+    expect(loadTableSession(TABLE_7_QR_KEY)?.tableSessionToken)
+      .toBe('mock-table-token-7');
+  });
 
   it('H1 · Geçerli QR koduyla masa oturumu açılır', async () => {
     // Verilen: Geçerli QR kodu
@@ -102,7 +152,8 @@ describe('Masa oturumu (H1)', () => {
     // O zaman: Masa tokeni Authorization başlığında gönderilir
     expect(result.token).toBe('Bearer mock-table-token-7');
   });
-    it('H1 · Geçersiz masa tokeni oturumu kapatır', async () => {
+
+  it('H1 · Geçersiz masa tokeni oturumu kapatır', async () => {
     // Verilen: Açık masa oturumu
     renderMenu(TABLE_7_QR_KEY);
     await screen.findByText('Masa 7');
@@ -125,7 +176,9 @@ describe('Masa oturumu (H1)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Masa oturumunuz sona erdi.'
     );
+
     expect(screen.queryByText('Masa 7')).not.toBeInTheDocument();
+    expect(loadTableSession(TABLE_7_QR_KEY)).toBeNull();
   });
 
   it('H1 · Eski isteğin 401 yanıtı yeni oturumu kapatmaz', async () => {

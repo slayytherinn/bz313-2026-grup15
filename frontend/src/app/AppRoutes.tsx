@@ -7,6 +7,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MenuPage } from '../features/menu/MenuPage';
+
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
   return (
