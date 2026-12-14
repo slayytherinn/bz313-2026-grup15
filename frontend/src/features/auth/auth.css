@@ -11,6 +11,12 @@
   background: var(--color-bg);
 }
 
+.auth-page__lang {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+}
+
 .auth-card {
   width: 100%;
   max-width: 380px;
@@ -76,6 +82,36 @@
 
 .auth-field input[aria-invalid='true'] {
   border-color: var(--color-danger);
+}
+
+.auth-password {
+  position: relative;
+}
+
+.auth-password input {
+  padding-right: 44px;
+}
+
+.auth-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.auth-password__toggle:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .auth-submit {
