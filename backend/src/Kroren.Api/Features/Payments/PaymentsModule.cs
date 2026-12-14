@@ -22,8 +22,9 @@ public static class PaymentsModule
         // GET /api/bills/{id}: Manager, Cashier, Waiter.
         bills.MapGet("/{id:int}", BillEndpoints.GetAsync).RequireAuthorization(AuthPolicies.AnyStaff);
 
-        // POST /api/bills/{id}/payments: Manager, Cashier (H4).
+        // POST /api/bills/{id}/payments ve /payment-quote: Manager, Cashier (H4; madde 40–41).
         bills.MapPost("/{id:int}/payments", BillEndpoints.RecordPaymentAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+        bills.MapPost("/{id:int}/payment-quote", BillEndpoints.QuoteAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
 
         // POST /api/bills/{id}/transfer: Manager, Cashier (H17; madde 20–27).
         bills.MapPost("/{id:int}/transfer", TransferEndpoint.HandleAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
