@@ -1,7 +1,12 @@
+using System.Security.Claims;
 using System.Text;
+using Kroren.Api.Data;
+using Kroren.Api.Data.Entities;
 using Kroren.Api.Shared.Contract;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Kroren.Api.Features.Auth;
@@ -29,7 +34,10 @@ public static class AuthModule
             sp.GetRequiredService<IOptions<JwtOptions>>().Value,
             sp.GetRequiredService<TimeProvider>()));
 
-        // 3) Kapı görevlisi: gelen her isteğin token'ını denetler (CONTRACT Bölüm 1.4).
+        // 3) Parola ve onay PIN'i özeti. Deneme verisi de aynı özetleyiciyi kullanır (Data/README.md).
+        services.AddSingleton<IPasswordHasher<Staff>, PasswordHasher<Staff>>();
+
+        // 4) Kapı görevlisi: gelen her isteğin token'ını denetler (CONTRACT Bölüm 1.4).
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
@@ -48,6 +56,44 @@ public static class AuthModule
                             context.Token = accessToken;
                         }
                         return Task.CompletedTask;
+                    },
+
+                    // Masa oturumu iptal edildiyse (adisyon kapandı, QR yenilendi, masa pasifleşti) token geçersizdir
+                    // (CONTRACT Bölüm 1.4 ve Bölüm 4, madde 19).
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal;
+                        if (principal is null || !principal.IsInRole(AuthClaims.TableSessionRole))
+                            return;
+
+                        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                        var isActive = Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var sessionId)
+                            && await db.TableSessions.AnyAsync(
+                                s => s.Id == sessionId && s.RevokedAt == null, context.HttpContext.RequestAborted);
+
+                        if (!isActive)
+                            context.Fail("Masa oturumu sona ermiş.");
+                    },
+
+                    // Müşteri uçlarında (/api/public) oturum yoksa 401 + TABLE_SESSION_REQUIRED (CONTRACT Bölüm 1.2).
+                    OnChallenge = async context =>
+                    {
+                        if (!context.Request.Path.StartsWithSegments("/api/public"))
+                            return;
+
+                        context.HandleResponse();
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        var problems = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+                        await problems.WriteAsync(new ProblemDetailsContext
+                        {
+                            HttpContext = context.HttpContext,
+                            ProblemDetails = new ProblemDetails
+                            {
+                                Status = StatusCodes.Status401Unauthorized,
+                                Title = "Masa oturumu yok veya süresi dolmuş. Lütfen QR kodu tekrar okutun.",
+                                Extensions = { ["code"] = ErrorCodes.TableSessionRequired },
+                            },
+                        });
                     },
 
                     // Rol yetmiyorsa 403 + FORBIDDEN_ROLE (CONTRACT Bölüm 1.2).
@@ -69,7 +115,7 @@ public static class AuthModule
                 };
             });
 
-        // 4) Tabelalar: hangi rol hangi kapıdan geçer.
+        // 5) Tabelalar: hangi rol hangi kapıdan geçer.
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.ManagerOnly, policy => policy
                 .RequireAuthenticatedUser()
@@ -92,7 +138,14 @@ public static class AuthModule
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder api)
     {
-        // POST /api/auth/login ve GET /api/auth/me, Staff tablosu gelince eklenecek.
+        var auth = api.MapGroup("/auth");
+
+        // POST /api/auth/login: herkese açık.
+        auth.MapPost("/login", AuthEndpoints.LoginAsync).AllowAnonymous();
+
+        // GET /api/auth/me: giriş yapmış personel.
+        auth.MapGet("/me", AuthEndpoints.MeAsync).RequireAuthorization();
+
         return api;
     }
 }

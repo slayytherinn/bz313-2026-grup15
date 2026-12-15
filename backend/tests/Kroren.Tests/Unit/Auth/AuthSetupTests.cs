@@ -50,9 +50,8 @@ public class AuthSetupTests
         return new ClaimsPrincipal(result.ClaimsIdentity);
     }
 
-    [Theory(DisplayName = "Personel yalnızca rolünün izin verdiği kapılardan geçer")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Birim")]
+    [Theory(DisplayName = "H14 AC3 · Personel yalnızca rolünün izin verdiği kapılardan geçer")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC3"), Trait("Tur", "Birim")]
     [InlineData(StaffRole.Manager, AuthPolicies.ManagerOnly, true)]
     [InlineData(StaffRole.Cashier, AuthPolicies.ManagerOnly, false)]
     [InlineData(StaffRole.Cashier, AuthPolicies.CashierOrManager, true)]
@@ -130,9 +129,8 @@ public class AuthSetupTests
         Assert.Equal(new[] { HubGroups.Table(7), HubGroups.AllTables }, HubGroupAssigner.GetGroups(user));
     }
 
-    [Fact(DisplayName = "Giriş yapmamış kullanıcı hiçbir kapıdan geçemez")]
-    [Trait("Hikaye", "H14")]
-    [Trait("Tur", "Birim")]
+    [Fact(DisplayName = "H14 AC3 · Giriş yapmamış kullanıcı hiçbir kapıdan geçemez")]
+    [Trait("Hikaye", "H14"), Trait("AC", "AC3"), Trait("Tur", "Birim")]
     public async Task Anonymous_IsDenied()
     {
         // Verilen
