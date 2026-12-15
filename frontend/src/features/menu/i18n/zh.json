@@ -1,0 +1,10 @@
+{
+  "table": "餐桌",
+  "loading": "菜单加载中...",
+  "tableNotFound": "未找到餐桌。",
+  "connectionError": "连接错误。",
+  "sessionExpired": "餐桌会话已结束，请重新扫描二维码。",
+  "featured": "推荐菜品",
+  "soldOut": "已售罄",
+  "emptyMenu": "菜单中暂无商品。"
+}
