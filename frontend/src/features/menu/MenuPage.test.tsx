@@ -204,7 +204,11 @@ describe('Masa oturumu (H1)', () => {
         });
       })
     );
-
+    server.use(
+      http.get('/api/public/menu', () =>
+        HttpResponse.json({ categories: [] })
+      )
+    );
     const router = createMemoryRouter(
       [{ path: '/masa/:qrKey', element: <MenuPage /> }],
       { initialEntries: [`/masa/${TABLE_7_QR_KEY}`] }
@@ -231,5 +235,66 @@ describe('Masa oturumu (H1)', () => {
     // O zaman: Yeni oturum açık kalır
     expect(screen.getByText('Masa 8')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+    it('H1 AC1 · Menü ve ürün fiyatları gösterilir', async () => {
+    // Verilen: Geçerli masa QR kodu
+    const qrKey = TABLE_7_QR_KEY;
+
+    // Ne zaman: Menü açılır
+    renderMenu(qrKey);
+    await screen.findByText('Ayran');
+
+    // O zaman: Ürünler ve fiyatları gösterilir
+    expect(screen.getAllByText('Mercimek Çorbası').length)
+      .toBeGreaterThan(0);
+    expect(screen.getAllByText('90,00 TL').length)
+      .toBeGreaterThan(0);
+    expect(screen.getByText('Tükendi')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 })[1])
+      .toHaveTextContent('Öne Çıkanlar');
+  });
+
+  it('H1 AC4 · Oturumsuz menü isteği reddedilir', async () => {
+    // Verilen: Masa oturumu yok
+    // Ne zaman: Menü istenir
+    const request = apiRequest('/public/menu');
+
+    // O zaman: 401 döner
+    await expect(request).rejects.toMatchObject({
+      status: 401,
+      code: 'TABLE_SESSION_REQUIRED',
+    });
+  });
+
+  it('H12 · Çeviri yoksa Türkçe ürün adı gösterilir', async () => {
+    // Verilen: İngilizce dil seçilmiş
+    await changeLanguage('en');
+
+    // Ne zaman: Menü açılır
+    renderMenu(TABLE_7_QR_KEY);
+
+    // O zaman: İngilizce ve Türkçe ürün adları gösterilir
+    expect(await screen.findByText('Mantı')).toBeInTheDocument();
+    expect(screen.getAllByText('Lentil Soup').length)
+      .toBeGreaterThan(0);
+  });
+
+  it('H1 · Menü isteği 401 dönerse oturum kapanır', async () => {
+    // Verilen: Geçersiz masa oturumu
+    server.use(
+      http.get('/api/public/menu', () =>
+        HttpResponse.json(
+          { code: 'TABLE_SESSION_REQUIRED' },
+          { status: 401 }
+        )
+      )
+    );
+
+    // Ne zaman: Menü istenir
+    renderMenu(TABLE_7_QR_KEY);
+
+    // O zaman: Oturum hatası gösterilir
+    expect(await screen.findByRole('alert'))
+      .toHaveTextContent('Masa oturumunuz sona erdi.');
   });
 });
