@@ -119,4 +119,40 @@ describe('Korunan sayfalar (H14)', () => {
     // O zaman: giriş adresine gidilir
     await waitFor(() => expect(currentPath()).toBe('/giris'));
   });
+
+
+    it('Giriş yapmadan kategori yönetimi açılırsa giriş adresine gidilir', async () => {
+    sessionStorage.clear();
+    renderAt('/yonetim/kategoriler');
+
+    await waitFor(() => expect(currentPath()).toBe('/giris'));
+  });
+
+  it('Kasiyer kategori yönetimini açamaz', async () => {
+    signedInAs('Cashier');
+    renderAt('/yonetim/kategoriler');
+
+    expect(await screen.findByRole('heading', {
+      name: 'Erişim yok',
+    })).toBeInTheDocument();
+  });
+
+  it('Garson kategori yönetimini açamaz', async () => {
+    signedInAs('Waiter');
+    renderAt('/yonetim/kategoriler');
+
+    expect(await screen.findByRole('heading', {
+      name: 'Erişim yok',
+    })).toBeInTheDocument();
+  });
+
+  it('Yönetici kategori yönetimini açabilir', async () => {
+    signedInAs('Manager');
+    renderAt('/yonetim/kategoriler');
+
+    await settled();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(denied()).not.toBeInTheDocument();
+    expect(currentPath()).toBe('/yonetim/kategoriler');
+  });
 });
