@@ -8,6 +8,11 @@ export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
   return [...orders].sort(byArrival);
 }
 
+/** Siparişi onaylar; sunucu mutfak fişini oluşturur (H3 AC1). */
+export function approveOrder(id: number): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}/approve`, { method: 'POST' });
+}
+
 /** Sunucu yeniden eskiye gönderir; kasada ilk gelen ilk onaylanır. */
 export function byArrival(a: Order, b: Order): number {
   return Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id - b.id;
