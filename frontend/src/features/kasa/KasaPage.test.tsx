@@ -56,8 +56,13 @@ describe('Kasa · onay bekleyen siparişler (H5)', () => {
   });
 
   it('H5 · Kartta sipariş numarası, saat ve toplam görünür', async () => {
+    // Verilen: 16:42 UTC'de gelen 42 numaralı, 215 TL'lik sipariş
     signedInAsCashier();
+
+    // Ne zaman: kasiyer kasa ekranını açar
     renderAt('/kasa');
+
+    // O zaman: üçü de kartta yazar
     const card = await screen.findByRole('article', { name: 'Masa 7' });
     expect(within(card).getByText('#0042')).toBeInTheDocument();
     expect(within(card).getByText('19.42')).toBeInTheDocument(); // 16:42 UTC, İstanbul saati
@@ -72,6 +77,7 @@ describe('Kasa · onay bekleyen siparişler (H5)', () => {
       pendingOrder,
     ]);
 
+    // Ne zaman: kasiyer kasa ekranını açar
     renderAt('/kasa');
 
     // O zaman: önce gelen Masa 7 en üsttedir
@@ -81,9 +87,14 @@ describe('Kasa · onay bekleyen siparişler (H5)', () => {
   });
 
   it('H5 · Bekleyen sipariş yoksa "Onay bekleyen sipariş yok" yazar', async () => {
+    // Verilen: onay bekleyen sipariş yok
     signedInAsCashier();
     serverReturns([]);
+
+    // Ne zaman: kasiyer kasa ekranını açar
     renderAt('/kasa');
+
+    // O zaman: bunu bildiren not yazar
     expect(await screen.findByText('Onay bekleyen sipariş yok.')).toBeInTheDocument();
   });
 

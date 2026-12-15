@@ -42,8 +42,13 @@ describe('Personel girişi (H14)', () => {
   });
 
   it('H14 AC1 · Yönetici doğru bilgilerle girince yönetim ekranı açılır', async () => {
+    // Verilen: giriş ekranı
     renderAt('/giris');
+
+    // Ne zaman: yönetici doğru kullanıcı adı ve parolayı girer
     await signIn('yonetici', MOCK_PASSWORD);
+
+    // O zaman: yönetim ekranı, adı ve rolüyle açılır
     expect(await screen.findByText('Yönetici · Yönetici')).toBeInTheDocument();
     expect(screen.getByText('· Yönetim', { exact: false })).toBeInTheDocument();
   });
@@ -74,43 +79,89 @@ describe('Personel girişi (H14)', () => {
     expect(await screen.findByText('· Kasa', { exact: false })).toBeInTheDocument();
   });
 
-  it('H14 · Boş alanla gönderilince uyarı gösterilir, istek gönderilmez', async () => {
+  it('H14 · Boş alanla gönderilince uyarı gösterilir', async () => {
+    // Verilen: giriş ekranı, alanlar boş
     renderAt('/giris');
+
+    // Ne zaman: "Giriş yap"a basılır
     await userEvent.setup().click(screen.getByRole('button', { name: 'Giriş yap' }));
+
+    // O zaman: alanları doldurma uyarısı çıkar
     expect(screen.getByRole('alert')).toHaveTextContent('Kullanıcı adı ve parolayı girin.');
   });
 
-  it('H14 · Göz düğmesi parolayı gösterir ve tekrar gizler', async () => {
+  it('H14 · Boş alanla gönderilince sunucuya istek gitmez', async () => {
+    // Verilen: giriş ekranı, alanlar boş
+    const onLogin = vi.fn(() => HttpResponse.json({}, { status: 401 }));
+    server.use(http.post('/api/auth/login', onLogin));
+    renderAt('/giris');
+
+    // Ne zaman: "Giriş yap"a basılır
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Giriş yap' }));
+
+    // O zaman: uyarı çıktığında giriş isteği gönderilmemiştir
+    await screen.findByRole('alert');
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
+  it('H14 · Göz düğmesi parolayı gösterir', async () => {
+    // Verilen: parola alanı gizli
+    renderAt('/giris');
+    const password = screen.getByLabelText('Parola');
+    expect(password).toHaveAttribute('type', 'password');
+
+    // Ne zaman: göz düğmesine basılır
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Parolayı göster' }));
+
+    // O zaman: parola okunur
+    expect(password).toHaveAttribute('type', 'text');
+  });
+
+  it('H14 · Göz düğmesine ikinci kez basılınca parola gizlenir', async () => {
+    // Verilen: parola gösteriliyor
     renderAt('/giris');
     const user = userEvent.setup();
-    const password = screen.getByLabelText('Parola');
-    await user.type(password, 'gizli');
-    expect(password).toHaveAttribute('type', 'password');
-
     await user.click(screen.getByRole('button', { name: 'Parolayı göster' }));
-    expect(password).toHaveAttribute('type', 'text');
 
+    // Ne zaman: göz düğmesine tekrar basılır
     await user.click(screen.getByRole('button', { name: 'Parolayı gizle' }));
-    expect(password).toHaveAttribute('type', 'password');
+
+    // O zaman: parola yine gizlidir
+    expect(screen.getByLabelText('Parola')).toHaveAttribute('type', 'password');
   });
 
   it('H14 · Fiş programı hesabı ekranlara giriş yapamaz', async () => {
+    // Verilen: giriş ekranı
     renderAt('/giris');
+
+    // Ne zaman: fiş programının hesabıyla girilir
     await signIn('yazici', MOCK_PASSWORD);
+
+    // O zaman: uyarı çıkar, oturum saklanmaz
     expect(await screen.findByRole('alert')).toHaveTextContent('Bu hesapla ekranlara giriş yapılamaz.');
     expect(sessionStorage.length).toBe(0);
   });
 
   it('H14 · Sunucuya ulaşılamazsa bağlantı uyarısı gösterilir', async () => {
+    // Verilen: sunucuya ulaşılamıyor
     server.use(http.post('/api/auth/login', () => HttpResponse.error()));
     renderAt('/giris');
+
+    // Ne zaman: giriş yapılır
     await signIn('kasiyer', MOCK_PASSWORD);
+
+    // O zaman: bağlantı uyarısı çıkar
     expect(await screen.findByRole('alert')).toHaveTextContent('Sunucuya ulaşılamıyor.');
   });
 
   it('H12 · Giriş ekranı dil seçimiyle İngilizceye geçer', async () => {
+    // Verilen: giriş ekranı, dil Türkçe
     renderAt('/giris');
+
+    // Ne zaman: EN'e basılır
     await userEvent.setup().click(screen.getByRole('button', { name: 'EN' }));
+
+    // O zaman: ekran İngilizce olur
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });

@@ -63,6 +63,9 @@ describe('API istemcisi', () => {
   });
 
   it('Sözleşme B1 · Her işlem için farklı Idempotency-Key üretilir', () => {
+    // Verilen: iki ayrı işlem
+    // Ne zaman: her biri için anahtar üretilir
+    // O zaman: anahtarlar farklıdır
     expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
   });
 
