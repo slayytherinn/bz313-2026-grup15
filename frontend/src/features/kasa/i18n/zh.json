@@ -18,6 +18,12 @@
     "network": "无法连接服务器，请检查网络后重试。",
     "unknown": "订单确认失败，请重试。"
   },
+  "reject": "拒绝",
+  "rejectReason": "拒绝原因",
+  "rejectConfirm": "拒绝订单",
+  "rejectCancel": "取消",
+  "reasonTooShort": "原因至少需要 3 个字符。",
+  "rejectError": "订单拒绝失败，请重试。",
   "alreadyDecided": "{{no}} 号桌的订单已处理，列表已刷新。",
   "dismiss": "知道了",
   "status": { "PendingApproval": "待确认" }

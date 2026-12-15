@@ -1,11 +1,12 @@
-// Sipariş kartının düğmeleri (H3, #142). Ret ve düzeltme (H10) düğmeleri de buraya gelir.
+// Sipariş kartının düğmeleri (H3, #142). Düzeltme (H10) düğmesi de buraya gelir.
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { ErrorCodes, type Order } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
-import { approveOrder } from './api';
+import { approveOrder, rejectOrder } from './api';
+import { RejectForm } from './RejectForm';
 
 interface Props {
   order: Order;
@@ -16,14 +17,15 @@ interface Props {
 
 export function OrderActions({ order, onDecided, onAlreadyDecided }: Props) {
   const { t, i18n } = useTranslation('kasa');
+  const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  async function approve() {
+  async function decide(send: () => Promise<Order>) {
     setBusy(true);
     setError(null);
     try {
-      await approveOrder(order.id);
+      await send();
       onDecided();
     } catch (caught) {
       if (isApiError(caught, ErrorCodes.OrderNotPending)) onAlreadyDecided();
@@ -37,15 +39,39 @@ export function OrderActions({ order, onDecided, onAlreadyDecided }: Props) {
       const names = unavailableProducts(error.problem.details, order, i18n.language);
       return t('approveError.unavailable', { names: names.join(', ') });
     }
-    return t(error instanceof NetworkError ? 'approveError.network' : 'approveError.unknown');
+    if (error instanceof NetworkError) return t('approveError.network');
+    return t(rejecting ? 'rejectError' : 'approveError.unknown');
+  }
+
+  function toggleForm(open: boolean) {
+    setRejecting(open);
+    setError(null);
   }
 
   return (
     <div className="order-actions">
       {error !== null && <p className="order-actions__error" role="alert">{errorText()}</p>}
-      <button type="button" className="order-actions__approve" disabled={busy} onClick={approve}>
-        {t('approve')}
-      </button>
+      {rejecting ? (
+        <RejectForm
+          busy={busy}
+          onSubmit={(reason) => decide(() => rejectOrder(order.id, reason))}
+          onCancel={() => toggleForm(false)}
+        />
+      ) : (
+        <div className="order-actions__row">
+          <button
+            type="button"
+            className="order-actions__approve"
+            disabled={busy}
+            onClick={() => decide(() => approveOrder(order.id))}
+          >
+            {t('approve')}
+          </button>
+          <button type="button" className="order-actions__reject" disabled={busy} onClick={() => toggleForm(true)}>
+            {t('reject')}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

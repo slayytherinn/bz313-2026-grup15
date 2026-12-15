@@ -1,5 +1,5 @@
 // /kasa · Onay bekleyen siparişler (H5, #127).
-// Onay (H3, #142) OrderActions'ta; düzeltme H10 göreviyle aynı karta eklenir.
+// Onay ve ret (H3, #142) OrderActions'ta; düzeltme H10 göreviyle aynı karta eklenir.
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
