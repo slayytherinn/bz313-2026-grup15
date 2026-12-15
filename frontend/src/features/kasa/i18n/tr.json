@@ -1,0 +1,17 @@
+{
+  "pendingTitle": "Onay bekleyen siparişler",
+  "empty": "Onay bekleyen sipariş yok.",
+  "online": "Çevrim içi",
+  "reconnecting": "Yeniden bağlanıyor",
+  "loading": "Siparişler yükleniyor…",
+  "loadFailed": "Siparişler yüklenemedi.",
+  "reloadFailed": "Liste yenilenemedi; güncel olmayabilir.",
+  "retry": "Tekrar dene",
+  "table": "Masa {{no}}",
+  "total": "Toplam Tutar:",
+  "customerNote": "Müşteri notu:",
+  "cancelledLine": "İptal",
+  "minutesAgo_one": "{{count}} dk önce",
+  "minutesAgo_other": "{{count}} dk önce",
+  "status": { "PendingApproval": "Onay bekliyor" }
+}
