@@ -43,4 +43,23 @@ public class PaymentCancelRulesTests
 
         Assert.Null(PaymentCancelRules.CheckBusinessDay(recordedAt, now));
     }
+
+    [Theory(DisplayName = "B4-M37 · Düzeltmede yeni ödemelerin toplamı eski tutara eşit olmalı (215,00)")]
+    [InlineData(true, "115.00", "100.00")]
+    [InlineData(true, "215.00")]
+    [InlineData(false, "115.00", "99.99")]
+    [InlineData(false, "115.00", "100.01")]
+    [InlineData(false, "215.00", "0.00")]
+    [InlineData(false, "214.995", "0.005")]
+    [InlineData(false)]
+    [Trait("Hikaye", "H4"), Trait("Kural", "B4-M37"), Trait("Tur", "Birim")]
+    public void NewPayments_MustMatchOldAmount(bool valid, params string[] amounts)
+    {
+        // Verilen / Ne zaman
+        var problem = PaymentCancelRules.CheckNewPayments(
+            215.00m, amounts.Select(a => decimal.Parse(a, System.Globalization.CultureInfo.InvariantCulture)).ToList());
+
+        // O zaman
+        Assert.Equal(valid, problem is null);
+    }
 }

@@ -40,13 +40,8 @@ public static class PaymentCancelEndpoint
 
         // 2) Yönetici doğrudan iptal eder; kasiyer yönetici onay PIN'i girer (madde 38).
         var staffId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        int approverId;
-        if (user.IsInRole(nameof(StaffRole.Manager)))
-            approverId = staffId;
-        else if (await ApprovalPins.FindApproverAsync(db, hasher, request.ApprovalPin, ct) is { } managerId)
-            approverId = managerId;
-        else
-            return ApiProblems.Create(403, ErrorCodes.InvalidApprovalPin, "Yönetici onay PIN'i hatalı.");
+        if (await PaymentChangeGuard.ResolveApproverAsync(user, staffId, request.ApprovalPin, db, hasher, ct) is not { } approverId)
+            return PaymentChangeGuard.InvalidPin();
 
         var billId = await db.Payments.Where(p => p.Id == id).Select(p => (int?)p.BillId).FirstOrDefaultAsync(ct);
         if (billId is null)
@@ -65,14 +60,8 @@ public static class PaymentCancelEndpoint
             payment = await db.Payments.SingleAsync(p => p.Id == id, ct);
 
             // 4) Kurallar (madde 36, 45).
-            if (payment.CancelledAt is not null)
-                return ApiProblems.Create(409, ErrorCodes.PaymentAlreadyCancelled, "Ödeme zaten iptal edilmiş.");
-            if (PaymentCancelRules.CheckBusinessDay(payment.RecordedAt, now) is not null)
-                return ApiProblems.Create(409, ErrorCodes.PaymentOutsideBusinessDay,
-                    "Ödeme yalnızca kaydedildiği iş günü içinde iptal edilebilir.");
-            var day = BusinessDay.Of(payment.RecordedAt);
-            if (await db.DailyReports.AnyAsync(r => r.BusinessDate == day, ct))
-                return ApiProblems.Create(409, ErrorCodes.BusinessDayClosed, "Bu iş günü kapatıldı; ödemeleri iptal edilemez.");
+            if (await PaymentChangeGuard.CheckAsync(db, payment, now, ct) is { } problem)
+                return problem;
 
             var table = await db.DiningTables.SingleAsync(t => t.Id == bill.TableId, ct);
             tableNo = table.No;
