@@ -13,5 +13,13 @@
   "cancelledLine": "İptal",
   "minutesAgo_one": "{{count}} dk önce",
   "minutesAgo_other": "{{count}} dk önce",
+  "approve": "Onayla",
+  "approveError": {
+    "unavailable": "Onaylanmadı. Şu an satılamayan ürün: {{names}}",
+    "network": "Sunucuya ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.",
+    "unknown": "Sipariş onaylanamadı. Lütfen tekrar deneyin."
+  },
+  "alreadyDecided": "Masa {{no}} siparişi zaten sonuçlanmış; liste yenilendi.",
+  "dismiss": "Tamam",
   "status": { "PendingApproval": "Onay bekliyor" }
 }

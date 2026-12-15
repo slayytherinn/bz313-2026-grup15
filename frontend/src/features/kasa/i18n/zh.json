@@ -12,5 +12,13 @@
   "customerNote": "顾客备注：",
   "cancelledLine": "已取消",
   "minutesAgo_other": "{{count}} 分钟前",
+  "approve": "确认",
+  "approveError": {
+    "unavailable": "未确认。目前无法供应：{{names}}",
+    "network": "无法连接服务器，请检查网络后重试。",
+    "unknown": "订单确认失败，请重试。"
+  },
+  "alreadyDecided": "{{no}} 号桌的订单已处理，列表已刷新。",
+  "dismiss": "知道了",
   "status": { "PendingApproval": "待确认" }
 }

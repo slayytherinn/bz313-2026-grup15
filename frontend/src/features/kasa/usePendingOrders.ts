@@ -18,12 +18,15 @@ export interface PendingOrders {
   /** Son yükleme başarısız oldu; önceki liste varsa eski olabilir. */
   failed: boolean;
   reload: () => void;
+  /** Sonuçlanan siparişi listeden çıkarır; önceden başlamış bir yükleme onu geri getirmez. */
+  settle: (id: number) => void;
 }
 
 export function usePendingOrders(): PendingOrders {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
+  const [settled, setSettled] = useState<readonly number[]>([]);
   const loadRef = useRef(() => {});
 
   useEffect(() => {
@@ -76,7 +79,13 @@ export function usePendingOrders(): PendingOrders {
     };
   }, []);
 
-  return { orders, online, failed, reload: () => loadRef.current() };
+  return {
+    orders: orders && orders.filter((o) => !settled.includes(o.id)),
+    online,
+    failed,
+    reload: () => loadRef.current(),
+    settle: (id) => setSettled((ids) => [...ids, id]),
+  };
 }
 
 /** Siparişi geliş sırasına göre ekler; aynı sipariş listede varsa ikinci kez eklenmez. */

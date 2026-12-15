@@ -13,5 +13,13 @@
   "cancelledLine": "Cancelled",
   "minutesAgo_one": "{{count}} min ago",
   "minutesAgo_other": "{{count}} min ago",
+  "approve": "Approve",
+  "approveError": {
+    "unavailable": "Not approved. Currently unavailable: {{names}}",
+    "network": "The server could not be reached. Check the connection and try again.",
+    "unknown": "The order could not be approved. Please try again."
+  },
+  "alreadyDecided": "The order from table {{no}} was already handled; the list was refreshed.",
+  "dismiss": "OK",
   "status": { "PendingApproval": "Awaiting approval" }
 }
