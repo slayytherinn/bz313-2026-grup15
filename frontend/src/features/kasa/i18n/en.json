@@ -3,5 +3,9 @@
   "empty": "No orders awaiting approval.",
   "table": "Table {{no}}",
   "total": "Total:",
+  "customerNote": "Customer note:",
+  "cancelledLine": "Cancelled",
+  "minutesAgo_one": "{{count}} min ago",
+  "minutesAgo_other": "{{count}} min ago",
   "status": { "PendingApproval": "Awaiting approval" }
 }
