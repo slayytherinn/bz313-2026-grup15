@@ -15,6 +15,11 @@ export function setTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
 }
 
+/** Güncel token; canlı bağlantı (SignalR) da aynı oturumu kullanır. */
+export function getAuthToken(): string | null {
+  return tokenProvider();
+}
+
 let unauthorizedHandler: (token: string) => void = () => {};
 
 /**

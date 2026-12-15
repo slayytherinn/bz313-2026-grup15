@@ -33,8 +33,8 @@ function signedInAs(role: Role) {
   });
 }
 
-/** Oturum /api/auth/me ile doğrulanıp sayfa içeriği görünene kadar bekler. */
-const settled = () => screen.findByText('Bu ekran henüz hazırlanıyor.');
+/** Oturum /api/auth/me ile doğrulanıp personel sayfası (üst çubuk) görünene kadar bekler. */
+const settled = () => screen.findByRole('button', { name: 'Çıkış yap' });
 
 describe('Korunan sayfalar (H14)', () => {
   afterEach(() => sessionStorage.clear());
@@ -52,38 +52,71 @@ describe('Korunan sayfalar (H14)', () => {
   });
 
   it('H14 AC3 · "Kasa ekranına dön" kasiyeri kasa ekranına götürür', async () => {
+    // Verilen: kasiyer "Erişim yok" ekranında
     signedInAs('Cashier');
     renderAt('/yonetim/raporlar');
+
+    // Ne zaman: "Kasa ekranına dön"e basar
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Kasa ekranına dön' }));
+
+    // O zaman: kasa ekranı açılır
     expect(currentPath()).toBe('/kasa');
     expect(denied()).not.toBeInTheDocument();
   });
 
-  it('H14 · Garson kasa ekranını açabilir, yönetim ekranını açamaz', async () => {
+  it('H14 · Garson kasa ekranını açabilir', async () => {
+    // Verilen: garson giriş yapmış
     signedInAs('Waiter');
-    const { unmount } = renderAt('/kasa');
+
+    // Ne zaman: kasa adresini açar
+    renderAt('/kasa');
+
+    // O zaman: "Erişim yok" çıkmaz
     await settled();
     expect(denied()).not.toBeInTheDocument();
-    unmount();
+  });
 
+  it('H14 · Garson yönetim ekranını açamaz', async () => {
+    // Verilen: garson giriş yapmış
+    signedInAs('Waiter');
+
+    // Ne zaman: yönetim adresini açar
     renderAt('/yonetim');
+
+    // O zaman: "Erişim yok" görür
     expect(await screen.findByRole('heading', { name: 'Erişim yok' })).toBeInTheDocument();
   });
 
-  it('H14 · Yönetici hem yönetim hem kasa ekranını açabilir', async () => {
+  it('H14 · Yönetici yönetim ekranını açabilir', async () => {
+    // Verilen: yönetici giriş yapmış
     signedInAs('Manager');
-    const { unmount } = renderAt('/yonetim');
+
+    // Ne zaman: yönetim adresini açar
+    renderAt('/yonetim');
+
+    // O zaman: "Erişim yok" çıkmaz
     await settled();
     expect(denied()).not.toBeInTheDocument();
-    unmount();
+  });
 
+  it('H14 · Yönetici kasa ekranını açabilir', async () => {
+    // Verilen: yönetici giriş yapmış
+    signedInAs('Manager');
+
+    // Ne zaman: kasa adresini açar
     renderAt('/kasa');
+
+    // O zaman: "Erişim yok" çıkmaz
     await settled();
     expect(denied()).not.toBeInTheDocument();
   });
 
   it('H14 · Giriş yapmadan korunan adres açılırsa giriş adresine gidilir', async () => {
+    // Verilen: giriş yapılmamış
+    // Ne zaman: kasa adresi açılır
     renderAt('/kasa');
+
+    // O zaman: giriş adresine gidilir
     await waitFor(() => expect(currentPath()).toBe('/giris'));
   });
 });
