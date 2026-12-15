@@ -1,28 +1,19 @@
 // /kasa · Onay bekleyen siparişler (H5, #127).
-// Canlı bağlantı (AC1) ve yeniden bağlanma (AC2) sonraki parçalarda eklenir.
 // Onay/ret düğmeleri H3, düzeltme H10 göreviyle aynı karta eklenir.
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
-import { getPendingOrders } from './api';
 import { OrderItems } from './OrderItems';
+import { usePendingOrders } from './usePendingOrders';
 import './kasa.css';
 import './translations';
 
 export function KasaPage() {
   const { t } = useTranslation('kasa');
-  const [orders, setOrders] = useState<Order[] | null>(null);
+  const orders = usePendingOrders();
   const now = useNow();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getPendingOrders(controller.signal)
-      .then(setOrders)
-      .catch(() => {}); // Yükleniyor ve hata durumları yeniden bağlanma parçasında (AC2) gelir.
-    return () => controller.abort();
-  }, []);
 
   return (
     <main className="kasa-page">
