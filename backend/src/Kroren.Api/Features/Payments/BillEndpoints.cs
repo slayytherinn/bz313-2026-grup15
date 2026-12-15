@@ -25,7 +25,7 @@ public static class BillEndpoints
     }
 
     /// <summary>
-    /// POST /api/bills/{id}/payments — tutar bazlı ödeme. Kalan 0 olunca adisyon kapanır ve masanın oturumları biter.
+    /// POST /api/bills/{id}/payments — tutar bazlı ya da ürün bazlı ödeme. Kalan 0 olunca adisyon kapanır ve masanın oturumları biter.
     /// </summary>
     public static async Task<IResult> RecordPaymentAsync(
         int id,
@@ -47,12 +47,10 @@ public static class BillEndpoints
         // 2) İstek biçimi: yöntem zorunlu; tutar ve ürün listesi birlikte gönderilemez.
         if (request.Method is not { } method)
             return ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Ödeme yöntemi (Cash ya da Card) zorunludur.");
-        if (request.Amount is not null && request.Items is not null)
-            return ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Tutar ve ürün listesi birlikte gönderilemez.");
-        if (request.Items is not null)
-            return ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Ürün seçerek ödeme henüz desteklenmiyor; tutar girin.");
-        if (request.Amount is not { } amount)
-            return ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Ödeme tutarı zorunludur.");
+        if ((request.Amount is null) == (request.Items is null))
+            return ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Ya tutar ya da ürün listesi gönderin (ikisi birlikte olmaz).");
+        if (request.Items is { } selected && InvalidLines(selected))
+            return InvalidLinesProblem();
 
         var staffId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var now = time.GetUtcNow();
@@ -89,6 +87,21 @@ public static class BillEndpoints
                 .ToListAsync(ct);
             var remaining = BillCalculator.Remaining(BillCalculator.Total(lines), BillCalculator.Paid(paidAmounts));
 
+            // Ürün bazlı ödemede tutarı sunucu hesaplar (madde 40); seçilen adetler ödenmemiş adedi aşamaz (madde 41).
+            decimal amount;
+            if (request.Items is { } itemLines)
+            {
+                var payable = await LoadPayableAsync(db, itemLines, ct);
+                var problems = PaymentItemRules.FindProblems(id, itemLines, payable);
+                if (problems.Count > 0)
+                    return NotPayable(problems);
+                amount = PaymentItemRules.Amount(itemLines, payable);
+            }
+            else
+            {
+                amount = request.Amount!.Value;
+            }
+
             switch (BillCalculator.CheckPayment(amount, remaining, bill.Status))
             {
                 case ErrorCodes.ValidationFailed:
@@ -111,6 +124,8 @@ public static class BillEndpoints
                 RecordedByStaffId = staffId,
                 IdempotencyKey = key,
             };
+            foreach (var line in request.Items ?? [])
+                payment.Items.Add(new PaymentItem { OrderItemId = line.OrderItemId, Quantity = line.Quantity });
             db.Payments.Add(payment);
 
             remainingAfter = remaining - amount;
@@ -156,7 +171,7 @@ public static class BillEndpoints
         try
         {
             await notifier.PaymentRecordedAsync(new PaymentRecordedPayload(
-                id, tableNo, payment.Id, method, amount, remainingAfter, bill.Status), ct);
+                id, tableNo, payment.Id, method, payment.Amount, remainingAfter, bill.Status), ct);
             if (bill.Status == BillStatus.Closed)
                 await notifier.SessionEndedAsync(bill.TableId, new SessionEndedPayload(tableNo, SessionEndReason.BillClosed), ct);
         }
@@ -167,6 +182,61 @@ public static class BillEndpoints
 
         return await CreatedAsync(db, payment.Id, id, ct);
     }
+
+    /// <summary>
+    /// POST /api/bills/{id}/payment-quote — seçilen satırların tutarını hesaplar, hiçbir şey kaydetmez.
+    /// Ödemeyle aynı denetimleri yapar; ön yüz tutar hesaplamadığı için kasiyer tutarı buradan alır.
+    /// </summary>
+    public static async Task<IResult> QuoteAsync(int id, PaymentQuoteRequest request, AppDbContext db, CancellationToken ct)
+    {
+        if (request.Items is not { } lines || InvalidLines(lines))
+            return InvalidLinesProblem();
+
+        var status = await db.Bills.Where(b => b.Id == id).Select(b => (BillStatus?)b.Status).FirstOrDefaultAsync(ct);
+        if (status is null)
+            return NotFound();
+        if (status == BillStatus.Closed)
+            return ApiProblems.Create(409, ErrorCodes.BillClosed, "Adisyon kapanmış.");
+
+        var payable = await LoadPayableAsync(db, lines, ct);
+        var problems = PaymentItemRules.FindProblems(id, lines, payable);
+        if (problems.Count > 0)
+            return NotPayable(problems);
+
+        return Results.Ok(new PaymentQuoteResponse(PaymentItemRules.Amount(lines, payable)));
+    }
+
+    /// <summary>Seçilen satırlar, onların sipariş durumu ve iptal edilmemiş ödemelerle ödenmiş adetleri.</summary>
+    private static async Task<Dictionary<int, PayableItem>> LoadPayableAsync(
+        AppDbContext db, IReadOnlyList<PaymentItemDto> lines, CancellationToken ct)
+    {
+        var ids = lines.Select(l => l.OrderItemId).ToList();
+        var paid = await db.PaymentItems
+            .Where(p => ids.Contains(p.OrderItemId) && p.Payment.CancelledAt == null)
+            .GroupBy(p => p.OrderItemId)
+            .Select(g => new { OrderItemId = g.Key, Quantity = g.Sum(p => p.Quantity) })
+            .ToDictionaryAsync(x => x.OrderItemId, x => x.Quantity, ct);
+        var items = await db.OrderItems
+            .Where(i => ids.Contains(i.Id))
+            .Select(i => new { i.Id, i.BillId, i.Order.Status, i.IsCancelled, i.Quantity, i.UnitPrice })
+            .ToListAsync(ct);
+
+        return items.ToDictionary(
+            i => i.Id,
+            i => new PayableItem(i.Id, i.BillId, i.Status, i.IsCancelled, i.Quantity, paid.GetValueOrDefault(i.Id), i.UnitPrice));
+    }
+
+    private static bool InvalidLines(IReadOnlyList<PaymentItemDto> lines) =>
+        lines.Count == 0
+        || lines.Any(l => l.Quantity < 1)
+        || lines.Select(l => l.OrderItemId).Distinct().Count() != lines.Count;
+
+    private static IResult InvalidLinesProblem() =>
+        ApiProblems.Create(400, ErrorCodes.ValidationFailed, "En az bir ürün seçin; her satır bir kez seçilmeli ve adet en az 1 olmalı.");
+
+    private static IResult NotPayable(IReadOnlyList<PaymentItemProblem> problems) =>
+        ApiProblems.Create(409, ErrorCodes.OrderItemNotPayable, "Seçilen ürünlerden bazıları ödenemez.",
+            problems.Select(p => new { orderItemId = p.OrderItemId, reason = p.Reason }).ToList());
 
     private static async Task<IResult> ReplayAsync(AppDbContext db, int paymentId, int billId, CancellationToken ct)
     {
