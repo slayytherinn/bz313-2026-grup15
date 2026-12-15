@@ -1,0 +1,30 @@
+{
+  "pendingTitle": "待确认订单",
+  "empty": "没有待确认的订单。",
+  "online": "在线",
+  "reconnecting": "正在重新连接",
+  "loading": "正在加载订单…",
+  "loadFailed": "订单加载失败。",
+  "reloadFailed": "列表刷新失败，可能不是最新内容。",
+  "retry": "重试",
+  "table": "{{no}} 号桌",
+  "total": "合计：",
+  "customerNote": "顾客备注：",
+  "cancelledLine": "已取消",
+  "minutesAgo_other": "{{count}} 分钟前",
+  "approve": "确认",
+  "approveError": {
+    "unavailable": "未确认。目前无法供应：{{names}}",
+    "network": "无法连接服务器，请检查网络后重试。",
+    "unknown": "订单确认失败，请重试。"
+  },
+  "reject": "拒绝",
+  "rejectReason": "拒绝原因",
+  "rejectConfirm": "拒绝订单",
+  "rejectCancel": "取消",
+  "reasonTooShort": "原因至少需要 3 个字符。",
+  "rejectError": "订单拒绝失败，请重试。",
+  "alreadyDecided": "{{no}} 号桌的订单已处理，列表已刷新。",
+  "dismiss": "知道了",
+  "status": { "PendingApproval": "待确认" }
+}
