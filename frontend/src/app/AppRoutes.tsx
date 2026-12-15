@@ -11,6 +11,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
 import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
+import { MenuPage } from '../features/menu/MenuPage';
 
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
@@ -33,7 +34,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/giris" replace />} />
-      <Route path="/masa/:qrKey" element={<Message textKey="notReady" />} />
+      <Route path="/masa/:qrKey" element={<MenuPage />} />
       {/* Personel oturumu yalnızca personel ekranlarını sarar; müşteri menüsü masa oturumunu kullanır. */}
       <Route element={<StaffSession />}>
         <Route path="/giris" element={<LoginPage />} />
