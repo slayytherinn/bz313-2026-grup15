@@ -2,6 +2,8 @@
 // değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
+import type { Order } from '../shared/contract';
+
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
 export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
 
@@ -34,3 +36,17 @@ export const staff = [
   // Fiş programının hesabı (CONTRACT Bölüm 8.3); ekranlara giriş yapamaz.
   { id: 4, username: 'yazici', fullName: 'Fiş programı', role: 'Printer' },
 ] as const;
+
+/** Sözleşmedeki Order örneği (Bölüm 5.5): Masa 7, 2 Mercimek + 1 Ayran = 215,00 TL, onay bekliyor. */
+export const pendingOrder = {
+  id: 42, tableNo: 7, billId: 310, status: 'PendingApproval', createdAt: '2026-12-05T16:42:00Z',
+  decidedAt: null, decidedBy: null, rejectReason: null, cancelledAt: null, cancelledBy: null,
+  customerNote: 'Çorbalar sıcak olsun.', printStatus: null, total: 215.0,
+  items: [
+    { id: 5001, productId: 101, productName: products[0].name, billId: 310, unitPrice: 90.0, quantity: 2,
+      lineTotal: 180.0, isCancelled: false,
+      removedIngredients: [{ id: 1001, name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' } }] },
+    { id: 5002, productId: 201, productName: products[1].name, billId: 310, unitPrice: 35.0, quantity: 1,
+      lineTotal: 35.0, isCancelled: false, removedIngredients: [] },
+  ],
+} satisfies Order;
