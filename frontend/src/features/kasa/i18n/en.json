@@ -1,0 +1,31 @@
+{
+  "pendingTitle": "Orders awaiting approval",
+  "empty": "No orders awaiting approval.",
+  "online": "Online",
+  "reconnecting": "Reconnecting",
+  "loading": "Loading orders…",
+  "loadFailed": "Orders could not be loaded.",
+  "reloadFailed": "The list could not be refreshed; it may be out of date.",
+  "retry": "Try again",
+  "table": "Table {{no}}",
+  "total": "Total:",
+  "customerNote": "Customer note:",
+  "cancelledLine": "Cancelled",
+  "minutesAgo_one": "{{count}} min ago",
+  "minutesAgo_other": "{{count}} min ago",
+  "approve": "Approve",
+  "approveError": {
+    "unavailable": "Not approved. Currently unavailable: {{names}}",
+    "network": "The server could not be reached. Check the connection and try again.",
+    "unknown": "The order could not be approved. Please try again."
+  },
+  "reject": "Reject",
+  "rejectReason": "Reason for rejection",
+  "rejectConfirm": "Reject order",
+  "rejectCancel": "Cancel",
+  "reasonTooShort": "The reason must be at least 3 characters.",
+  "rejectError": "The order could not be rejected. Please try again.",
+  "alreadyDecided": "The order from table {{no}} was already handled; the list was refreshed.",
+  "dismiss": "OK",
+  "status": { "PendingApproval": "Awaiting approval" }
+}

@@ -48,3 +48,9 @@ public record PaymentItemDto(int OrderItemId, int Quantity);
 public record RecordPaymentRequest(PaymentMethod? Method, decimal? Amount, IReadOnlyList<PaymentItemDto>? Items);
 
 public record RecordPaymentResponse(PaymentDto Payment, BillDto Bill);
+
+/// <summary>POST /api/bills/{id}/payment-quote isteği.</summary>
+public record PaymentQuoteRequest(IReadOnlyList<PaymentItemDto>? Items);
+
+/// <summary>POST /api/bills/{id}/payment-quote yanıtı: seçilen satırların tutarı.</summary>
+public record PaymentQuoteResponse(decimal Amount);
