@@ -29,6 +29,10 @@ public static class PaymentsModule
         // POST /api/bills/{id}/transfer: Manager, Cashier (H17; madde 20–27).
         bills.MapPost("/{id:int}/transfer", TransferEndpoint.HandleAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
 
+        // POST /api/payments/{id}/cancel: Manager; Cashier yönetici onay PIN'iyle (madde 36, 38, 39).
+        var payments = api.MapGroup("/payments");
+        payments.MapPost("/{id:int}/cancel", PaymentCancelEndpoint.CancelAsync).RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
