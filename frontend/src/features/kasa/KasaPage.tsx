@@ -1,10 +1,11 @@
 // /kasa · Onay bekleyen siparişler (H5, #127).
-// Onay/ret düğmeleri H3, düzeltme H10 göreviyle aynı karta eklenir.
+// Onay ve ret (H3, #142) OrderActions'ta; düzeltme H10 göreviyle aynı karta eklenir.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
+import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
 import { usePendingOrders } from './usePendingOrders';
 import './kasa.css';
@@ -12,8 +13,15 @@ import './translations';
 
 export function KasaPage() {
   const { t } = useTranslation('kasa');
-  const { orders, online, failed, reload } = usePendingOrders();
+  const { orders, online, failed, reload, settle } = usePendingOrders();
+  const [alreadyDecided, setAlreadyDecided] = useState<Order | null>(null);
   const now = useNow();
+
+  function handleAlreadyDecided(order: Order) {
+    settle(order.id);
+    setAlreadyDecided(order);
+    reload();
+  }
 
   return (
     <main className="kasa-page">
@@ -31,13 +39,25 @@ export function KasaPage() {
             <button type="button" onClick={reload}>{t('retry')}</button>
           </div>
         )}
+        {alreadyDecided && (
+          <div className="load-error load-error--notice" role="alert">
+            <span>{t('alreadyDecided', { no: alreadyDecided.tableNo })}</span>
+            <button type="button" onClick={() => setAlreadyDecided(null)}>{t('dismiss')}</button>
+          </div>
+        )}
         {!orders && !failed && <p className="pending__note">{t('loading')}</p>}
         {orders?.length === 0 && <p className="pending__note">{t('empty')}</p>}
         {orders && orders.length > 0 && (
           <ul className="order-list">
             {orders.map((order) => (
               <li key={order.id}>
-                <OrderCard order={order} now={now} />
+                <OrderCard order={order} now={now}>
+                  <OrderActions
+                    order={order}
+                    onDecided={() => settle(order.id)}
+                    onAlreadyDecided={() => handleAlreadyDecided(order)}
+                  />
+                </OrderCard>
               </li>
             ))}
           </ul>
@@ -57,7 +77,7 @@ function useNow(): number {
   return now;
 }
 
-function OrderCard({ order, now }: { order: Order; now: number }) {
+function OrderCard({ order, now, children }: { order: Order; now: number; children: ReactNode }) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(order.createdAt)) / 60_000));
   const { t } = useTranslation('kasa');
 
@@ -75,6 +95,7 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
         <span>{t('total')}</span>
         <strong>{formatMoney(order.total)}</strong>
       </footer>
+      {children}
     </article>
   );
 }
