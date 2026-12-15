@@ -24,18 +24,17 @@ function openKasa() {
   );
 }
 
-/** Kasa ekranını açar; bağlantı kurulup liste ikinci kez istenene kadar bekler. */
+/** Kasa ekranını açar, canlı bağlantı kurulana kadar bekler. */
 async function openConnectedKasa(reply: Promise<void> = Promise.resolve()) {
-  let loads = 0;
   server.use(
     http.get('/api/orders', async () => {
-      loads += 1;
       await reply;
       return HttpResponse.json([pendingOrder]);
     }),
   );
   const view = openKasa();
-  await waitFor(() => expect(loads).toBe(2));
+  // İstek sayısına bakılmaz: bağlantı hızlı kurulursa ilk istek sunucuya varmadan iptal edilir.
+  await waitFor(() => expect(fakeHub.current?.state).toBe('Connected'));
   return view;
 }
 

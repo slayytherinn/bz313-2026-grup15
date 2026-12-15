@@ -56,6 +56,7 @@ export const fakeHub = {
   /** Bağlantının kurulmasını geciktirmek ya da başarısız yapmak için değiştirilir. */
   beforeStart: async (): Promise<void> => {},
   reset() {
+    this.current = null as unknown as FakeConnection;
     this.beforeStart = async () => {};
   },
 };
