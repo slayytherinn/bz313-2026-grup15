@@ -8,15 +8,22 @@ type Handler = (payload: unknown) => void;
 class FakeConnection {
   state = 'Disconnected';
   private handlers = new Map<string, Handler>();
+  private notify = { reconnecting: () => {}, reconnected: () => {}, closed: () => {} };
 
   constructor(readonly getToken: () => string) {}
 
   on(event: string, handler: Handler) {
     this.handlers.set(event, handler);
   }
-  onreconnecting() {}
-  onreconnected() {}
-  onclose() {}
+  onreconnecting(handler: () => void) {
+    this.notify.reconnecting = handler;
+  }
+  onreconnected(handler: () => void) {
+    this.notify.reconnected = handler;
+  }
+  onclose(handler: () => void) {
+    this.notify.closed = handler;
+  }
 
   async start() {
     await fakeHub.beforeStart();
@@ -24,6 +31,22 @@ class FakeConnection {
   }
   async stop() {
     this.state = 'Disconnected';
+  }
+
+  /** Bağlantı koptu; SignalR kendiliğinden yeniden bağlanmayı deniyor. */
+  drop() {
+    this.state = 'Reconnecting';
+    this.notify.reconnecting();
+  }
+  /** Kopan bağlantı geri geldi. */
+  comeBack() {
+    this.state = 'Connected';
+    this.notify.reconnected();
+  }
+  /** SignalR yeniden bağlanmayı denemekten vazgeçti. */
+  giveUp() {
+    this.state = 'Disconnected';
+    this.notify.closed();
   }
 
   emit(event: HubEvent, payload: unknown) {
