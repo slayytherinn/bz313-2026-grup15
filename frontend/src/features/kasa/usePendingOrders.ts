@@ -1,50 +1,82 @@
 // Onay bekleyen siparişler: liste REST ile yüklenir, yeni siparişler canlı gelir (H5 AC1).
-// Yeniden bağlanma ve bağlantı durumu (AC2) sonraki parçada eklenir.
+// Bağlantı koparsa yeniden bağlanılır ve kaçırılan siparişler için liste yeniden yüklenir (H5 AC2).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAuthToken } from '../../shared/api/client';
 import { HubEvents, type Order } from '../../shared/contract';
-import { createRealtimeConnection, startRealtime } from '../../shared/realtime/connection';
+import { createRealtimeConnection, startRealtime, type ConnectionStatus } from '../../shared/realtime/connection';
 import { byArrival, getPendingOrders } from './api';
 
-export function usePendingOrders(): Order[] | null {
+/** Bağlantı hiç kurulamadıysa ya da SignalR denemeyi bıraktıysa bu kadar sonra yeniden denenir. */
+export const RETRY_MS = 5_000;
+
+export interface PendingOrders {
+  /** Henüz yüklenmediyse null. */
+  orders: Order[] | null;
+  /** Canlı bağlantı açık mı; ilk bağlantının sonucu belli olana kadar null. */
+  online: boolean | null;
+  /** Son yükleme başarısız oldu; önceki liste varsa eski olabilir. */
+  failed: boolean;
+  reload: () => void;
+}
+
+export function usePendingOrders(): PendingOrders {
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [online, setOnline] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  const loadRef = useRef(() => {});
 
   useEffect(() => {
     let active = true;
     let request = new AbortController();
     // Son yükleme başladıktan sonra canlı gelenler; yanıtta henüz olmayabilirler.
     let arrived: Order[] = [];
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
     function load() {
       request.abort();
       request = new AbortController();
+      const { signal } = request;
       arrived = [];
-      getPendingOrders(request.signal)
+      setFailed(false);
+      getPendingOrders(signal)
         .then((list) => setOrders(arrived.reduce(addOrder, list)))
-        .catch(() => {}); // Yükleniyor ve hata durumları yeniden bağlanma parçasında (AC2) gelir.
+        .catch(() => {
+          if (!signal.aborted) setFailed(true);
+        });
     }
 
-    const connection = createRealtimeConnection({ getToken: getAuthToken, onStatusChange: () => {} });
+    function handleStatus(status: ConnectionStatus) {
+      if (!active || status === 'connecting') return;
+      setOnline(status === 'online');
+      // Bağlantı yokken gelen siparişlerin olayı tekrar gönderilmez (Bölüm 7.2).
+      if (status === 'online') load();
+      if (status === 'offline') retry = setTimeout(connect, RETRY_MS);
+    }
+
+    function connect() {
+      void startRealtime(connection, handleStatus);
+    }
+
+    const connection = createRealtimeConnection({ getToken: getAuthToken, onStatusChange: handleStatus });
     connection.on(HubEvents.ReceiveNewOrder, (order: Order) => {
       arrived.push(order);
       setOrders((current) => current && addOrder(current, order));
     });
 
-    load();
-    // İlk yükleme ile bağlantının kurulması arasında gelen sipariş kaçmasın diye bir kez daha yüklenir.
-    void startRealtime(connection, (status) => {
-      if (active && status === 'online') load();
-    });
+    loadRef.current = load;
+    load(); // Liste bağlantıyı beklemez; bağlantı kurulunca bir kez daha yüklenir.
+    connect();
 
     return () => {
       active = false;
+      clearTimeout(retry);
       request.abort();
       void connection.stop();
     };
   }, []);
 
-  return orders;
+  return { orders, online, failed, reload: () => loadRef.current() };
 }
 
 /** Siparişi geliş sırasına göre ekler; aynı sipariş listede varsa ikinci kez eklenmez. */

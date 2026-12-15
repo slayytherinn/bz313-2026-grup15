@@ -12,7 +12,7 @@ import './translations';
 
 export function KasaPage() {
   const { t } = useTranslation('kasa');
-  const orders = usePendingOrders();
+  const { orders, online, failed, reload } = usePendingOrders();
   const now = useNow();
 
   return (
@@ -22,6 +22,16 @@ export function KasaPage() {
           {t('pendingTitle')}
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
+        <p className={`connection connection--${online ? 'online' : 'reconnecting'}`} role="status">
+          {online !== null && t(online ? 'online' : 'reconnecting')}
+        </p>
+        {failed && (
+          <div className="load-error" role="alert">
+            <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>
+            <button type="button" onClick={reload}>{t('retry')}</button>
+          </div>
+        )}
+        {!orders && !failed && <p className="pending__note">{t('loading')}</p>}
         {orders?.length === 0 && <p className="pending__note">{t('empty')}</p>}
         {orders && orders.length > 0 && (
           <ul className="order-list">
