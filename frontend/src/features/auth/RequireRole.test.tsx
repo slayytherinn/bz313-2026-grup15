@@ -33,8 +33,8 @@ function signedInAs(role: Role) {
   });
 }
 
-/** Oturum /api/auth/me ile doğrulanıp sayfa içeriği görünene kadar bekler. */
-const settled = () => screen.findByText('Bu ekran henüz hazırlanıyor.');
+/** Oturum /api/auth/me ile doğrulanıp personel sayfası (üst çubuk) görünene kadar bekler. */
+const settled = () => screen.findByRole('button', { name: 'Çıkış yap' });
 
 describe('Korunan sayfalar (H14)', () => {
   afterEach(() => sessionStorage.clear());
