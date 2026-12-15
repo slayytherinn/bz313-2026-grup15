@@ -19,6 +19,12 @@
     "network": "Sunucuya ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.",
     "unknown": "Sipariş onaylanamadı. Lütfen tekrar deneyin."
   },
+  "reject": "Reddet",
+  "rejectReason": "Ret nedeni",
+  "rejectConfirm": "Siparişi reddet",
+  "rejectCancel": "Vazgeç",
+  "reasonTooShort": "Neden en az 3 karakter olmalı.",
+  "rejectError": "Sipariş reddedilemedi. Lütfen tekrar deneyin.",
   "alreadyDecided": "Masa {{no}} siparişi zaten sonuçlanmış; liste yenilendi.",
   "dismiss": "Tamam",
   "status": { "PendingApproval": "Onay bekliyor" }
