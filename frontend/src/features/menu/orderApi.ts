@@ -1,4 +1,5 @@
 import { apiRequest } from '../../shared/api/client';
+import type { Order } from '../../shared/contract';
 
 export interface OrderRequest {
   items: {
@@ -9,20 +10,11 @@ export interface OrderRequest {
   customerNote: string;
 }
 
-export interface OrderResponse {
-  id: number;
-  tableNo: number;
-  billId: number;
-  status: 'PendingApproval' | 'Approved' |
-    'Rejected' | 'Cancelled';
-  total: number;
-}
-
 export function sendOrder(
   body: OrderRequest,
   idempotencyKey: string
 ) {
-  return apiRequest<OrderResponse>('/public/orders', {
+  return apiRequest<Order>('/public/orders', {
     method: 'POST',
     body,
     idempotencyKey,
