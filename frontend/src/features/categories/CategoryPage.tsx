@@ -51,7 +51,7 @@ export function CategoryPage() {
         <CategoryForm
           key={editing === 'new' ? 'new' : editing.id}
           category={editing === 'new' ? undefined : editing}
-          nextOrder={Math.max(0, ...categories.map(c => c.sortOrder)) + 1}
+          nextOrder={Math.min(2_147_483_647, (categories.at(-1)?.sortOrder ?? 0) + 1)}
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);

@@ -1,12 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LANGUAGES } from '../../shared/i18n/setup';
 import { isApiError } from '../../shared/api/problem';
-import {
-  createCategory,
-  updateCategory,
-  isValidCategory,
-  type Category,
-} from './categoryApi';
+import { createCategory, updateCategory, isValidCategory, type Category } from './categoryApi';
+import './translations';
 
 interface Props {
   category?: Category;
@@ -15,101 +12,72 @@ interface Props {
   onCancel: () => void;
 }
 
-export function CategoryForm({
-  category, nextOrder, onSaved, onCancel,
-}: Props) {
+const labels = { tr: 'turkish', en: 'english', zh: 'chinese' } as const;
+
+export function CategoryForm({ category, nextOrder, onSaved, onCancel }: Props) {
   const { t } = useTranslation('categories');
-  const [tr, setTr] = useState(category?.name.tr ?? '');
-  const [en, setEn] = useState(category?.name.en ?? '');
-  const [zh, setZh] = useState(category?.name.zh ?? '');
-  const [sort, setSort] = useState(
-    String(category?.sortOrder ?? nextOrder)
-  );
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  async function save() {
-    setError('');
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
 
+    const data = new FormData(event.currentTarget);
+    const read = (key: string) => String(data.get(key) ?? '').trim();
+    const sort = read('sortOrder');
     const body = {
-      name: {
-        tr: tr.trim(),
-        en: en.trim(),
-        zh: zh.trim(),
-      },
+      name: { tr: read('tr'), en: read('en'), zh: read('zh') },
       sortOrder: Number(sort),
     };
-
-    if (!sort.trim() || !isValidCategory(body)) {
+    if (!sort || !isValidCategory(body)) {
       setError('invalidCategory');
       return;
     }
 
+    pending.current = true;
     setSaving(true);
-
+    setError('');
     try {
-      if (category) {
-        await updateCategory(category.id, body);
-      } else {
-        await createCategory(body);
-      }
-
+      if (category) await updateCategory(category.id, body);
+      else await createCategory(body);
       onSaved();
     } catch (err: unknown) {
-      setError(
-        isApiError(err) && err.status === 403
-          ? 'forbidden'
-          : isApiError(err) && err.status === 401
-            ? 'unauthorized'
-            : isApiError(err) && err.status === 400
-              ? 'invalidCategory'
-              : 'saveError'
-      );
+      const status = isApiError(err) ? err.status : undefined;
+      if (status === 400) setError('invalidCategory');
+      else if (status === 401) setError('unauthorized');
+      else if (status === 403) setError('forbidden');
+      else setError('saveError');
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   }
 
   return (
-    <form className="category-form" noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!saving) void save();
-      }}>
-
+    <form className="category-form" noValidate onSubmit={save}>
       <h2>{t(category ? 'edit' : 'add')}</h2>
-
       <fieldset disabled={saving}>
-        <label>
-          {t('turkish')}
-          <input value={tr} maxLength={100} required
-            onChange={e => setTr(e.target.value)} />
-        </label>
-
-        <label>
-          {t('english')}
-          <input value={en} maxLength={100}
-            onChange={e => setEn(e.target.value)} />
-        </label>
-
-        <label>
-          {t('chinese')}
-          <input value={zh} maxLength={100}
-            onChange={e => setZh(e.target.value)} />
-        </label>
-
+        {LANGUAGES.map((lang) => (
+          <label key={lang}>
+            {t(labels[lang])}
+            <input
+              name={lang}
+              defaultValue={category?.name[lang]}
+              maxLength={100}
+              required={lang === 'tr'}
+            />
+          </label>
+        ))}
         <label>
           {t('sortOrder')}
-          <input type="number" step={1} value={sort}
-            onChange={e => setSort(e.target.value)} />
+          <input type="number" name="sortOrder" step={1} required
+            defaultValue={category?.sortOrder ?? nextOrder} />
         </label>
-
         <button type="submit">{t('save')}</button>
-        <button type="button" onClick={onCancel}>
-          {t('cancel')}
-        </button>
+        <button type="button" onClick={onCancel}>{t('cancel')}</button>
       </fieldset>
-
       {error && <p role="alert">{t(error)}</p>}
     </form>
   );
