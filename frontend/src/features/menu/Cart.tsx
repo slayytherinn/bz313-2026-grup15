@@ -34,20 +34,29 @@ export function Cart({ cart, setCart, locked }: CartProps) {
               <p>{formatMoney(item.product.price * item.quantity)}</p>
             </div>
             <div className="cart-controls">
-              <button type="button" disabled={locked}
+              <button
+                type="button"
+                disabled={locked}
                 aria-label={t('decrease', { name })}
-                onClick={() => setCart(prev => decreaseQuantity(prev, item.product.id))}>
+                onClick={() => setCart((prev) => decreaseQuantity(prev, item.product.id))}
+              >
                 −
               </button>
               <span>{item.quantity}</span>
-              <button type="button" disabled={locked || item.quantity >= 20}
+              <button
+                type="button"
+                disabled={locked || item.quantity >= 20}
                 aria-label={t('increase', { name })}
-                onClick={() => setCart(prev => addToCart(prev, item.product))}>
+                onClick={() => setCart((prev) => addToCart(prev, item.product))}
+              >
                 +
               </button>
-              <button type="button" disabled={locked}
+              <button
+                type="button"
+                disabled={locked}
                 aria-label={t('remove', { name })}
-                onClick={() => setCart(prev => removeFromCart(prev, item.product.id))}>
+                onClick={() => setCart((prev) => removeFromCart(prev, item.product.id))}
+              >
                 {t('removeButton')}
               </button>
             </div>
