@@ -18,6 +18,20 @@ export function rejectOrder(id: number, reason: string): Promise<Order> {
   return apiRequest<Order>(`/orders/${id}/reject`, { method: 'POST', body: { reason } });
 }
 
+/** Bir satırın en fazla adedi (docs/CONTRACT.md Bölüm 1.3). */
+export const MAX_ITEM_QUANTITY = 20;
+
+/** Değişen satır ve yeni adedi; 0 satır iptalidir (Bölüm 4, madde 10). */
+export interface EditedLine {
+  orderItemId: number;
+  quantity: number;
+}
+
+/** Onay bekleyen ya da onaylanmış siparişin adetlerini düzeltir (H10). */
+export function editOrder(id: number, items: EditedLine[], reason: string): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}/items`, { method: 'PUT', body: { items, reason } });
+}
+
 /** Adisyon: satırlar, ödemeler, toplam, ödenen ve kalan (H4). */
 export function getBill(id: string, signal?: AbortSignal): Promise<Bill> {
   return apiRequest<Bill>(`/bills/${id}`, { signal });

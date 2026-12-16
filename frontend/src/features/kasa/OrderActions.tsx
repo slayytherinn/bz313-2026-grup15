@@ -1,73 +1,100 @@
-// Sipariş kartının düğmeleri (H3, #142). Düzeltme (H10) düğmesi de buraya gelir.
+// Sipariş kartının düğmeleri: onay ve ret (H3, #142), düzeltme (H10).
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { ErrorCodes, type Order } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
-import { approveOrder, rejectOrder } from './api';
-import { RejectForm } from './RejectForm';
+import { approveOrder, editOrder, rejectOrder } from './api';
+import { changeErrorKey } from './changeError';
+import { OrderEditor } from './OrderEditor';
+import { ReasonForm } from './ReasonForm';
 
 interface Props {
   order: Order;
   onDecided: () => void;
-  /** Sipariş bu ekranın haberi olmadan sonuçlanmış (409 ORDER_NOT_PENDING). */
+  onEdited: () => void;
+  /** Sipariş bu ekranın haberi olmadan sonuçlanmış (409 ORDER_NOT_PENDING / ORDER_NOT_EDITABLE). */
   onAlreadyDecided: () => void;
 }
 
-export function OrderActions({ order, onDecided, onAlreadyDecided }: Props) {
+export function OrderActions({ order, onDecided, onEdited, onAlreadyDecided }: Props) {
   const { t, i18n } = useTranslation('kasa');
-  const [rejecting, setRejecting] = useState(false);
+  const [form, setForm] = useState<'reject' | 'edit' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  async function decide(send: () => Promise<Order>) {
+  async function send(request: () => Promise<Order>, onDone: () => void) {
     setBusy(true);
     setError(null);
     try {
-      await send();
-      onDecided();
+      await request();
+      onDone();
     } catch (caught) {
-      if (isApiError(caught, ErrorCodes.OrderNotPending)) onAlreadyDecided();
+      const decided =
+        isApiError(caught, ErrorCodes.OrderNotPending) || isApiError(caught, ErrorCodes.OrderNotEditable);
+      if (decided) onAlreadyDecided();
       else setError(caught);
       setBusy(false);
     }
   }
 
+  function handleEdited() {
+    setForm(null);
+    setBusy(false);
+    onEdited();
+  }
+
   function errorText(): string {
+    if (form === 'edit') return t(changeErrorKey(error));
     if (isApiError(error, ErrorCodes.ProductUnavailable)) {
       const names = unavailableProducts(error.problem.details, order, i18n.language);
       return t('approveError.unavailable', { names: names.join(', ') });
     }
     if (error instanceof NetworkError) return t('approveError.network');
-    return t(rejecting ? 'rejectError' : 'approveError.unknown');
+    return t(form === 'reject' ? 'rejectError' : 'approveError.unknown');
   }
 
-  function toggleForm(open: boolean) {
-    setRejecting(open);
+  function toggleForm(next: typeof form) {
+    setForm(next);
     setError(null);
   }
 
   return (
     <div className="order-actions">
       {error !== null && <p className="order-actions__error" role="alert">{errorText()}</p>}
-      {rejecting ? (
-        <RejectForm
+      {form === 'reject' && (
+        <ReasonForm
+          label={t('rejectReason')}
+          submitLabel={t('rejectConfirm')}
           busy={busy}
-          onSubmit={(reason) => decide(() => rejectOrder(order.id, reason))}
-          onCancel={() => toggleForm(false)}
+          onSubmit={(reason) => send(() => rejectOrder(order.id, reason), onDecided)}
+          onCancel={() => toggleForm(null)}
         />
-      ) : (
+      )}
+      {form === 'edit' && (
+        <OrderEditor
+          lines={order.items.filter((item) => !item.isCancelled).map((item) => ({
+            id: item.id, name: pickLocalized(item.productName, i18n.language), quantity: item.quantity,
+          }))}
+          busy={busy}
+          emptyHint={t('change.emptyPending')}
+          onSubmit={(lines, reason) => send(() => editOrder(order.id, lines, reason), handleEdited)}
+          onCancel={() => toggleForm(null)}
+        />
+      )}
+      {!form && (
         <div className="order-actions__row">
           <button
             type="button"
             className="order-actions__approve"
             disabled={busy}
-            onClick={() => decide(() => approveOrder(order.id))}
+            onClick={() => send(() => approveOrder(order.id), onDecided)}
           >
             {t('approve')}
           </button>
-          <button type="button" className="order-actions__reject" disabled={busy} onClick={() => toggleForm(true)}>
+          <button type="button" disabled={busy} onClick={() => toggleForm('edit')}>{t('change.edit')}</button>
+          <button type="button" className="order-actions__reject" disabled={busy} onClick={() => toggleForm('reject')}>
             {t('reject')}
           </button>
         </div>
