@@ -2,6 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
+import { resetCategories } from '../../mocks/handlers/categories';
+import { changeLanguage } from '../../shared/i18n/setup';
+import type { StaffRole } from '../../shared/contract';
 import { saveSession } from './session';
 
 /** Testte o anki adresi okumak için. */
@@ -21,11 +24,10 @@ function renderAt(path: string) {
 const currentPath = () => screen.getByTestId('path').textContent;
 const denied = () => screen.queryByRole('heading', { name: 'Erişim yok' });
 
-type Role = 'Manager' | 'Cashier' | 'Waiter';
-const ids: Record<Role, number> = { Manager: 1, Cashier: 2, Waiter: 3 };
+const ids: Record<StaffRole, number> = { Manager: 1, Cashier: 2, Waiter: 3, Printer: 4 };
 
 /** Giriş yapılmış gibi oturum saklar (sahte API bu token'ı tanır). */
-function signedInAs(role: Role) {
+function signedInAs(role: StaffRole) {
   saveSession({
     accessToken: `mock-token-${ids[role]}`,
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
@@ -119,40 +121,66 @@ describe('Korunan sayfalar (H14)', () => {
     // O zaman: giriş adresine gidilir
     await waitFor(() => expect(currentPath()).toBe('/giris'));
   });
+});
 
+describe('Kategori yönetimi rotası', () => {
+  const path = '/yonetim/kategoriler';
 
-    it('Giriş yapmadan kategori yönetimi açılırsa giriş adresine gidilir', async () => {
+  afterEach(async () => {
     sessionStorage.clear();
-    renderAt('/yonetim/kategoriler');
+    resetCategories();
+    await changeLanguage('tr');
+  });
 
+  it('B6 · Oturumsuz kullanıcı giriş ekranına yönlendirilir', async () => {
+    // Verilen
+    sessionStorage.clear();
+    // Ne zaman
+    renderAt(path);
+    // O zaman
     await waitFor(() => expect(currentPath()).toBe('/giris'));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('Kasiyer kategori yönetimini açamaz', async () => {
-    signedInAs('Cashier');
-    renderAt('/yonetim/kategoriler');
-
-    expect(await screen.findByRole('heading', {
-      name: 'Erişim yok',
-    })).toBeInTheDocument();
+  it.each(['Cashier', 'Waiter', 'Printer'] as const)('B6 · %s kategori yönetimini açamaz', async (role) => {
+    // Verilen
+    signedInAs(role);
+    // Ne zaman
+    renderAt(path);
+    // O zaman
+    expect(await screen.findByRole('heading', { name: 'Erişim yok' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(currentPath()).toBe(path);
   });
 
-  it('Garson kategori yönetimini açamaz', async () => {
-    signedInAs('Waiter');
-    renderAt('/yonetim/kategoriler');
-
-    expect(await screen.findByRole('heading', {
-      name: 'Erişim yok',
-    })).toBeInTheDocument();
-  });
-
-  it('Yönetici kategori yönetimini açabilir', async () => {
+  it.each([
+    ['tr', 'Kategori Yönetimi'], ['en', 'Category Management'], ['zh', '分类管理'],
+  ] as const)('B5.4 · Manager %s dilinde kategori listesini açabilir', async (lang, title) => {
+    // Verilen
+    await changeLanguage(lang);
     signedInAs('Manager');
-    renderAt('/yonetim/kategoriler');
-
-    await settled();
-    expect(await screen.findByRole('table')).toBeInTheDocument();
+    // Ne zaman
+    renderAt(path);
+    // O zaman
+    expect(await screen.findByRole('table', { name: title })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Çorbalar' })).toBeInTheDocument();
     expect(denied()).not.toBeInTheDocument();
-    expect(currentPath()).toBe('/yonetim/kategoriler');
+    expect(currentPath()).toBe(path);
+  });
+
+  it.each(['Yeni kategori', 'Düzenle'])('B5.4 · %s kaydı yenilenen listede görünür', async (action) => {
+    // Verilen
+    signedInAs('Manager');
+    renderAt(path);
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: action }))[0]);
+    // Ne zaman
+    const field = screen.getByLabelText('Türkçe');
+    await user.clear(field);
+    await user.type(field, 'Salatalar');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    // O zaman
+    expect(await screen.findByRole('cell', { name: 'Salatalar' })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(action === 'Yeni kategori' ? 7 : 6);
   });
 });

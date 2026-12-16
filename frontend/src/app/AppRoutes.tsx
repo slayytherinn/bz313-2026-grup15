@@ -14,6 +14,7 @@ import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
 import { CategoryPage } from '../features/categories/CategoryPage';
+
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
   return (
@@ -55,22 +56,22 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
-  <Route
-  path="/yonetim/kategoriler"
-  element={
-    <RequireRole area="yonetim">
-      <CategoryPage />
-    </RequireRole>
-  }
-/>
-<Route
-  path="/yonetim/*"
-  element={
-    <RequireRole area="yonetim">
-      <Message textKey="notReady" />
-    </RequireRole>
-  }
-/>
+        <Route
+          path="/yonetim/kategoriler"
+          element={
+            <RequireRole area="yonetim">
+              <CategoryPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/*"
+          element={
+            <RequireRole area="yonetim">
+              <Message textKey="notReady" />
+            </RequireRole>
+          }
+        />
       </Route>
       <Route path="*" element={<Message textKey="notFound" />} />
     </Routes>
