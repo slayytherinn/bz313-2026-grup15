@@ -3,12 +3,14 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
 import { usePendingOrders } from './usePendingOrders';
 import './kasa.css';
+import './bill.css';
 import './translations';
 
 export function KasaPage() {
@@ -95,6 +97,7 @@ function OrderCard({ order, now, children }: { order: Order; now: number; childr
         <span>{t('total')}</span>
         <strong>{formatMoney(order.total)}</strong>
       </footer>
+      <Link className="order-card__bill" to={`/kasa/adisyon/${order.billId}`}>{t('openBill')}</Link>
       {children}
     </article>
   );
