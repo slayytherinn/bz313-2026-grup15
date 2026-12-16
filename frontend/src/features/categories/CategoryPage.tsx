@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '../../shared/api/problem';
 import { getCategories, type Category } from './categoryApi';
@@ -8,13 +8,11 @@ import './translations';
 
 export function CategoryPage() {
   const { t } = useTranslation('categories');
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const titleId = useId();
+  const [categories, setCategories] = useState<Category[] | null>(null);
   const [error, setError] = useState('');
 
-  const [editing, setEditing] =
-    useState<Category | 'new' | null>(null);
-
+  const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -22,11 +20,7 @@ export function CategoryPage() {
 
     getCategories(controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) {
-          setCategories(
-            [...result].sort((a, b) => a.sortOrder - b.sortOrder)
-          );
-        }
+        if (!controller.signal.aborted) setCategories(result);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -38,9 +32,6 @@ export function CategoryPage() {
               ? 'unauthorized'
               : 'connectionError'
         );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
@@ -48,15 +39,15 @@ export function CategoryPage() {
 
   return (
     <section className="category-page">
-      <h1>{t('title')}</h1>
+      <h1 id={titleId}>{t('title')}</h1>
 
-      {!loading && !error && editing === null && (
+      {categories && editing === null && (
         <button type="button" onClick={() => setEditing('new')}>
           {t('add')}
         </button>
       )}
 
-      {editing !== null && (
+      {categories && editing !== null && (
         <CategoryForm
           key={editing === 'new' ? 'new' : editing.id}
           category={editing === 'new' ? undefined : editing}
@@ -64,32 +55,31 @@ export function CategoryPage() {
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setLoading(true);
+            setCategories(null);
             setError('');
-            setReload(prev => prev + 1);
+            setReload((prev) => prev + 1);
           }}
         />
       )}
 
-      {loading && <p role="status">{t('loading')}</p>}
+      {!categories && !error && <p role="status">{t('loading')}</p>}
       {error && <p role="alert">{t(error)}</p>}
 
-      {!loading && !error && (
+      {categories && (
         categories.length === 0 ? (
           <p>{t('empty')}</p>
         ) : (
           <div className="category-table-wrapper">
-            <table className="category-table">
+            <table className="category-table" aria-labelledby={titleId}>
               <thead>
                 <tr>
-                  <th>{t('sortOrder')}</th>
-                  <th>{t('turkish')}</th>
-                  <th>{t('english')}</th>
-                  <th>{t('chinese')}</th>
-                  <th>{t('actions')}</th>
+                  <th scope="col">{t('sortOrder')}</th>
+                  <th scope="col">{t('turkish')}</th>
+                  <th scope="col">{t('english')}</th>
+                  <th scope="col">{t('chinese')}</th>
+                  <th scope="col">{t('actions')}</th>
                 </tr>
               </thead>
-
               <tbody>
                 {categories.map((category) => (
                   <tr key={category.id}>

@@ -33,6 +33,7 @@
 .category-page [role='alert'] {
   color: var(--color-danger);
 }
+
 .category-form {
   padding: var(--space-4);
   margin: var(--space-4) 0;

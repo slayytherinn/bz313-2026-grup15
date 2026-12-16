@@ -9,7 +9,7 @@
   "forbidden": "Bu işlem için yetkiniz yok.",
   "unauthorized": "Lütfen giriş yapın.",
   "connectionError": "Kategoriler yüklenemedi.",
-    "add": "Yeni kategori",
+  "add": "Yeni kategori",
   "edit": "Düzenle",
   "actions": "İşlemler",
   "save": "Kaydet",
