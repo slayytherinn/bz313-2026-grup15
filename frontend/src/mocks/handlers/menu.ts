@@ -1,7 +1,16 @@
 import { http, HttpResponse } from 'msw';
 import { TABLE_7_QR_KEY, categories, products } from '../data';
-const sentOrders = new Map<string, object>();
-let nextOrderId = 42;
+import type { OrderRequest } from '../../features/menu/orderApi';
+import { OrderStatus, type Order } from '../../shared/contract';
+
+const lemon = {
+  id: 1001,
+  name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' },
+};
+const sentOrders = new Map<string, Order>();
+let nextItemId = 5003;
+let nextOrderId = 43;
+
 export const menuHandlers = [
   http.post('/api/public/sessions', async ({ request }) => {
     const { qrKey } = (await request.json()) as {
@@ -72,17 +81,14 @@ export const menuHandlers = [
               : [],
             allergens: [],
             ingredients: product.id === 101
-              ? [{
-                  id: 1001,
-                  name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' },
-                  isRemovable: true,
-                }]
+              ? [{ ...lemon, isRemovable: true }]
               : [],
           })),
       })),
     });
   }),
-    http.post('/api/public/orders', async ({ request }) => {
+
+  http.post('/api/public/orders', async ({ request }) => {
     if (
       request.headers.get('Authorization') !==
       'Bearer mock-table-token-7'
@@ -108,14 +114,7 @@ export const menuHandlers = [
       return HttpResponse.json(previousOrder, { status: 201 });
     }
 
-    const body = await request.json() as {
-      items: {
-        productId: number;
-        quantity: number;
-        removedIngredientIds: number[];
-      }[];
-      customerNote: string;
-    };
+    const body = (await request.json()) as OrderRequest;
 
     if (!body.items.length) {
       return HttpResponse.json(
@@ -139,6 +138,8 @@ export const menuHandlers = [
       );
     }
 
+    const billId = 310;
+    const items: Order['items'] = [];
     let totalCents = 0;
 
     for (const item of body.items) {
@@ -154,7 +155,7 @@ export const menuHandlers = [
       }
 
       if (item.removedIngredientIds.some(
-        (id) => product.id !== 101 || id !== 1001
+        (id) => product.id !== 101 || id !== lemon.id
       )) {
         return HttpResponse.json(
           { code: 'INGREDIENT_NOT_REMOVABLE' },
@@ -162,15 +163,35 @@ export const menuHandlers = [
         );
       }
 
-      totalCents +=
-        Math.round(product.price * 100) * item.quantity;
+      const lineCents = Math.round(product.price * 100) * item.quantity;
+      totalCents += lineCents;
+      items.push({
+        id: nextItemId++,
+        productId: product.id,
+        productName: product.name,
+        billId,
+        unitPrice: product.price,
+        quantity: item.quantity,
+        lineTotal: lineCents / 100,
+        isCancelled: false,
+        removedIngredients: item.removedIngredientIds.length ? [lemon] : [],
+      });
     }
 
-    const order = {
+    const order: Order = {
       id: nextOrderId++,
       tableNo: 7,
-      billId: 310,
-      status: 'PendingApproval',
+      billId,
+      status: OrderStatus.PendingApproval,
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+      decidedBy: null,
+      rejectReason: null,
+      cancelledAt: null,
+      cancelledBy: null,
+      customerNote: body.customerNote || null,
+      printStatus: null,
+      items,
       total: totalCents / 100,
     };
 

@@ -1,10 +1,5 @@
 import { apiRequest } from '../../shared/api/client';
-
-export interface LocalizedText {
-  tr: string;
-  en?: string;
-  zh?: string;
-}
+import type { LocalizedText } from '../../shared/i18n/localized';
 
 export interface MenuProduct {
   id: number;

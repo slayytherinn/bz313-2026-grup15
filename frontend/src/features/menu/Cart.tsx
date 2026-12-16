@@ -12,10 +12,21 @@ import {
   cartTotal,
   type CartItem,
 } from './cartUtils';
-import { sendOrder, type OrderResponse } from './orderApi';
+import { ErrorCodes, OrderStatus, type Order } from '../../shared/contract';
+import { sendOrder, type OrderRequest } from './orderApi';
 import './Cart.css';
 
+const messages: Record<string, string> = {
+  [ErrorCodes.EmptyCart]: 'emptyCart',
+  [ErrorCodes.ValidationFailed]: 'validationError',
+  [ErrorCodes.ProductUnavailable]: 'productUnavailable',
+  [ErrorCodes.IngredientNotRemovable]: 'ingredientError',
+  [ErrorCodes.BusinessDayClosed]: 'businessClosed',
+};
+
 interface CartProps {
+  initialNote: string;
+  onSessionExpired: (request: OrderRequest) => void;
   cart: CartItem[];
   setCart: Dispatch<SetStateAction<CartItem[]>>;
   locked: boolean;
@@ -27,13 +38,15 @@ export function Cart({
   setCart,
   locked,
   setLocked,
+  initialNote,
+  onSessionExpired,
 }: CartProps) {
   const { t, i18n } = useTranslation('menu');
 
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initialNote);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const [order, setOrder] = useState<OrderResponse | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
 
   const keyRef = useRef<string | null>(null);
   const sendingRef = useRef(false);
@@ -41,6 +54,7 @@ export function Cart({
   async function submitOrder() {
     if (sendingRef.current) return;
 
+    setOrder(null);
     setError('');
 
     if (cart.length === 0) {
@@ -55,55 +69,33 @@ export function Cart({
     setSending(true);
     setLocked(true);
 
-    try {
-      const result = await sendOrder(
-        {
-          items: cart.map((item) => ({
-            productId: item.product.id,
-            quantity: item.quantity,
-            removedIngredientIds: [],
-          })),
-          customerNote: note.trim(),
-        },
-        key
-      );
+    const request: OrderRequest = {
+      items: cart.map(({ product, quantity }) => ({
+        productId: product.id,
+        quantity,
+        removedIngredientIds: [],
+      })),
+      customerNote: note.trim(),
+    };
 
+    try {
+      const result = await sendOrder(request, key);
       setOrder(result);
       setCart([]);
       setNote('');
       keyRef.current = null;
       setLocked(false);
     } catch (err: unknown) {
-      if (isApiError(err)) {
-        if (err.status === 400 || err.status === 409) {
-          keyRef.current = null;
-          setLocked(false);
-        }
-
-        switch (err.code) {
-          case 'EMPTY_CART':
-            setError('emptyCart');
-            break;
-          case 'PRODUCT_UNAVAILABLE':
-            setError('productUnavailable');
-            break;
-          case 'INGREDIENT_NOT_REMOVABLE':
-            setError('ingredientError');
-            break;
-          case 'BUSINESS_DAY_CLOSED':
-            setError('businessClosed');
-            break;
-          default:
-            setError(
-              err.status === 401
-                ? 'sessionExpired'
-                : err.status === 400
-                  ? 'validationError'
-                  : 'orderError'
-            );
-        }
+      if (isApiError(err) && err.status === 401) {
+        onSessionExpired(request);
+      } else if (isApiError(err) && (err.status === 400 || err.status === 409)) {
+        keyRef.current = null;
+        setLocked(false);
+        const fallback = err.status === 400 ? 'validationError' : 'orderError';
+        setError(messages[err.code ?? ''] ?? fallback);
       } else {
-        setError('retryOrder');
+        // Sonucu belirsiz isteğin içeriği ve anahtarı tekrar için sabit kalır.
+        setError(isApiError(err) ? 'orderError' : 'retryOrder');
       }
     } finally {
       sendingRef.current = false;
@@ -116,60 +108,36 @@ export function Cart({
       <h2>{t('cart')}</h2>
 
       {cart.map((item) => {
-        const name = pickLocalized(
-          item.product.name,
-          i18n.language
-        );
-
+        const name = pickLocalized(item.product.name, i18n.language);
         return (
           <div className="cart-item" key={item.product.id}>
             <div>
               <strong>{name}</strong>
-              <p className="num">
-                {formatMoney(
-                  item.product.price * item.quantity
-                )}
-              </p>
+              <p>{formatMoney(item.product.price * item.quantity)}</p>
             </div>
-
             <div className="cart-controls">
               <button
                 type="button"
                 disabled={locked}
                 aria-label={t('decrease', { name })}
-                onClick={() =>
-                  setCart((prev) =>
-                    decreaseQuantity(prev, item.product.id)
-                  )
-                }
+                onClick={() => setCart((prev) => decreaseQuantity(prev, item.product.id))}
               >
                 −
               </button>
-
               <span>{item.quantity}</span>
-
               <button
                 type="button"
                 disabled={locked || item.quantity >= 20}
                 aria-label={t('increase', { name })}
-                onClick={() =>
-                  setCart((prev) =>
-                    addToCart(prev, item.product)
-                  )
-                }
+                onClick={() => setCart((prev) => addToCart(prev, item.product))}
               >
                 +
               </button>
-
               <button
                 type="button"
                 disabled={locked}
                 aria-label={t('remove', { name })}
-                onClick={() =>
-                  setCart((prev) =>
-                    removeFromCart(prev, item.product.id)
-                  )
-                }
+                onClick={() => setCart((prev) => removeFromCart(prev, item.product.id))}
               >
                 {t('removeButton')}
               </button>
@@ -210,7 +178,7 @@ export function Cart({
 
       {error && <p role="alert">{t(error)}</p>}
 
-      {order && (
+      {order?.status === OrderStatus.PendingApproval && (
         <div className="cart-success" role="status">
           <strong>{t('pendingApproval')}</strong>
           <p>{formatOrderNo(order.id)}</p>
