@@ -42,6 +42,12 @@
     "noItems": "Onaylanmış ürün yok.",
     "total": "Toplam",
     "paid": "Ödenen",
-    "remaining": "Kalan"
+    "remaining": "Kalan",
+    "reloadFailed": "Adisyon yenilenemedi; güncel olmayabilir.",
+    "transferredFrom": "Masa {{no}} adisyonundan aktarıldı",
+    "payments": "Ödemeler",
+    "noPayments": "Henüz ödeme yok.",
+    "method": { "Cash": "Nakit", "Card": "Kart" },
+    "cancelled": "İptal edildi: {{reason}}"
   }
 }

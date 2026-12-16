@@ -1,19 +1,25 @@
-// Tek adisyon: REST ile yüklenir (H4, #146). Canlı güncelleme sonraki parçada eklenir.
+// Tek adisyon: REST ile yüklenir; onu değiştiren bir olay gelince ve bağlantı dönünce yenilenir (H4, #146).
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isApiError } from '../../shared/api/problem';
-import type { Bill } from '../../shared/contract';
+import {
+  HubEvents, type Bill, type Order, type PaymentCancelledPayload, type PaymentRecordedPayload,
+} from '../../shared/contract';
 import { getBill } from './api';
+import { connectLive } from './live';
 
 interface BillState {
   /** Henüz yüklenmediyse null. */
   bill: Bill | null;
+  /** Son yüklemenin hatası; önceki adisyon ekranda kalır ama eski olabilir. */
   error: 'notFound' | 'failed' | null;
 }
 
-export function useBill(id: string): BillState & { reload: () => void } {
+export function useBill(id: string): BillState & { online: boolean | null; reload: () => void } {
   const [state, setState] = useState<BillState>({ bill: null, error: null });
+  const [online, setOnline] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     const request = new AbortController();
@@ -30,5 +36,22 @@ export function useBill(id: string): BillState & { reload: () => void } {
     return () => request.abort();
   }, [id, attempt]);
 
-  return { ...state, reload: () => setAttempt((n) => n + 1) };
+  useEffect(() => {
+    function reloadIfMine({ billId }: { billId: number }) {
+      if (String(billId) === id) reload();
+    }
+    return connectLive({
+      events: {
+        [HubEvents.PaymentRecorded]: (payment: PaymentRecordedPayload) => reloadIfMine(payment),
+        [HubEvents.PaymentCancelled]: (payment: PaymentCancelledPayload) => reloadIfMine(payment),
+        [HubEvents.ReceiveNewOrder]: (order: Order) => reloadIfMine(order),
+        // Veride adisyon numarası yok; aktarılmış satır başka masanın siparişinden de olabilir: hepsinde yenilenir.
+        [HubEvents.OrderStatusChanged]: reload,
+      },
+      onStatus: setOnline,
+      onOnline: reload,
+    });
+  }, [id, reload]);
+
+  return { ...state, online, reload };
 }

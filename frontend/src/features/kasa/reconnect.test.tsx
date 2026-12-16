@@ -8,7 +8,7 @@ import { server } from '../../mocks/server';
 import type { Order } from '../../shared/contract';
 import { fakeHub } from '../../test/fakeHub';
 import { saveSession } from '../auth/session';
-import { RETRY_MS } from './usePendingOrders';
+import { RETRY_MS } from './live';
 
 const masa3: Order = { ...pendingOrder, id: 43, tableNo: 3, createdAt: '2026-12-05T16:45:00Z' };
 const masa5: Order = { ...pendingOrder, id: 44, tableNo: 5, createdAt: '2026-12-05T16:46:00Z' };
