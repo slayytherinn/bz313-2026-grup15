@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
+import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
@@ -38,6 +39,14 @@ export function AppRoutes() {
       {/* Personel oturumu yalnızca personel ekranlarını sarar; müşteri menüsü masa oturumunu kullanır. */}
       <Route element={<StaffSession />}>
         <Route path="/giris" element={<LoginPage />} />
+        <Route
+          path="/kasa/adisyon/:billId"
+          element={
+            <RequireRole area="kasa">
+              <BillPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="/kasa/*"
           element={

@@ -27,5 +27,21 @@
   "rejectError": "The order could not be rejected. Please try again.",
   "alreadyDecided": "The order from table {{no}} was already handled; the list was refreshed.",
   "dismiss": "OK",
-  "status": { "PendingApproval": "Awaiting approval" }
+  "status": { "PendingApproval": "Awaiting approval" },
+  "openBill": "Open bill",
+  "bill": {
+    "back": "Orders",
+    "title": "Table {{no}} · Bill",
+    "status": { "Open": "Open", "Closed": "Closed" },
+    "loading": "Loading bill…",
+    "loadFailed": "The bill could not be loaded.",
+    "notFound": "Bill not found.",
+    "pending_one": "{{count}} order is awaiting approval; it is not included in the total.",
+    "pending_other": "{{count}} orders are awaiting approval; they are not included in the total.",
+    "items": "Items",
+    "noItems": "No approved items.",
+    "total": "Total",
+    "paid": "Paid",
+    "remaining": "Remaining"
+  }
 }
