@@ -48,6 +48,19 @@
     "payments": "Payments",
     "noPayments": "No payments yet.",
     "method": { "Cash": "Cash", "Card": "Card" },
-    "cancelled": "Cancelled: {{reason}}"
+    "cancelled": "Cancelled: {{reason}}",
+    "pay": {
+      "title": "Take payment",
+      "method": "Payment method",
+      "amount": "Amount (TL)",
+      "all": "Full remaining amount",
+      "submit": "Record payment",
+      "invalid": "Enter a valid amount (e.g. 100 or 100.50).",
+      "exceeds": "The amount cannot exceed the remaining amount.",
+      "closed": "The bill is already closed; this payment was not recorded.",
+      "network": "The server could not be reached. If the payment is not in the list, send it again; it will not be recorded twice.",
+      "failed": "The payment could not be confirmed. If it is not in the list, send it again; it will not be recorded twice.",
+      "alreadyRecorded": "This payment had already been recorded; it was not recorded again."
+    }
   }
 }

@@ -61,16 +61,21 @@ describe('Kasa · adisyonun canlı güncellenmesi (H4)', () => {
     expect(await screen.findByText('Kapandı')).toBeInTheDocument();
   });
 
-  it('H4 · Başka kasada ödeme iptal edilince adisyon yenilenir', async () => {
-    // Verilen: ekranda 100 TL'lik ödeme görünüyor
+  it('H4 · Başka kasada iptal edilen ödeme, nedeniyle birlikte listede kalır', async () => {
+    // Verilen: ekranda 100 TL'lik ödeme görünüyor; iptal edilen ödeme silinmez (Bölüm 4, madde 36)
     await openBillPage();
-    serverReturns({ payments: [], paid: 0, remaining: 215 });
+    const manager = { id: 1, fullName: 'Yönetici' };
+    const cancelled = {
+      ...openBill.payments[0], cancelledAt: '2026-12-05T17:20:00Z', cancelledBy: manager,
+      cancelApprovedBy: manager, cancelReason: 'Yanlış masaya girildi.',
+    };
+    serverReturns({ payments: [cancelled], paid: 0, remaining: 215 });
 
     // Ne zaman: başka bir kasa bu ödemeyi iptal eder
     emit(HubEvents.PaymentCancelled, { billId: 310, tableNo: 7, paymentId: 7001, remaining: 215, billStatus: 'Open' });
 
     // O zaman
-    expect(await screen.findByText('Henüz ödeme yok.')).toBeInTheDocument();
+    expect(await screen.findByText('İptal edildi: Yanlış masaya girildi.')).toBeInTheDocument();
   });
 
   it('H4 · Başka adisyonun ödemesi bu ekranı yenilemez', async () => {

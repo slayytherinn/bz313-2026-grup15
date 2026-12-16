@@ -15,7 +15,14 @@ interface BillState {
   error: 'notFound' | 'failed' | null;
 }
 
-export function useBill(id: string): BillState & { online: boolean | null; reload: () => void } {
+interface UseBill extends BillState {
+  online: boolean | null;
+  reload: () => void;
+  /** Ödeme yanıtındaki güncel adisyonu hemen gösterir. */
+  show: (bill: Bill) => void;
+}
+
+export function useBill(id: string): UseBill {
   const [state, setState] = useState<BillState>({ bill: null, error: null });
   const [online, setOnline] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -53,5 +60,10 @@ export function useBill(id: string): BillState & { online: boolean | null; reloa
     });
   }, [id, reload]);
 
-  return { ...state, online, reload };
+  function show(bill: Bill) {
+    setState({ bill, error: null });
+    reload(); // Yolda daha eski bir yükleme varsa iptal olur, yenisi başlar.
+  }
+
+  return { ...state, online, reload, show };
 }

@@ -46,6 +46,19 @@
     "payments": "付款记录",
     "noPayments": "暂无付款。",
     "method": { "Cash": "现金", "Card": "刷卡" },
-    "cancelled": "已取消：{{reason}}"
+    "cancelled": "已取消：{{reason}}",
+    "pay": {
+      "title": "收款",
+      "method": "付款方式",
+      "amount": "金额（TL）",
+      "all": "全部未付金额",
+      "submit": "记录付款",
+      "invalid": "请输入有效金额（例如 100 或 100.50）。",
+      "exceeds": "金额不能超过未付金额。",
+      "closed": "账单已结；此付款未记录。",
+      "network": "无法连接服务器。如果列表中没有此付款，请重新提交，不会重复记录。",
+      "failed": "无法确认付款是否已记录。如果列表中没有，请重新提交，不会重复记录。",
+      "alreadyRecorded": "此付款之前已记录，未重复记录。"
+    }
   }
 }

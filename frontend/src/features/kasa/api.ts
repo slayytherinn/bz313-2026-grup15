@@ -1,6 +1,6 @@
 // Kasa ekranının API çağrıları (docs/CONTRACT.md Bölüm 5.3).
 import { apiRequest } from '../../shared/api/client';
-import { OrderStatus, type Bill, type Order } from '../../shared/contract';
+import { OrderStatus, type Bill, type Order, type Payment } from '../../shared/contract';
 
 /** Onay bekleyen siparişler; geliş sırasıyla, en eski en üstte (H5 AC2). */
 export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
@@ -21,6 +21,13 @@ export function rejectOrder(id: number, reason: string): Promise<Order> {
 /** Adisyon: satırlar, ödemeler, toplam, ödenen ve kalan (H4). */
 export function getBill(id: string, signal?: AbortSignal): Promise<Bill> {
   return apiRequest<Bill>(`/bills/${id}`, { signal });
+}
+
+/** Tutar bazlı ödeme kaydeder; aynı anahtarla tekrar gönderilirse ilk kaydın yanıtı döner (H4). */
+export function recordPayment(
+  billId: number, body: Pick<Payment, 'method' | 'amount'>, idempotencyKey: string,
+): Promise<{ payment: Payment; bill: Bill }> {
+  return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
 }
 
 /**
