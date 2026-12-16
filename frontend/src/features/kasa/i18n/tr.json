@@ -27,5 +27,21 @@
   "rejectError": "Sipariş reddedilemedi. Lütfen tekrar deneyin.",
   "alreadyDecided": "Masa {{no}} siparişi zaten sonuçlanmış; liste yenilendi.",
   "dismiss": "Tamam",
-  "status": { "PendingApproval": "Onay bekliyor" }
+  "status": { "PendingApproval": "Onay bekliyor" },
+  "openBill": "Adisyonu aç",
+  "bill": {
+    "back": "Siparişler",
+    "title": "Masa {{no}} · Adisyon",
+    "status": { "Open": "Açık", "Closed": "Kapandı" },
+    "loading": "Adisyon yükleniyor…",
+    "loadFailed": "Adisyon yüklenemedi.",
+    "notFound": "Adisyon bulunamadı.",
+    "pending_one": "Onay bekleyen {{count}} sipariş var; toplama dahil değil.",
+    "pending_other": "Onay bekleyen {{count}} sipariş var; toplama dahil değil.",
+    "items": "Ürünler",
+    "noItems": "Onaylanmış ürün yok.",
+    "total": "Toplam",
+    "paid": "Ödenen",
+    "remaining": "Kalan"
+  }
 }
