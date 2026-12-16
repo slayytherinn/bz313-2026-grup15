@@ -40,6 +40,12 @@
     "noItems": "没有已确认的菜品。",
     "total": "合计",
     "paid": "已付",
-    "remaining": "未付"
+    "remaining": "未付",
+    "reloadFailed": "账单刷新失败，可能不是最新内容。",
+    "transferredFrom": "从 {{no}} 号桌账单转来",
+    "payments": "付款记录",
+    "noPayments": "暂无付款。",
+    "method": { "Cash": "现金", "Card": "刷卡" },
+    "cancelled": "已取消：{{reason}}"
   }
 }

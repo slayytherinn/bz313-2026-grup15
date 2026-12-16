@@ -1,11 +1,12 @@
-// /kasa/adisyon/:billId · Adisyon: ürünler ve tutarlar (H4, #146). Ödemelerin listesi sonraki parçada eklenir.
+// /kasa/adisyon/:billId · Adisyon: ürünler, tutarlar ve ödemeler (H4, #146).
 // Tutarların hepsi sunucudan gelir; ön yüz hesaplamaz (docs/CONTRACT.md Bölüm 1).
 
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { formatMoney } from '../../shared/api/format';
-import type { Bill, BillItem } from '../../shared/contract';
+import { formatMoney, formatTime } from '../../shared/api/format';
+import type { Bill, BillItem, Payment } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
+import { ConnectionBadge } from './ConnectionBadge';
 import { useBill } from './useBill';
 import './kasa.css';
 import './bill.css';
@@ -19,15 +20,16 @@ export function BillPage() {
 
 function BillScreen({ billId }: { billId: string }) {
   const { t } = useTranslation('kasa');
-  const { bill, error, reload } = useBill(billId);
+  const { bill, error, online, reload } = useBill(billId);
 
   return (
     <div className="kasa-page">
       <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
+      <ConnectionBadge online={online} />
       {error === 'notFound' && <p className="load-error" role="alert">{t('bill.notFound')}</p>}
       {error === 'failed' && (
         <div className="load-error" role="alert">
-          <span>{t('bill.loadFailed')}</span>
+          <span>{t(bill ? 'bill.reloadFailed' : 'bill.loadFailed')}</span>
           <button type="button" onClick={reload}>{t('retry')}</button>
         </div>
       )}
@@ -62,17 +64,45 @@ function BillDetails({ bill }: { bill: Bill }) {
           </div>
         </dl>
       </section>
+      <section className="bill-card" aria-label={t('bill.payments')}>
+        <h2>{t('bill.payments')}</h2>
+        {bill.payments.length === 0 && <p className="pending__note">{t('bill.noPayments')}</p>}
+        <ul className="bill-lines">
+          {bill.payments.map((payment) => <PaymentLine key={payment.id} payment={payment} />)}
+        </ul>
+      </section>
     </>
   );
 }
 
 function ItemLine({ item }: { item: BillItem }) {
-  const { i18n } = useTranslation('kasa');
+  const { t, i18n } = useTranslation('kasa');
   return (
     <li className="order-line">
       <span className="order-line__qty">{item.quantity}</span>
-      <span className="order-line__name">{pickLocalized(item.productName, i18n.language)}</span>
+      <span className="order-line__name">
+        {pickLocalized(item.productName, i18n.language)}
+        {item.transferredFromTableNo !== null && (
+          <small>{t('bill.transferredFrom', { no: item.transferredFromTableNo })}</small>
+        )}
+      </span>
       <span>{formatMoney(item.lineTotal)}</span>
+    </li>
+  );
+}
+
+/** İptal edilen ödeme silinmez: üstü çizili ve nedeniyle listede kalır (Bölüm 4, madde 36). */
+function PaymentLine({ payment }: { payment: Payment }) {
+  const { t } = useTranslation('kasa');
+  const cancelled = payment.cancelledAt !== null;
+  return (
+    <li className={cancelled ? 'order-line order-line--cancelled' : 'order-line'}>
+      <span className="order-line__name">{t(`bill.method.${payment.method}`)}</span>
+      <span className="bill-payment__info">
+        {formatTime(payment.recordedAt)} · {payment.recordedBy.fullName}
+        {cancelled && <small>{t('bill.cancelled', { reason: payment.cancelReason })}</small>}
+      </span>
+      <span>{cancelled ? <s>{formatMoney(payment.amount)}</s> : formatMoney(payment.amount)}</span>
     </li>
   );
 }

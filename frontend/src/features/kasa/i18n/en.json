@@ -42,6 +42,12 @@
     "noItems": "No approved items.",
     "total": "Total",
     "paid": "Paid",
-    "remaining": "Remaining"
+    "remaining": "Remaining",
+    "reloadFailed": "The bill could not be refreshed; it may be out of date.",
+    "transferredFrom": "Moved from the bill of table {{no}}",
+    "payments": "Payments",
+    "noPayments": "No payments yet.",
+    "method": { "Cash": "Cash", "Card": "Card" },
+    "cancelled": "Cancelled: {{reason}}"
   }
 }

@@ -72,3 +72,12 @@
   font-size: var(--font-size-xl);
   font-weight: 600;
 }
+
+.bill-payment__info {
+  flex: 3;
+  color: var(--color-text-muted);
+}
+
+.bill-payment__info small {
+  display: block;
+}
