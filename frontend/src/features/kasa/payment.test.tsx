@@ -164,6 +164,7 @@ describe('Kasa · ödeme kaydı (H4)', () => {
 
   it.each([
     ['Adisyon başka kasada kapandıysa', () => problem(409, 'BILL_CLOSED'), 'Adisyon kapanmış; bu ödeme kaydedilmedi.'],
+    ['Hesabın ödeme yetkisi yoksa', () => problem(403, 'FORBIDDEN_ROLE'), 'Ödeme alma yetkiniz yok; bu ödeme kaydedilmedi.'],
     ['Sunucuya ulaşılamazsa', () => HttpResponse.error(), 'Sunucuya ulaşılamadı.'],
     ['Sunucu hata verirse', () => problem(500), 'Ödeme kaydı doğrulanamadı.'],
   ])('H4 · %s nedeni yazar', async (_name, reply, message) => {

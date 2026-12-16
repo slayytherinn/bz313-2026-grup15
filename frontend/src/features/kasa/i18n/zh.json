@@ -42,6 +42,7 @@
     "paid": "已付",
     "remaining": "未付",
     "reloadFailed": "账单刷新失败，可能不是最新内容。",
+    "paidQuantity": "已付 {{count}} 份",
     "transferredFrom": "从 {{no}} 号桌账单转来",
     "payments": "付款记录",
     "noPayments": "暂无付款。",
@@ -58,7 +59,19 @@
       "closed": "账单已结；此付款未记录。",
       "network": "无法连接服务器。如果列表中没有此付款，请重新提交，不会重复记录。",
       "failed": "无法确认付款是否已记录。如果列表中没有，请重新提交，不会重复记录。",
-      "alreadyRecorded": "此付款之前已记录，未重复记录。"
+      "alreadyRecorded": "此付款之前已记录，未重复记录。",
+      "mode": "付款类型",
+      "byAmount": "按金额",
+      "byItems": "按菜品",
+      "items": "待付菜品",
+      "noUnpaidItems": "没有未付菜品；请输入金额收取余款。",
+      "less": "减少 {{name}}",
+      "more": "增加 {{name}}",
+      "selected": "{{selected}} / {{unpaid}}",
+      "quote": "所选金额：",
+      "forbidden": "您没有收款权限；此付款未记录。",
+      "notPayable": "部分所选菜品已无法付款，账单已刷新。",
+      "quoteFailed": "无法获取所选菜品的金额。"
     }
   }
 }
