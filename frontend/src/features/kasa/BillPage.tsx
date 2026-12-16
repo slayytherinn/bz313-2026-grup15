@@ -6,7 +6,10 @@ import { Link, useParams } from 'react-router-dom';
 import { formatMoney, formatTime } from '../../shared/api/format';
 import type { Bill, BillItem, Payment } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
+import { canTakePayment } from '../auth/access';
+import { useAuth } from '../auth/AuthProvider';
 import { ConnectionBadge } from './ConnectionBadge';
+import { PaymentPanel } from './PaymentPanel';
 import { useBill } from './useBill';
 import './kasa.css';
 import './bill.css';
@@ -20,7 +23,8 @@ export function BillPage() {
 
 function BillScreen({ billId }: { billId: string }) {
   const { t } = useTranslation('kasa');
-  const { bill, error, online, reload } = useBill(billId);
+  const { user } = useAuth();
+  const { bill, error, online, reload, show } = useBill(billId);
 
   return (
     <div className="kasa-page">
@@ -35,6 +39,7 @@ function BillScreen({ billId }: { billId: string }) {
       )}
       {!bill && !error && <p className="pending__note">{t('bill.loading')}</p>}
       {bill && <BillDetails bill={bill} />}
+      {bill && user && canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
     </div>
   );
 }

@@ -81,3 +81,36 @@
 .bill-payment__info small {
   display: block;
 }
+
+.pay-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pay-form fieldset {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay-form input[inputmode] {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.pay-form input[inputmode],
+.pay-form button {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.pay-form .pay-form__submit {
+  font-weight: 600;
+  color: var(--color-on-cta);
+  background: var(--color-cta);
+}
