@@ -44,6 +44,7 @@
     "paid": "Ödenen",
     "remaining": "Kalan",
     "reloadFailed": "Adisyon yenilenemedi; güncel olmayabilir.",
+    "paidQuantity": "{{count}} adedi ödendi",
     "transferredFrom": "Masa {{no}} adisyonundan aktarıldı",
     "payments": "Ödemeler",
     "noPayments": "Henüz ödeme yok.",
@@ -60,7 +61,19 @@
       "closed": "Adisyon kapanmış; bu ödeme kaydedilmedi.",
       "network": "Sunucuya ulaşılamadı. Ödeme listede görünmüyorsa tekrar gönderin; iki kez kaydedilmez.",
       "failed": "Ödeme kaydı doğrulanamadı. Listede görünmüyorsa tekrar gönderin; iki kez kaydedilmez.",
-      "alreadyRecorded": "Bu ödeme daha önce kaydedilmişti; ikinci kez kaydedilmedi."
+      "alreadyRecorded": "Bu ödeme daha önce kaydedilmişti; ikinci kez kaydedilmedi.",
+      "mode": "Ödeme şekli",
+      "byAmount": "Tutar girerek",
+      "byItems": "Ürün seçerek",
+      "items": "Ödenecek ürünler",
+      "noUnpaidItems": "Ödenmemiş ürün yok; kalan tutarı tutar girerek alın.",
+      "less": "{{name}} azalt",
+      "more": "{{name}} artır",
+      "selected": "{{selected}} / {{unpaid}}",
+      "quote": "Seçilenlerin tutarı:",
+      "forbidden": "Ödeme alma yetkiniz yok; bu ödeme kaydedilmedi.",
+      "notPayable": "Seçilen ürünlerden bazıları artık ödenemiyor; adisyon yenilendi.",
+      "quoteFailed": "Seçilenlerin tutarı alınamadı."
     }
   }
 }

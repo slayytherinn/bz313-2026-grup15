@@ -87,6 +87,7 @@ function ItemLine({ item }: { item: BillItem }) {
       <span className="order-line__qty">{item.quantity}</span>
       <span className="order-line__name">
         {pickLocalized(item.productName, i18n.language)}
+        {item.paidQuantity > 0 && <small>{t('bill.paidQuantity', { count: item.paidQuantity })}</small>}
         {item.transferredFromTableNo !== null && (
           <small>{t('bill.transferredFrom', { no: item.transferredFromTableNo })}</small>
         )}
