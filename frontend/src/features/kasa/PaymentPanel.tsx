@@ -15,6 +15,13 @@ type Message =
   | 'invalid' | 'exceeds' | 'closed' | 'notPayable' | 'forbidden' | 'network' | 'failed' | 'alreadyRecorded';
 type Mode = 'byAmount' | 'byItems';
 
+/** Sonucu bilinmeyen son ödeme. */
+interface Attempt {
+  request: PaymentRequest;
+  key: string;
+  selection: Selection;
+}
+
 interface Props {
   bill: Bill;
   onRecorded: (bill: Bill) => void;
@@ -31,7 +38,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   // Yanıtı alınamayan ödeme aynı anahtarla yeniden gönderilir; sunucu iki kez kaydetmez (Bölüm 4, madde 12).
-  const attempt = useRef({ payment: '', key: '' });
+  const attempt = useRef<Attempt | null>(null);
 
   const unpaid = bill.items.filter((item) => unpaidQuantity(item) > 0);
   // Adisyon bu arada yenilenip ödenmemiş adet azaldıysa seçim de azalır.
@@ -48,20 +55,26 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
     const amount = parseAmount(text);
     if (mode === 'byAmount' && amount === null) return setMessage('invalid');
 
-    const request: PaymentRequest = mode === 'byItems' ? { method, items } : { method, amount: amount! };
-    const payment = JSON.stringify(request);
-    if (attempt.current.payment !== payment) attempt.current = { payment, key: newIdempotencyKey() };
+    let request: PaymentRequest = mode === 'byItems' ? { method, items } : { method, amount: amount! };
+    const last = attempt.current;
+    // Yanıtı kaybolan ödeme kaydedilmiş ve seçim bu yüzden azalmış olabilir: kasiyer seçime dokunmadıysa ilk istek gider.
+    const untouched = mode === 'byItems' && last?.selection === selection && last.request.method === method;
+    if (untouched && 'items' in last.request) request = last.request;
+    const same = JSON.stringify(last?.request) === JSON.stringify(request);
+    const { key } = (attempt.current = { request, selection, key: last && same ? last.key : newIdempotencyKey() });
     setBusy(true);
     setMessage(null);
     try {
-      const result = await recordPayment(bill.id, request, attempt.current.key);
+      const result = await recordPayment(bill.id, request, key);
       // Yanıtı kaybolan ödeme bu arada listeye geldiyse sunucu yeni kayıt açmamış, eskisini dönmüştür.
       if (bill.payments.some((p) => p.id === result.payment.id)) setMessage('alreadyRecorded');
-      attempt.current = { payment: '', key: '' };
+      attempt.current = null;
       setText('');
       setSelection({});
       onRecorded(result.bill);
     } catch (error) {
+      // 409: ödeme kesin kaydedilmedi; sonraki deneme yeni bir ödemedir.
+      if (isApiError(error) && error.status === 409) attempt.current = null;
       setMessage(messageFor(error));
       onStale();
     } finally {
