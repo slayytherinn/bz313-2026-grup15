@@ -13,6 +13,7 @@ import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
+import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
 
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
@@ -52,6 +53,14 @@ export function AppRoutes() {
           element={
             <RequireRole area="kasa">
               <KasaPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/siparis/:orderId/gecmis"
+          element={
+            <RequireRole area="yonetim">
+              <OrderHistoryPage />
             </RequireRole>
           }
         />
