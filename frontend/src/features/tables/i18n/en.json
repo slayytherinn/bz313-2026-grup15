@@ -1,0 +1,42 @@
+{
+  "title": "Tables and QR",
+  "back": "Management",
+  "table": "Table {{no}}",
+  "add": "Add table",
+  "number": "Table number",
+  "newNumber": "New table number",
+  "edit": "Change number",
+  "save": "Save",
+  "cancel": "Cancel",
+  "deactivate": "Deactivate",
+  "activate": "Reactivate",
+  "retry": "Try again",
+  "loading": "Loading tables…",
+  "empty": "No tables yet.",
+  "loadFailed": "Tables could not be loaded.",
+  "reloadFailed": "Tables could not be refreshed; they may be out of date.",
+  "state": {
+    "empty": "Empty",
+    "openBill": "Has an open bill",
+    "inactive": "Inactive"
+  },
+  "qr": "QR code",
+  "qrTitle": "QR code of table {{no}}",
+  "qrLoading": "Loading the QR code…",
+  "qrFailed": "The QR code could not be loaded.",
+  "scan": "Scan to open the menu",
+  "print": "Print",
+  "renew": "Renew QR",
+  "renewWarning": "The old QR on the table will stop working and menus opened from this table will close. The bill and orders are not affected. Print the new one and place it on the table.",
+  "renewConfirm": "Yes, renew",
+  "renewed": "The QR was renewed. Print the new one and place it on the table; the old one no longer works.",
+  "error": {
+    "number": "The table number must be between 1 and 999.",
+    "duplicate": "This table number is already in use.",
+    "openBill": "A table with an open bill cannot be deactivated; close the bill first.",
+    "notFound": "Table not found.",
+    "forbidden": "You are not allowed to change tables.",
+    "network": "The server could not be reached. If the change is not visible, try again.",
+    "failed": "The change could not be confirmed. If it is not visible, try again."
+  }
+}

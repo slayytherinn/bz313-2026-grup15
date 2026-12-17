@@ -1,3 +1,5 @@
+using Kroren.Api.Features.Auth;
+
 namespace Kroren.Api.Features.Printing;
 
 /// <summary>
@@ -15,7 +17,20 @@ public static class PrintingModule
 
     public static IEndpointRouteBuilder MapPrintingEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        var jobs = api.MapGroup("/print-jobs");
+
+        // GET /api/print-jobs?status=Pending → Printer
+        jobs.MapGet("", PrintingEndpoints.GetPendingJobsAsync)
+            .RequireAuthorization(AuthPolicies.PrinterOnly);
+
+        // POST /api/print-jobs/{id}/result → Printer
+        jobs.MapPost("/{id:int}/result", PrintingEndpoints.ReportResultAsync)
+            .RequireAuthorization(AuthPolicies.PrinterOnly);
+
+        // POST /api/print-jobs/{id}/retry → Manager, Cashier
+        jobs.MapPost("/{id:int}/retry", PrintingEndpoints.RetryAsync)
+            .RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }
