@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
-import { openBill, pendingOrder, staff } from '../../mocks/data';
+import { openBill, pendingOrder, staff, tableSummaries } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import type { Bill } from '../../shared/contract';
 import { saveSession } from '../auth/session';
@@ -163,6 +163,19 @@ describe('Kasa · masa aktarma (H17)', () => {
 
     // O zaman
     expect(screen.queryByRole('option', { name: /Masa 7/ })).not.toBeInTheDocument();
+  });
+
+  it('B4-M23 · Pasif masa hedef olarak seçilemez', async () => {
+    // Verilen: yöneticinin listesinde pasif Masa 5 de var
+    server.use(http.get('/api/tables', () =>
+      HttpResponse.json([tableSummaries[0], { ...tableSummaries[0], id: 5, no: 5, isActive: false }])));
+    await openBillPage('yonetici');
+
+    // Ne zaman: yönetici hedef masaları açar
+    await chooseTable3();
+
+    // O zaman
+    expect(screen.queryByRole('option', { name: /Masa 5/ })).not.toBeInTheDocument();
   });
 
   it('H17 · Hedef masa seçilmeden aktarılamaz', async () => {

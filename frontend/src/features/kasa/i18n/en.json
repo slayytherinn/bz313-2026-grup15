@@ -27,7 +27,19 @@
   "rejectError": "The order could not be rejected. Please try again.",
   "alreadyDecided": "The order from table {{no}} was already handled; the list was refreshed.",
   "dismiss": "OK",
-  "status": { "PendingApproval": "Awaiting approval" },
+  "status": { "PendingApproval": "Awaiting approval", "Approved": "Approved", "Rejected": "Rejected", "Cancelled": "Cancelled" },
+  "past": {
+    "title": "Past orders",
+    "day": "Business day",
+    "tableNo": "Table no. (optional)",
+    "show": "Show",
+    "note": "A business day runs from 05:00 to 05:00 the next day.",
+    "today": "Today",
+    "empty": "No orders found.",
+    "invalidDay": "Choose today or a past day.",
+    "invalidTable": "Table number must be between 1 and 999.",
+    "transferredBill": "Open the bill it was moved to"
+  },
   "openBill": "Open bill",
   "quantity": { "less": "Decrease {{name}}", "more": "Increase {{name}}" },
   "change": {
@@ -57,6 +69,7 @@
     "reloadFailed": "Tables could not be refreshed; they may be out of date.",
     "remaining": "Remaining {{amount}}",
     "waiterCall": "Calling the waiter",
+    "inactive": "Inactive",
     "status": {
       "Empty": "Empty",
       "Occupied": "Occupied",
@@ -153,5 +166,20 @@
       "notPayable": "Some of the selected items can no longer be paid; the bill was refreshed.",
       "quoteFailed": "The amount of the selected items could not be loaded."
     }
+  },
+  "call": {
+    "text": "Table {{no}} is calling a waiter",
+    "done": "Attended",
+    "network": "Could not reach the server; try again.",
+    "failed": "Could not close the call; try again."
+  },
+  "print": {
+    "failed": "The receipt could not be printed; check the printer.",
+    "waiting": "The receipt was sent again and is waiting to be printed.",
+    "retry": "Print again",
+    "transfer": "Table transfer receipt",
+    "network": "The server could not be reached; try again.",
+    "forbidden": "You are not allowed to print receipts again.",
+    "retryFailed": "The receipt could not be sent again; try again."
   }
 }

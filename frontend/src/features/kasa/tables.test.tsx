@@ -70,6 +70,17 @@ describe('Kasa · masalar paneli (H4, H5)', () => {
     expect(await tile('Masa 3')).toHaveTextContent(label);
   });
 
+  it('B5.4 · Yönetici pasif masayı "Pasif" olarak görür', async () => {
+    // Verilen: Masa 3 pasif
+    serverReturns([{ ...masa3, isActive: false }]);
+
+    // Ne zaman: yönetici kasa ekranını açar
+    openKasa('yonetici');
+
+    // O zaman
+    expect(await tile('Masa 3')).toHaveTextContent('Pasif');
+  });
+
   it('H4 · Açık adisyonu olan masada kalan tutar yazar', async () => {
     // Verilen: Masa 7'nin kalanı 115 TL
     // Ne zaman: kasiyer kasa ekranını açar

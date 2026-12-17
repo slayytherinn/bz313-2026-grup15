@@ -1,4 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
+import { resetCategories } from '../../mocks/handlers/categories';
+import { createCategory } from '../categories/categoryApi';
 import { newIdempotencyKey, setTokenProvider } from '../../shared/api/client';
 import { getMenu } from '../menu/menuApi';
 import { sendOrder } from '../menu/orderApi';
@@ -7,7 +9,10 @@ import { saveIngredient } from './ingredientApi';
 
 const manager = () => setTokenProvider(() => 'mock-token-1');
 const table = () => setTokenProvider(() => 'mock-table-token-7');
-afterEach(() => setTokenProvider(() => null));
+afterEach(() => {
+  setTokenProvider(() => null);
+  resetCategories();
+});
 
 function order(productId: number, removedIngredientIds: number[] = [], key = newIdempotencyKey()) {
   table();
@@ -35,6 +40,20 @@ it('H8 AC1 · yeni sipariş 100 TL birim fiyat kullanır, eski sipariş 180 TL k
   });
   expect((await order(101)).items[0].unitPrice).toBe(100);
   expect((await order(101, [], key)).total).toBe(180);
+});
+
+it('B5.4 · yeni kategoriye eklenen ürün müşteri menüsünde aynı kategoride görünür', async () => {
+  // Verilen
+  manager();
+  const category = await createCategory({ name: { tr: 'Tatlılar' }, sortOrder: 20 });
+  if (!category) throw new Error('Kategori oluşturulamadı');
+  // Ne zaman
+  await createProduct({ categoryId: category.id, name: { tr: 'Sütlaç' }, price: 75 });
+  table();
+  const result = await getMenu();
+  // O zaman
+  expect(result.categories.find(c => c.id === category.id)?.products)
+    .toMatchObject([{ name: { tr: 'Sütlaç' }, price: 75 }]);
 });
 
 it('B4-M7 · menüden kaldırılan ürün müşteriye görünmez', async () => {
