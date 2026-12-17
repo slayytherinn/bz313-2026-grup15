@@ -2,7 +2,8 @@
 // değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
-import type { Bill, Order } from '../shared/contract';
+import type { OrderHistory } from '../features/orderHistory/api';
+import type { Bill, Order, Table } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
 export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
@@ -51,6 +52,16 @@ export const pendingOrder = {
   ],
 } satisfies Order;
 
+/** Sözleşmedeki sipariş geçmişi örneği (Bölüm 5.4): kasa1 Ayranı çıkarmış. */
+export const orderHistory = {
+  orderId: 42,
+  entries: [
+    { at: '2026-12-05T16:45:00Z', staff: { id: 2, username: 'kasa1', fullName: 'Ayşe Kaya' },
+      action: 'OrderItemsChanged', description: '1 × Ayran çıkarıldı', amountChange: -35.0,
+      reason: 'Müşteri ayranı istemedi.' },
+  ],
+} satisfies OrderHistory;
+
 /** Aynı siparişin onaylanmış hâliyle adisyon (Bölüm 5.5 ve 9): 100,00 TL nakit sonrası kalan 115,00 TL. */
 export const openBill = {
   id: 310, tableNo: 7, status: 'Open', openedAt: '2026-12-05T16:42:00Z', closedAt: null,
@@ -66,3 +77,9 @@ export const openBill = {
   ],
   total: 215.0, paid: 100.0, remaining: 115.0,
 } satisfies Bill;
+
+/** Masalar (Bölüm 5.5): Masa 7'nin adisyonu açık, Masa 3 boş. */
+export const tableSummaries = [
+  { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false, isActive: true },
+  { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false, isActive: true },
+] satisfies Table[];

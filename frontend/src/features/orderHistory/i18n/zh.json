@@ -1,0 +1,11 @@
+{
+  "title": "修改记录",
+  "pageTitle": "订单 {{no}} · 修改记录",
+  "back": "返回账单",
+  "loading": "正在加载修改记录…",
+  "empty": "此订单没有修改",
+  "notFound": "未找到订单。",
+  "failed": "无法加载修改记录。",
+  "retry": "重试",
+  "reason": "原因：{{reason}}"
+}
