@@ -1,11 +1,16 @@
 // Kasa ekranının API çağrıları (docs/CONTRACT.md Bölüm 5.3).
 import { apiRequest } from '../../shared/api/client';
-import { OrderStatus, type Bill, type Order, type Payment, type PaymentItem } from '../../shared/contract';
+import { OrderStatus, type Bill, type Order, type Payment, type PaymentItem, type Table } from '../../shared/contract';
 
 /** Onay bekleyen siparişler; geliş sırasıyla, en eski en üstte (H5 AC2). */
 export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
   const orders = await apiRequest<Order[]>(`/orders?status=${OrderStatus.PendingApproval}`, { signal });
   return [...orders].sort(byArrival);
+}
+
+/** Masalar; sunucu masa numarasına göre sıralar. Pasif masaları yalnızca yönetici görür (Bölüm 5.4). */
+export function getTables(signal: AbortSignal): Promise<Table[]> {
+  return apiRequest<Table[]>('/tables', { signal });
 }
 
 /** Siparişi onaylar; sunucu mutfak fişini oluşturur (H3 AC1). */

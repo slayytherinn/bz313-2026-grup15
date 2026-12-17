@@ -3,7 +3,7 @@
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
 import type { OrderHistory } from '../features/orderHistory/api';
-import type { Bill, Order } from '../shared/contract';
+import type { Bill, Order, Table } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
 export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
@@ -77,3 +77,9 @@ export const openBill = {
   ],
   total: 215.0, paid: 100.0, remaining: 115.0,
 } satisfies Bill;
+
+/** Masalar (Bölüm 5.5): Masa 7'nin adisyonu açık, Masa 3 boş. */
+export const tableSummaries = [
+  { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false },
+  { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false },
+] satisfies Table[];

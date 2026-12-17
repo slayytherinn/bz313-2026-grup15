@@ -49,6 +49,20 @@
     "network": "Sunucuya ulaşılamadı. Değişiklik görünmüyorsa tekrar deneyin.",
     "failed": "Değişiklik doğrulanamadı. Görünmüyorsa tekrar deneyin."
   },
+  "tables": {
+    "title": "Masalar",
+    "loading": "Masalar yükleniyor…",
+    "empty": "Masa yok.",
+    "loadFailed": "Masalar yüklenemedi.",
+    "reloadFailed": "Masalar yenilenemedi; güncel olmayabilir.",
+    "remaining": "Kalan {{amount}}",
+    "waiterCall": "Garson çağırıyor",
+    "status": {
+      "Empty": "Boş",
+      "Occupied": "Dolu",
+      "HasPendingOrder": "Onay bekleyen sipariş var"
+    }
+  },
   "paymentChange": {
     "correct": "Ödemeyi düzelt",
     "cancel": "Ödemeyi iptal et",

@@ -49,6 +49,20 @@
     "network": "The server could not be reached. If the change is not visible, try again.",
     "failed": "The change could not be confirmed. If it is not visible, try again."
   },
+  "tables": {
+    "title": "Tables",
+    "loading": "Loading tables…",
+    "empty": "No tables.",
+    "loadFailed": "Tables could not be loaded.",
+    "reloadFailed": "Tables could not be refreshed; they may be out of date.",
+    "remaining": "Remaining {{amount}}",
+    "waiterCall": "Calling the waiter",
+    "status": {
+      "Empty": "Empty",
+      "Occupied": "Occupied",
+      "HasPendingOrder": "Order awaiting approval"
+    }
+  },
   "paymentChange": {
     "correct": "Correct payment",
     "cancel": "Cancel payment",
