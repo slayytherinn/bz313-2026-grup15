@@ -47,6 +47,17 @@
   border-radius: var(--radius-sm);
 }
 
+.admin-back {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+
+.admin-back:hover {
+  text-decoration: underline;
+}
+
 .admin-nav {
   display: none;
 }

@@ -31,14 +31,14 @@
   margin-left: auto;
 }
 
-/* Dar ekranda alt alta; bilgisayarda yan yana iki sütun. */
+/* Dar ekranda alt alta; geniş ekranda iki sütun. Yan menü de yer kapladığı için 1100 pikselden önce sütunlar sıkışır. */
 .page-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1100px) {
   .page-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-6);
