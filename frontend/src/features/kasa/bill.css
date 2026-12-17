@@ -91,14 +91,6 @@
   display: block;
 }
 
-.pay-form__items .order-line {
-  align-items: center;
-}
-
-.pay-form__items .order-line button {
-  min-width: 44px;
-}
-
 .pay-form fieldset label {
   white-space: nowrap;
 }
