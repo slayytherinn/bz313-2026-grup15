@@ -3,12 +3,15 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
+import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
 import { usePendingOrders } from './usePendingOrders';
 import './kasa.css';
+import './bill.css';
 import './translations';
 
 export function KasaPage() {
@@ -30,9 +33,7 @@ export function KasaPage() {
           {t('pendingTitle')}
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
-        <p className={`connection connection--${online ? 'online' : 'reconnecting'}`} role="status">
-          {online !== null && t(online ? 'online' : 'reconnecting')}
-        </p>
+        <ConnectionBadge online={online} />
         {failed && (
           <div className="load-error" role="alert">
             <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>
@@ -95,6 +96,7 @@ function OrderCard({ order, now, children }: { order: Order; now: number; childr
         <span>{t('total')}</span>
         <strong>{formatMoney(order.total)}</strong>
       </footer>
+      <Link className="order-card__bill" to={`/kasa/adisyon/${order.billId}`}>{t('openBill')}</Link>
       {children}
     </article>
   );
