@@ -1,22 +1,58 @@
+
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Kroren.Api.Data;
+using Kroren.Api.Data.Entities;
 using Kroren.Tests.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kroren.Tests.Integration.Menu;
 
 public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFactory>
 {
+    private const string Password = "dogru-parola-123";
     private const int TwoMegabytes = 2 * 1024 * 1024;
     private static readonly byte[] ValidJpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
     private static readonly byte[] ValidPngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00];
+
+    private async Task<HttpClient> CreateClientWithRoleAsync(string username, StaffRole role)
+    {
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Staff>>();
+
+            var staff = new Staff
+            {
+                Username = username,
+                FullName = "Deneme " + username,
+                Role = role,
+                PasswordHash = "",
+                IsActive = true,
+            };
+            staff.PasswordHash = hasher.HashPassword(staff, Password);
+
+            db.Staff.Add(staff);
+            await db.SaveChangesAsync();
+        }
+
+        var client = factory.CreateClient();
+        var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new { username, password = Password });
+        var loginBody = JsonDocument.Parse(await loginResponse.Content.ReadAsStringAsync()).RootElement;
+        var token = loginBody.GetProperty("accessToken").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
 
     [Fact(DisplayName = "B5.4 · Manager geçerli JPEG yüklerse 200 ve imageUrl döner")]
     [Trait("Kural", "B5.4"), Trait("Tur", "Entegrasyon")]
     public async Task UploadImage_ValidJpeg_Returns200()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-jpeg", StaffRole.Manager);
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
@@ -33,7 +69,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_ValidPng_Returns200()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-png", StaffRole.Manager);
         using var content = CreateFileContent(ValidPngBytes, "urun.png");
 
         // Ne zaman
@@ -50,7 +86,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_Exactly2Mb_Returns200()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-2mb", StaffRole.Manager);
         var bytes = new byte[TwoMegabytes];
         ValidJpegBytes.CopyTo(bytes, 0);
         using var content = CreateFileContent(bytes, "sinir.jpg");
@@ -67,7 +103,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_Exceeds2Mb_Returns400()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-over", StaffRole.Manager);
         var bytes = new byte[TwoMegabytes + 1];
         ValidJpegBytes.CopyTo(bytes, 0);
         using var content = CreateFileContent(bytes, "buyuk.jpg");
@@ -84,7 +120,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_FakeExtension_Returns400()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-fake", StaffRole.Manager);
         var fakeBytes = "bu bir gorsel degil"u8.ToArray();
         using var content = CreateFileContent(fakeBytes, "sahte.jpg");
 
@@ -115,7 +151,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_CashierRole_Returns403()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Cashier");
+        var client = await CreateClientWithRoleAsync("img-cashier", StaffRole.Cashier);
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
@@ -130,7 +166,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     public async Task UploadImage_ProductNotFound_Returns404()
     {
         // Verilen
-        var client = await factory.CreateAuthenticatedClientAsync("Manager");
+        var client = await CreateClientWithRoleAsync("img-mgr-404", StaffRole.Manager);
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
