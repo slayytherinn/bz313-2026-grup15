@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatMoney } from '../../shared/api/format';
+import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
+import { pickLocalized } from '../../shared/i18n/localized';
+import { registerTranslations } from '../../shared/i18n/setup';
+import { getProducts } from './productApi';
+import { parseProductList } from './parseProductList';
+import tr from './i18n/tr.json';
+import en from './i18n/en.json';
+import zh from './i18n/zh.json';
+import './ProductList.css';
+
+registerTranslations('products', { tr, en, zh });
+
+export function ProductList() {
+  const { t, i18n } = useTranslation('products');
+  const [rows, setRows] = useState<ReturnType<typeof parseProductList> | 'error'>();
+  const [category, setCategory] = useState<number>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    getProducts(signal).then(parseProductList).then(data => {
+      if (!signal.aborted) setRows(data);
+    }).catch(() => {
+      if (!signal.aborted) setRows('error');
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const products = Array.isArray(rows) ? rows : [];
+  const categories = [...new Set(products.map(p => p.categoryId))].sort((a, b) => a - b);
+  const visible = products.filter(p => category === undefined || p.categoryId === category);
+  const label = (id: number) => t('category', { id });
+  return (
+    <section className="product-list" aria-label={t('title')}>
+      <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
+      {rows === undefined ? <p role="status">{t('loading')}</p>
+        : rows === 'error' ? <div role="alert">
+          {t('error')} <button type="button" onClick={() => {
+            setRows(undefined);
+            setAttempt(n => n + 1);
+          }}>{t('retry')}</button>
+        </div>
+        : !rows.length ? <p role="status">{t('empty')}</p>
+        : <div className="product-layout">
+          <div role="group" aria-label={t('categories')}>
+            {[undefined, ...categories].map(id => (
+              <button type="button" key={id ?? 'all'} aria-pressed={category === id}
+                onClick={() => setCategory(id)}>
+                {id === undefined ? t('all') : label(id)}
+                <span>{id === undefined ? products.length : products.filter(p => p.categoryId === id).length}</span>
+              </button>
+            ))}
+          </div>
+          <ul aria-label={t('title')} aria-live="polite">
+            {visible.map(p => (
+              <li key={p.id}>
+                <div><strong>{pickLocalized(p.name, i18n.language)}</strong><small>{label(p.categoryId)}</small></div>
+                <b>{formatMoney(p.price)}</b>
+                <div className="product-state">
+                  {!p.isOnMenu && <span>{t('hidden')}</span>}
+                  {p.isSoldOut ? <span className="sold">{t('sold')}</span>
+                    : p.isOnMenu && <span>{t(p.unavailable ? 'unavailable' : 'available')}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>}
+    </section>
+  );
+}
