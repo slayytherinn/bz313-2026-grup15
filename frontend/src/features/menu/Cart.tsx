@@ -1,6 +1,9 @@
+import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMoney } from '../../shared/api/format';
+import { newIdempotencyKey } from '../../shared/api/client';
+import { isApiError } from '../../shared/api/problem';
+import { formatMoney, formatOrderNo } from '../../shared/api/format';
 import { pickLocalized } from '../../shared/i18n/localized';
 import {
   addToCart,
@@ -9,17 +12,96 @@ import {
   cartTotal,
   type CartItem,
 } from './cartUtils';
+import { ErrorCodes, OrderStatus, type Order } from '../../shared/contract';
+import { sendOrder, type OrderRequest } from './orderApi';
 import './Cart.css';
 
+const messages: Record<string, string> = {
+  [ErrorCodes.EmptyCart]: 'emptyCart',
+  [ErrorCodes.ValidationFailed]: 'validationError',
+  [ErrorCodes.ProductUnavailable]: 'productUnavailable',
+  [ErrorCodes.IngredientNotRemovable]: 'ingredientError',
+  [ErrorCodes.BusinessDayClosed]: 'businessClosed',
+};
+
 interface CartProps {
+  initialNote: string;
+  onSessionExpired: (request: OrderRequest) => void;
   cart: CartItem[];
   setCart: Dispatch<SetStateAction<CartItem[]>>;
   locked: boolean;
   setLocked: (value: boolean) => void;
 }
 
-export function Cart({ cart, setCart, locked }: CartProps) {
+export function Cart({
+  cart,
+  setCart,
+  locked,
+  setLocked,
+  initialNote,
+  onSessionExpired,
+}: CartProps) {
   const { t, i18n } = useTranslation('menu');
+
+  const [note, setNote] = useState(initialNote);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const [order, setOrder] = useState<Order | null>(null);
+
+  const keyRef = useRef<string | null>(null);
+  const sendingRef = useRef(false);
+
+  async function submitOrder() {
+    if (sendingRef.current) return;
+
+    setOrder(null);
+    setError('');
+
+    if (cart.length === 0) {
+      setError('emptyCart');
+      return;
+    }
+
+    const key = keyRef.current ?? newIdempotencyKey();
+    keyRef.current = key;
+
+    sendingRef.current = true;
+    setSending(true);
+    setLocked(true);
+
+    const request: OrderRequest = {
+      items: cart.map(({ product, quantity }) => ({
+        productId: product.id,
+        quantity,
+        removedIngredientIds: [],
+      })),
+      customerNote: note.trim(),
+    };
+
+    try {
+      const result = await sendOrder(request, key);
+      setOrder(result);
+      setCart([]);
+      setNote('');
+      keyRef.current = null;
+      setLocked(false);
+    } catch (err: unknown) {
+      if (isApiError(err) && err.status === 401) {
+        onSessionExpired(request);
+      } else if (isApiError(err) && (err.status === 400 || err.status === 409)) {
+        keyRef.current = null;
+        setLocked(false);
+        const fallback = err.status === 400 ? 'validationError' : 'orderError';
+        setError(messages[err.code ?? ''] ?? fallback);
+      } else {
+        // Sonucu belirsiz isteğin içeriği ve anahtarı tekrar için sabit kalır.
+        setError(isApiError(err) ? 'orderError' : 'retryOrder');
+      }
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
 
   return (
     <section className="cart-panel" aria-label={t('cart')}>
@@ -66,10 +148,43 @@ export function Cart({ cart, setCart, locked }: CartProps) {
 
       {cart.length === 0 && <p>{t('cartEmpty')}</p>}
 
+      <label htmlFor="customer-note">
+        {t('customerNote')}
+      </label>
+
+      <textarea
+        id="customer-note"
+        value={note}
+        maxLength={200}
+        disabled={locked}
+        onChange={(event) => setNote(event.target.value)}
+      />
+
       <div className="cart-total">
         <strong>{t('estimatedTotal')}</strong>
-        <strong>{formatMoney(cartTotal(cart))}</strong>
+        <strong className="num">
+          {formatMoney(cartTotal(cart))}
+        </strong>
       </div>
+
+      <button
+        type="button"
+        className="cart-submit"
+        disabled={sending}
+        onClick={submitOrder}
+      >
+        {sending ? t('sending') : t('sendOrder')}
+      </button>
+
+      {error && <p role="alert">{t(error)}</p>}
+
+      {order?.status === OrderStatus.PendingApproval && (
+        <div className="cart-success" role="status">
+          <strong>{t('pendingApproval')}</strong>
+          <p>{formatOrderNo(order.id)}</p>
+          <p>{formatMoney(order.total)}</p>
+        </div>
+      )}
     </section>
   );
 }

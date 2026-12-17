@@ -1,3 +1,5 @@
+import { useParams } from 'react-router-dom';
+import type { OrderRequest } from './orderApi';
 import { Cart } from './Cart';
 import { addToCart, type CartItem } from './cartUtils';
 import { useEffect, useState } from 'react';
@@ -16,11 +18,22 @@ import './translations';
 export function MenuContent() {
   const { t, i18n } = useTranslation('menu');
 
+  const { qrKey } = useParams();
+  const draftKey = 'kroren.orderDraft.' + qrKey;
+  const [initialNote, setInitialNote] = useState('');
   const [menu, setMenu] = useState<MenuResponse | null>(null);
   const [error, setError] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [locked, setLocked] = useState(false);
   const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
+
+  function saveDraft(request: OrderRequest) {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(request));
+    } catch {
+      // Tarayıcı depolamayı engellese de oturum hatası gösterilir.
+    }
+  }
 
   function localized(text: LocalizedText) {
     return text[lang]?.trim() || text.tr;
@@ -42,7 +55,30 @@ export function MenuContent() {
 
     getMenu(controller.signal)
       .then((result) => {
-        if (active) setMenu(result);
+        if (!active) return;
+        setMenu(result);
+        // 401 sonrası yalnız aynı masanın güncel menüsünden geri yükle.
+        try {
+          const raw = sessionStorage.getItem(draftKey);
+          if (!raw) return;
+          sessionStorage.removeItem(draftKey);
+          const draft: OrderRequest = JSON.parse(raw);
+          const products = result.categories.flatMap((category) => category.products);
+          let restored: CartItem[] = [];
+          for (const item of draft.items) {
+            const product = products.find((p) => p.id === item.productId);
+            if (!product?.isAvailable || !Number.isInteger(item.quantity)) continue;
+            for (let i = 0; i < Math.min(item.quantity, 20); i++) {
+              restored = addToCart(restored, product);
+            }
+          }
+          setCart(restored);
+          if (typeof draft.customerNote === 'string') {
+            setInitialNote(draft.customerNote.slice(0, 200));
+          }
+        } catch {
+          // Geçersiz taslak menünün açılmasını engellemez.
+        }
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -58,7 +94,7 @@ export function MenuContent() {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [draftKey]);
 
   if (error) return <p role="alert">{t(error)}</p>;
   if (!menu) return <p role="status">{t('loading')}</p>;
@@ -146,6 +182,8 @@ export function MenuContent() {
         </section>
       ))}
       <Cart
+        initialNote={initialNote}
+        onSessionExpired={saveDraft}
         cart={cart}
         setCart={setCart}
         locked={locked}
