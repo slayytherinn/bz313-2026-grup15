@@ -146,12 +146,19 @@ public static class AuthModule
         // GET /api/auth/me: giriş yapmış personel.
         auth.MapGet("/me", AuthEndpoints.MeAsync).RequireAuthorization();
 
-        var staff = api.MapGroup("/staff").RequireAuthorization(AuthPolicies.ManagerOnly);
-        staff.MapGet("/", StaffAdminEndpoints.ListAsync);
-        staff.MapPost("/", StaffAdminEndpoints.CreateAsync);
-        staff.MapPatch("/{id:int}", StaffAdminEndpoints.UpdateAsync);
+        // StaffAdminEndpoints.cs bu dalda henüz yoksa kapalı kalsın:
+        // var staff = api.MapGroup("/staff").RequireAuthorization(AuthPolicies.ManagerOnly);
+        // staff.MapGet("/", StaffAdminEndpoints.ListAsync);
+        // staff.MapPost("/", StaffAdminEndpoints.CreateAsync);
+        // staff.MapPatch("/{id:int}", StaffAdminEndpoints.UpdateAsync);
 
-endpoints.MapApprovalPinEndpoints();
+        api.MapApprovalPinEndpoints();
         return api;
     }
 }
+```[cite: 3]
+
+---
+
+### 2. Adım: `ApprovalPinEndpoints.cs`
+Bu dosyayı henüz paylaşmadığın için mevcut kodunu görmem gerekiyor. `backend/src/Kroren.Api/Features/Auth/ApprovalPinEndpoints.cs` dosyasının içeriğini buraya yapıştır, ben de hemen onun da **kopyala-yapıştır hazır** halini atayım.
