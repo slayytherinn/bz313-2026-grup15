@@ -1,0 +1,60 @@
+/* Kasa ekranı: solda siparişler, sağda masalar. Dar ekranda alt alta gelirler. */
+.kasa-page--home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .kasa-page--home {
+    grid-template-columns: 432px minmax(0, 1fr);
+    align-items: start;
+    max-width: 1280px;
+  }
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 96px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.table-tile strong {
+  font-size: var(--font-size-lg);
+}
+
+.table-tile--empty {
+  color: var(--color-text-muted);
+}
+
+.table-tile--occupied {
+  background: var(--color-success-soft);
+}
+
+.table-tile--haspendingorder {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-stripe);
+}
+
+.table-tile__call {
+  font-weight: 600;
+  color: var(--color-danger);
+}
