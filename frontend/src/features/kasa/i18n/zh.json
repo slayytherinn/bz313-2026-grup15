@@ -56,6 +56,7 @@
     "reloadFailed": "无法刷新餐桌，信息可能已过时。",
     "remaining": "待付 {{amount}}",
     "waiterCall": "正在呼叫服务员",
+    "inactive": "已停用",
     "status": {
       "Empty": "空闲",
       "Occupied": "使用中",
