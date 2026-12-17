@@ -1,9 +1,10 @@
 // Kasa ekranlarının canlı bağlantısı (docs/CONTRACT.md Bölüm 7). Bağlantı kurulamazsa yeniden denenir.
 
 import { getAuthToken } from '../../shared/api/client';
-import type { HubEvent } from '../../shared/contract';
+import { HubEvents, type HubEvent } from '../../shared/contract';
 import { createRealtimeConnection, startRealtime, type ConnectionStatus } from '../../shared/realtime/connection';
 import { checkSession } from './api';
+import { recordPrintJob } from './printAlertStore';
 
 /** Bağlantı hiç kurulamadıysa ya da SignalR denemeyi bıraktıysa bu kadar sonra yeniden denenir. */
 export const RETRY_MS = 5_000;
@@ -38,6 +39,8 @@ export function connectLive({ events, onStatus, onOnline }: LiveOptions): () => 
   for (const [event, handler] of Object.entries(events)) {
     connection.on(event, handler as (payload: unknown) => void);
   }
+  // Fiş uyarısı, kasiyer hangi kasa ekranında olursa olsun kaydedilir (H6).
+  connection.on(HubEvents.PrintJobStatusChanged, recordPrintJob);
   connect();
 
   return () => {
