@@ -1,6 +1,9 @@
 // Kasa ekranının API çağrıları (docs/CONTRACT.md Bölüm 5.3).
 import { apiRequest } from '../../shared/api/client';
-import { OrderStatus, type Bill, type Order, type Payment, type PaymentItem, type Table } from '../../shared/contract';
+import {
+  OrderStatus, WaiterCallStatus, type Bill, type Order, type Payment, type PaymentItem, type PrintJobStatusChangedPayload,
+  type Table, type WaiterCalledPayload,
+} from '../../shared/contract';
 
 /** Onay bekleyen siparişler; geliş sırasıyla, en eski en üstte (H5 AC2). */
 export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
@@ -11,6 +14,10 @@ export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
 /** Masalar; sunucu masa numarasına göre sıralar. Pasif masaları yalnızca yönetici görür (Bölüm 5.4). */
 export function getTables(signal: AbortSignal): Promise<Table[]> {
   return apiRequest<Table[]>('/tables', { signal });
+}
+
+export function getOrder(id: number, signal: AbortSignal): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}`, { signal });
 }
 
 /** Siparişi onaylar; sunucu mutfak fişini oluşturur (H3 AC1). */
@@ -57,9 +64,24 @@ export function recordPayment(
   return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
 }
 
+/** Basılamamış fişler; alanları PrintJobStatusChanged olayıyla aynıdır (Bölüm 8.2). */
+export function getFailedPrintJobs(signal: AbortSignal): Promise<PrintJobStatusChangedPayload[]> {
+  return apiRequest<PrintJobStatusChangedPayload[]>('/print-jobs/failed', { signal });
+}
+
 /** Basılamayan fişi yeniden yazıcıya gönderir (H6, Bölüm 8.2). */
 export function retryPrintJob(id: number): Promise<void> {
   return apiRequest<void>(`/print-jobs/${id}/retry`, { method: 'POST' });
+}
+
+/** Açık garson çağrıları (H7). Sözleşme yanıtı ayrıca yazmaz; alanlar WaiterCalled olayıyla aynı kabul edilir. */
+export function getWaiterCalls(signal: AbortSignal): Promise<WaiterCalledPayload[]> {
+  return apiRequest<WaiterCalledPayload[]>(`/waiter-calls?status=${WaiterCallStatus.Open}`, { signal });
+}
+
+/** Çağrıyı "ilgilenildi" diye kapatır (H7 AC3). */
+export function closeWaiterCall(callId: number): Promise<void> {
+  return apiRequest<void>(`/waiter-calls/${callId}/close`, { method: 'POST' });
 }
 
 /** Ödeme iptali ve düzeltmesinin ortak alanları; yönetici approvalPin göndermez (Bölüm 4, madde 38). */
