@@ -15,7 +15,7 @@ export function validatePrice(price: unknown): number {
 }
 
 function exceedsLimit(text: LocalizedText, limit: number) {
-  return Object.values(text).some(value => value !== undefined && value.length > limit);
+  return Object.values(text).some(value => value !== undefined && value.trim().length > limit);
 }
 
 export function validateProduct(input: {

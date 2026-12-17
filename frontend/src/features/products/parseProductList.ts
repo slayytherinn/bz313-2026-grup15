@@ -1,9 +1,8 @@
 import { isIngredient } from './ingredientApi';
-import type { AdminProduct } from './productApi';
+import type { AdminProduct, ProductInput } from './productApi';
 import { validateProduct } from './productValidation';
 
-export type EditableProduct = Pick<AdminProduct, 'id' | 'categoryId' | 'name' | 'price'>
-  & Partial<Pick<AdminProduct, 'description'>>;
+export type EditableProduct = ProductInput & Pick<AdminProduct, 'id'>;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -33,16 +32,22 @@ function parseRow(value: unknown) {
   if (ingredients !== undefined && (!Array.isArray(ingredients) || !ingredients.every(isIngredient))) {
     throw new Error('ingredients');
   }
-  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, ingredients };
-  if (!isBundle) return { ...row, parts: [] };
+  const { isFeatured, allergens } = value;
+  if (isFeatured !== undefined && typeof isFeatured !== 'boolean') throw new Error('isFeatured');
+  if (allergens !== undefined && (!Array.isArray(allergens) || !allergens.every(a => typeof a === 'string'))) {
+    throw new Error('allergens');
+  }
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, ingredients, isFeatured, allergens, isBundle };
+  if (!isBundle) return { ...row, parts: [], bundleItems: undefined };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
-  const parts = bundleItems.map((item: unknown) => {
+  const items = bundleItems.map((item: unknown) => {
     if (!record(item) || !integer(item.productId) || !integer(item.quantity)
       || item.quantity < 1 || item.quantity > 10) throw new Error('bundleItems');
-    return item.productId;
+    return { productId: item.productId, quantity: item.quantity };
   });
+  const parts = items.map(item => item.productId);
   if (new Set(parts).size !== parts.length) throw new Error('bundleItems');
-  return { ...row, parts };
+  return { ...row, parts, bundleItems: items };
 }
 
 // B5.4 · Geçici mock dizi döndürüyor. Tanınmayan yanıt boş liste sayılmaz.
