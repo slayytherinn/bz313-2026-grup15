@@ -2,7 +2,7 @@
 // değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
-import type { Order } from '../shared/contract';
+import type { Bill, Order } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
 export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
@@ -50,3 +50,19 @@ export const pendingOrder = {
       lineTotal: 35.0, isCancelled: false, removedIngredients: [] },
   ],
 } satisfies Order;
+
+/** Aynı siparişin onaylanmış hâliyle adisyon (Bölüm 5.5 ve 9): 100,00 TL nakit sonrası kalan 115,00 TL. */
+export const openBill = {
+  id: 310, tableNo: 7, status: 'Open', openedAt: '2026-12-05T16:42:00Z', closedAt: null,
+  items: pendingOrder.items.map((item) => ({
+    orderItemId: item.id, orderId: pendingOrder.id, productName: item.productName, unitPrice: item.unitPrice,
+    quantity: item.quantity, lineTotal: item.lineTotal, paidQuantity: 0, transferredFromTableNo: null,
+  })),
+  pendingOrders: [],
+  payments: [
+    { id: 7001, method: 'Cash', amount: 100.0, recordedAt: '2026-12-05T17:10:00Z',
+      recordedBy: { id: 2, fullName: 'Ayşe Kaya' }, items: [], correctedFromPaymentId: null,
+      cancelledAt: null, cancelledBy: null, cancelApprovedBy: null, cancelReason: null },
+  ],
+  total: 215.0, paid: 100.0, remaining: 115.0,
+} satisfies Bill;

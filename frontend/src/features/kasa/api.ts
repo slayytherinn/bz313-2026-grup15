@@ -1,6 +1,6 @@
 // Kasa ekranının API çağrıları (docs/CONTRACT.md Bölüm 5.3).
 import { apiRequest } from '../../shared/api/client';
-import { OrderStatus, type Order } from '../../shared/contract';
+import { OrderStatus, type Bill, type Order, type Payment, type PaymentItem } from '../../shared/contract';
 
 /** Onay bekleyen siparişler; geliş sırasıyla, en eski en üstte (H5 AC2). */
 export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
@@ -16,6 +16,45 @@ export function approveOrder(id: number): Promise<Order> {
 /** Siparişi nedeniyle reddeder; sipariş mutfağa gitmez (H3 AC2). */
 export function rejectOrder(id: number, reason: string): Promise<Order> {
   return apiRequest<Order>(`/orders/${id}/reject`, { method: 'POST', body: { reason } });
+}
+
+/** Bir satırın en fazla adedi (docs/CONTRACT.md Bölüm 1.3). */
+export const MAX_ITEM_QUANTITY = 20;
+
+/** Değişen satır ve yeni adedi; 0 satır iptalidir (Bölüm 4, madde 10). */
+export interface EditedLine {
+  orderItemId: number;
+  quantity: number;
+}
+
+/** Onay bekleyen ya da onaylanmış siparişin adetlerini düzeltir (H10). */
+export function editOrder(id: number, items: EditedLine[], reason: string): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}/items`, { method: 'PUT', body: { items, reason } });
+}
+
+/** Onaylanmış siparişi iptal eder; sunucu mutfağa iptal fişi gönderir (H10). */
+export function cancelOrder(id: number, reason: string): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } });
+}
+
+/** Adisyon: satırlar, ödemeler, toplam, ödenen ve kalan (H4). */
+export function getBill(id: string, signal?: AbortSignal): Promise<Bill> {
+  return apiRequest<Bill>(`/bills/${id}`, { signal });
+}
+
+/** Tutar ya da ürün listesi; ikisi birlikte gönderilemez (Bölüm 4, madde 40). */
+export type PaymentRequest = Pick<Payment, 'method'> & ({ amount: number } | { items: PaymentItem[] });
+
+/** Ödeme kaydeder; aynı anahtarla tekrar gönderilirse ilk kaydın yanıtı döner (H4). */
+export function recordPayment(
+  billId: number, body: PaymentRequest, idempotencyKey: string,
+): Promise<{ payment: Payment; bill: Bill }> {
+  return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
+}
+
+/** Seçilen satırların tutarı; hiçbir şey kaydetmez. */
+export function quotePayment(billId: number, items: PaymentItem[], signal: AbortSignal): Promise<{ amount: number }> {
+  return apiRequest(`/bills/${billId}/payment-quote`, { method: 'POST', body: { items }, signal });
 }
 
 /**

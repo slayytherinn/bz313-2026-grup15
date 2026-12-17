@@ -1,18 +1,24 @@
 // /kasa · Onay bekleyen siparişler (H5, #127).
-// Onay ve ret (H3, #142) OrderActions'ta; düzeltme H10 göreviyle aynı karta eklenir.
+// Onay, ret (H3, #142) ve düzeltme (H10) OrderActions'ta.
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
+import { canManageOrders } from '../auth/access';
+import { useAuth } from '../auth/AuthProvider';
+import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
 import { usePendingOrders } from './usePendingOrders';
 import './kasa.css';
+import './bill.css';
 import './translations';
 
 export function KasaPage() {
   const { t } = useTranslation('kasa');
+  const { user } = useAuth();
   const { orders, online, failed, reload, settle } = usePendingOrders();
   const [alreadyDecided, setAlreadyDecided] = useState<Order | null>(null);
   const now = useNow();
@@ -30,9 +36,7 @@ export function KasaPage() {
           {t('pendingTitle')}
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
-        <p className={`connection connection--${online ? 'online' : 'reconnecting'}`} role="status">
-          {online !== null && t(online ? 'online' : 'reconnecting')}
-        </p>
+        <ConnectionBadge online={online} />
         {failed && (
           <div className="load-error" role="alert">
             <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>
@@ -52,11 +56,14 @@ export function KasaPage() {
             {orders.map((order) => (
               <li key={order.id}>
                 <OrderCard order={order} now={now}>
-                  <OrderActions
-                    order={order}
-                    onDecided={() => settle(order.id)}
-                    onAlreadyDecided={() => handleAlreadyDecided(order)}
-                  />
+                  {user && canManageOrders(user.role) && (
+                    <OrderActions
+                      order={order}
+                      onDecided={() => settle(order.id)}
+                      onEdited={reload}
+                      onAlreadyDecided={() => handleAlreadyDecided(order)}
+                    />
+                  )}
                 </OrderCard>
               </li>
             ))}
@@ -95,6 +102,7 @@ function OrderCard({ order, now, children }: { order: Order; now: number; childr
         <span>{t('total')}</span>
         <strong>{formatMoney(order.total)}</strong>
       </footer>
+      <Link className="order-card__bill" to={`/kasa/adisyon/${order.billId}`}>{t('openBill')}</Link>
       {children}
     </article>
   );
