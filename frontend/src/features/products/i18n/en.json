@@ -1,4 +1,11 @@
 {
+  "ingredients": "Ingredients",
+  "ingredient": "Ingredient",
+  "newIngredient": "New ingredient",
+  "inactive": "Inactive",
+  "active": "Active",
+  "removable": "Removable",
+  "ingredientName": "Enter the Turkish ingredient name.",
   "image": "Image",
   "upload": "Upload",
   "invalidImage": "Choose a JPEG or PNG up to 2 MB.",

@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getProducts } from './productApi';
+import { IngredientPanel } from './IngredientPanel';
 import { ProductImage } from './ProductImage';
 import { ProductActions } from './ProductActions';
 import { ProductForm } from './ProductForm';
@@ -23,6 +24,8 @@ export function ProductList() {
   const [attempt, setAttempt] = useState(0);
   const [form, setForm] = useState<'create' | EditableProduct>();
   const [saved, setSaved] = useState(false);
+  const [ingredientId, setIngredientId] = useState<number>();
+  const editing = !!form || ingredientId !== undefined;
 
   function refresh() {
     setRows(undefined);
@@ -55,7 +58,7 @@ export function ProductList() {
           setSaved(true);
           refresh();
         }} /> : categories.length > 0 && (
-        <button type="button" className="product-add" onClick={() => {
+        <button type="button" className="product-add" disabled={editing} onClick={() => {
           setSaved(false);
           setForm('create');
         }}>{t('add')}</button>
@@ -68,7 +71,7 @@ export function ProductList() {
         : <div className="product-layout">
           <div role="group" aria-label={t('categories')}>
             {[undefined, ...categories].map(id => (
-              <button type="button" key={id ?? 'all'} aria-pressed={category === id}
+              <button type="button" key={id ?? 'all'} disabled={editing} aria-pressed={category === id}
                 onClick={() => setCategory(id)}>
                 {id === undefined ? t('all') : label(id)}
                 <span>{id === undefined ? products.length : products.filter(p => p.categoryId === id).length}</span>
@@ -85,13 +88,21 @@ export function ProductList() {
                   {p.isSoldOut ? <span className="sold">{t('sold')}</span>
                     : p.isOnMenu && <span>{t(p.unavailable ? 'unavailable' : 'available')}</span>}
                   <ProductActions product={p} name={pickLocalized(p.name, i18n.language)}
-                    disabled={!!form} refresh={() => { setSaved(false); refresh(); }} />
-                  <button type="button" disabled={!!form}
+                    disabled={editing} refresh={() => { setSaved(false); refresh(); }} />
+                  {!p.parts.length && p.ingredients && (
+                    <button type="button" disabled={editing} aria-label={t('ingredients') + ' · ' + pickLocalized(p.name, i18n.language)}
+                      onClick={() => { setSaved(false); setIngredientId(p.id); }}>{t('ingredients')}</button>
+                  )}
+                  <button type="button" disabled={editing}
                     aria-label={t('editName', { name: pickLocalized(p.name, i18n.language) })}
                     onClick={() => { setSaved(false); setForm(p); }}>{t('edit')}</button>
                 </div>
                 <ProductImage id={p.id} imageUrl={p.imageUrl} name={pickLocalized(p.name, i18n.language)}
-                  disabled={!!form} refresh={() => { setSaved(false); refresh(); }} />
+                  disabled={editing} refresh={() => { setSaved(false); refresh(); }} />
+                {ingredientId === p.id && p.ingredients && (
+                  <IngredientPanel productId={p.id} items={p.ingredients} onClose={() => setIngredientId(undefined)}
+                    onSaved={() => { setIngredientId(undefined); setSaved(true); refresh(); }} />
+                )}
               </li>
             ))}
           </ul>

@@ -40,6 +40,9 @@
 .product-image input { display: block; max-width: 100%; }
 .product-image label { min-width: 0; }
 .product-image button { width: auto; }
+.product-layout .product-create { grid-column: 1 / -1; min-width: 0; }
+.product-layout .product-create button { display: inline-flex; width: auto; margin: .25rem; }
+.product-create fieldset > label { display: inline-flex; gap: .5rem; padding: .75rem; }
 .product-state button { width: auto; font-weight: 600; }
 .product-state button:disabled { cursor: default; color: var(--color-text-muted); }
 .product-state span {
