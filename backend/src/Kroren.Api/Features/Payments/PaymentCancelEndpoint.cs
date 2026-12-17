@@ -8,6 +8,7 @@ using Kroren.Api.Shared.Contract;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Payments;
 
@@ -117,6 +118,7 @@ public static class PaymentCancelEndpoint
         {
             loggers.CreateLogger("Kroren.Payments").LogWarning(ex, "Ödeme {PaymentId} iptali için olay gönderilemedi.", payment.Id);
         }
+        await TableEvents.PublishAsync(db, notifier, loggers, [bill.TableId], ct);
 
         return Results.Ok(new CancelPaymentResponse(billDto.Payments.Single(p => p.Id == payment.Id), billDto));
     }

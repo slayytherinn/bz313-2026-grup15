@@ -4,6 +4,7 @@ using Kroren.Api.Data.Entities;
 using Kroren.Api.Features.Common;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Orders;
 
@@ -96,6 +97,7 @@ public static class CashierOrderEndpoints
                 new OrderStatusChangedPayload(id, order.Bill.Table.No, OrderStatus.Approved, PrintJobStatus.Pending), ct);
             await notifier.PrintJobCreatedAsync(printPayload, ct);
         });
+        await TableEvents.PublishAsync(db, notifier, loggers, [order.Bill.TableId], ct);
 
         return Results.Ok(await OrderMapper.LoadAsync(db, id, ct));
     }
@@ -158,6 +160,7 @@ public static class CashierOrderEndpoints
 
         await NotifyAsync(loggers, id, () => notifier.OrderStatusChangedAsync(order.Bill.TableId,
             new OrderStatusChangedPayload(id, order.Bill.Table.No, OrderStatus.Rejected, null), ct));
+        await TableEvents.PublishAsync(db, notifier, loggers, [order.Bill.TableId], ct);
 
         return Results.Ok(await OrderMapper.LoadAsync(db, id, ct));
     }

@@ -1,18 +1,28 @@
-// Ret nedeni alanı (H3 AC2, #142). Neden zorunlu, 3–200 karakter (docs/CONTRACT.md Bölüm 1.3).
+// Neden alanı: ret (H3 AC2), düzeltme ve iptal (H10). Neden zorunlu, 3–200 karakter (docs/CONTRACT.md Bölüm 1.3).
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const MIN_LENGTH = 3;
 const MAX_LENGTH = 200;
 
 interface Props {
+  label: string;
+  submitLabel: string;
+  /** Ret ve iptal kırmızı, düzeltme yeşil düğmeyle gönderilir. */
+  submitStyle?: 'approve' | 'reject';
   busy: boolean;
+  /** Neden dışında bir eksik varsa gönderilemez. */
+  disabled?: boolean;
   onSubmit: (reason: string) => void;
   onCancel: () => void;
+  /** Neden alanının üstünde görünür. */
+  children?: ReactNode;
 }
 
-export function RejectForm({ busy, onSubmit, onCancel }: Props) {
+export function ReasonForm({
+  label, submitLabel, submitStyle = 'reject', busy, disabled = false, onSubmit, onCancel, children,
+}: Props) {
   const { t } = useTranslation('kasa');
   const [reason, setReason] = useState('');
   const [tooShort, setTooShort] = useState(false);
@@ -25,11 +35,12 @@ export function RejectForm({ busy, onSubmit, onCancel }: Props) {
   }
 
   return (
-    <form className="reject-form" onSubmit={handleSubmit} noValidate>
+    <form className="reason-form" onSubmit={handleSubmit} noValidate>
+      {children}
       <label>
-        {t('rejectReason')}
+        {label}
         <textarea
-          autoFocus
+          autoFocus={!children}
           rows={2}
           maxLength={MAX_LENGTH}
           value={reason}
@@ -39,7 +50,9 @@ export function RejectForm({ busy, onSubmit, onCancel }: Props) {
       </label>
       {tooShort && <p className="order-actions__error" role="alert">{t('reasonTooShort')}</p>}
       <div className="order-actions__row">
-        <button type="submit" className="order-actions__reject" disabled={busy}>{t('rejectConfirm')}</button>
+        <button type="submit" className={`order-actions__${submitStyle}`} disabled={busy || disabled}>
+          {submitLabel}
+        </button>
         <button type="button" disabled={busy} onClick={onCancel}>{t('rejectCancel')}</button>
       </div>
     </form>
