@@ -16,6 +16,11 @@ export function getTables(signal: AbortSignal): Promise<Table[]> {
   return apiRequest<Table[]>('/tables', { signal });
 }
 
+/** Süzülmüş siparişler, yeniden eskiye. query: "date=2026-12-05&tableNo=7"; gün, iş günüdür (Bölüm 1). */
+export function getOrdersBy(query: string, signal: AbortSignal): Promise<Order[]> {
+  return apiRequest<Order[]>(`/orders?${query}`, { signal });
+}
+
 export function getOrder(id: number, signal: AbortSignal): Promise<Order> {
   return apiRequest<Order>(`/orders/${id}`, { signal });
 }
