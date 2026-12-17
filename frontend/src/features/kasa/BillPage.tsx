@@ -13,6 +13,7 @@ import { BillOrders } from './BillOrders';
 import { BillPayments } from './BillPayments';
 import { ConnectionBadge } from './ConnectionBadge';
 import { PaymentPanel } from './PaymentPanel';
+import { PrintAlerts } from './PrintAlerts';
 import { TransferPanel } from './TransferPanel';
 import { useBill } from './useBill';
 import './kasa.css';
@@ -34,6 +35,7 @@ function BillScreen({ billId }: { billId: string }) {
     <div className="kasa-page">
       <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
       <ConnectionBadge online={online} />
+      <PrintAlerts />
       {error === 'notFound' && <p className="load-error" role="alert">{t('bill.notFound')}</p>}
       {error === 'failed' && (
         <div className="load-error" role="alert">
