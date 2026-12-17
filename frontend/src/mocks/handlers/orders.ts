@@ -1,7 +1,7 @@
 // Sahte API: kasa siparişleri (docs/CONTRACT.md Bölüm 5.3).
 import { http, HttpResponse } from 'msw';
 import type { Order } from '../../shared/contract';
-import { orderHistory, pendingOrder } from '../data';
+import { orderHistory, pendingOrder, tableSummaries } from '../data';
 
 const problem = (status: number, code: string) => HttpResponse.json({ status, code }, { status });
 
@@ -26,6 +26,8 @@ export function createOrderHandlers() {
   let order: Order = pendingOrder;
 
   return [
+    http.get('/api/tables', () => HttpResponse.json(tableSummaries)),
+
     http.get('/api/orders', ({ request }) => {
       const status = new URL(request.url).searchParams.get('status');
       return HttpResponse.json(!status || status === order.status ? [order] : []);

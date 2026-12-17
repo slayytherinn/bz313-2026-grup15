@@ -48,6 +48,20 @@
     "network": "无法连接服务器。如果未看到更改，请重试。",
     "failed": "无法确认更改。如果未看到更改，请重试。"
   },
+  "tables": {
+    "title": "餐桌",
+    "loading": "正在加载餐桌…",
+    "empty": "没有餐桌。",
+    "loadFailed": "无法加载餐桌。",
+    "reloadFailed": "无法刷新餐桌，信息可能已过时。",
+    "remaining": "待付 {{amount}}",
+    "waiterCall": "正在呼叫服务员",
+    "status": {
+      "Empty": "空闲",
+      "Occupied": "使用中",
+      "HasPendingOrder": "有待确认订单"
+    }
+  },
   "paymentChange": {
     "correct": "更正付款",
     "cancel": "取消付款",

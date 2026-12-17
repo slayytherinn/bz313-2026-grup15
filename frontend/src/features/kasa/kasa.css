@@ -1,4 +1,4 @@
-/* Kasa ekranı (H5): soldaki sipariş sütunu. Sağdaki masalar paneli H4 göreviyle gelir. */
+/* Kasa ekranı (H5): sipariş sütunu. Masalar paneli tables.css'te. */
 .kasa-page {
   max-width: 480px;
   padding: var(--space-6);
