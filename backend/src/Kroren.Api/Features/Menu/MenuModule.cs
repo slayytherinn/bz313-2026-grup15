@@ -22,6 +22,12 @@ public static class MenuModule
         // GET /api/public/menu: masa oturumuyla müşteri menüsü (H1; Bölüm 5.1).
         api.MapGet("/public/menu", PublicMenuEndpoint.GetAsync).RequireAuthorization(AuthPolicies.TableSession);
 
+        // Kategori yönetimi: yalnızca Manager (Bölüm 5.4).
+        var categories = api.MapGroup("/categories").RequireAuthorization(AuthPolicies.ManagerOnly);
+        categories.MapGet("", CategoryEndpoints.ListAsync);
+        categories.MapPost("", CategoryEndpoints.CreateAsync);
+        categories.MapPut("/{id:int}", CategoryEndpoints.UpdateAsync);
+
         return api;
     }
 }
