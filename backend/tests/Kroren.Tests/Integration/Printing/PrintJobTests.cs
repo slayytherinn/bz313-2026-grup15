@@ -391,6 +391,49 @@ public class PrintJobTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFa
         public Task PaymentCancelledAsync(PaymentCancelledPayload payload, CancellationToken ct = default) => Task.CompletedTask;
     }
 
+    // ─── GET /api/print-jobs/failed ──────────────────────────────────────────
+
+    [Fact(DisplayName = "H6 · GET /api/print-jobs/failed → 200, Failed işler listelenir")]
+    [Trait("Hikaye", "H6"), Trait("Tur", "Entegrasyon")]
+    public async Task GetFailedJobs_ReturnsList()
+    {
+        // Verilen — Failed bir iş oluştur
+        var jobId = await PendingJobAsync();
+        var printer = await PrinterClientAsync();
+        await printer.PostAsJsonAsync($"/api/print-jobs/{jobId}/result",
+            new { success = false, error = "Kağıt bitti" });
+
+        var cashier = await CashierClientAsync();
+
+        // Ne zaman
+        var response = await cashier.GetAsync("/api/print-jobs/failed");
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var jobs = await ReadJsonAsync(response);
+        Assert.True(jobs.GetArrayLength() >= 1);
+        Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("printJobId").GetInt32() == jobId);
+        Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("lastError").GetString() == "Kağıt bitti");
+    }
+
+    [Fact(DisplayName = "H6 · GET /api/print-jobs/failed → 401 token yok")]
+    [Trait("Hikaye", "H6"), Trait("Tur", "Entegrasyon")]
+    public async Task GetFailedJobs_WithoutToken_Returns401()
+    {
+        var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/print-jobs/failed");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "H6 · GET /api/print-jobs/failed → 403 Printer erişemez")]
+    [Trait("Hikaye", "H6"), Trait("Tur", "Entegrasyon")]
+    public async Task GetFailedJobs_WithPrinter_Returns403()
+    {
+        var printer = await PrinterClientAsync();
+        var response = await printer.GetAsync("/api/print-jobs/failed");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     private static HttpClient Client(WebApplicationFactory<Program> app, string token)
     {
         var client = app.CreateClient();

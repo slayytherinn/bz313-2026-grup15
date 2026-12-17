@@ -7,6 +7,8 @@ import './translations';
 
 const LINKS = [
   { to: '/yonetim/masalar', label: 'tables' },
+  { to: '/yonetim/personel', label: 'staff' },
+  { to: '/yonetim/rapor', label: 'daily' },
   { to: '/kasa', label: 'kasa' },
 ] as const;
 
