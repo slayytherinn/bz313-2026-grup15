@@ -62,6 +62,11 @@ export function Cart({
       return;
     }
 
+    if (cart.some(item => !item.product.isAvailable)) {
+      setError('productUnavailable');
+      return;
+    }
+
     const key = keyRef.current ?? newIdempotencyKey();
     keyRef.current = key;
 
@@ -113,6 +118,7 @@ export function Cart({
           <div className="cart-item" key={item.product.id}>
             <div>
               <strong>{name}</strong>
+              {!item.product.isAvailable && <p>{t('productUnavailable')}</p>}
               <p>{formatMoney(item.product.price * item.quantity)}</p>
             </div>
             <div className="cart-controls">
@@ -127,7 +133,7 @@ export function Cart({
               <span>{item.quantity}</span>
               <button
                 type="button"
-                disabled={locked || item.quantity >= 20}
+                disabled={locked || !item.product.isAvailable || item.quantity >= 20}
                 aria-label={t('increase', { name })}
                 onClick={() => setCart((prev) => addToCart(prev, item.product))}
               >
