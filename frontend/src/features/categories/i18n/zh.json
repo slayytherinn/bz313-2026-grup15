@@ -8,5 +8,12 @@
   "chinese": "中文",
   "forbidden": "您没有操作权限。",
   "unauthorized": "请登录。",
-  "connectionError": "无法加载分类。"
+  "connectionError": "无法加载分类。",
+  "add": "新建分类",
+  "edit": "编辑",
+  "actions": "操作",
+  "save": "保存",
+  "cancel": "取消",
+  "invalidCategory": "请检查分类信息。",
+  "saveError": "无法保存分类。"
 }
