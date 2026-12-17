@@ -27,8 +27,10 @@ export function createOrderHandlers() {
 
   return [
     http.get('/api/orders', ({ request }) => {
-      const status = new URL(request.url).searchParams.get('status');
-      return HttpResponse.json(!status || status === order.status ? [order] : []);
+      const asked = new URL(request.url).searchParams;
+      const matches = (name: string, value: string | number) => !asked.has(name) || asked.get(name) === String(value);
+      const found = matches('status', order.status) && matches('date', '2026-12-05') && matches('tableNo', order.tableNo);
+      return HttpResponse.json(found ? [order] : []);
     }),
 
     http.post('/api/orders/:id/approve', ({ params }) => {
