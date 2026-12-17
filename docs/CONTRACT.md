@@ -1,6 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.9 (taslak) · **Tarih:** 17.12.2026
+> **Sürüm:** 0.10 (taslak) · **Tarih:** 17.12.2026
+> **0.10'daki değişiklikler:** `Table` nesnesine `isActive` eklendi (Bölüm 5.5): yönetici listesinde pasif masa ayırt edilir. Uç noktalar, ortak değerler, hata kodları ve SignalR olaylarının adları değişmedi.
 > **0.9'daki değişiklikler:** `GET /api/public/orders` yanıtı tanımlandı (H13, #181): masanın açık adisyonundaki siparişler, eskiden yeniye `Order` listesi (Bölüm 5.1). Düzeltme ve sipariş iptalinin yanıt kodlarına 400, 401 ve 404 eklendi (Bölüm 5.3). `Order.total` tanımı düzeltildi: iptal edilmemiş satırların toplamı (Bölüm 5.5). Adisyon kilidi kararı işlendi; onay bekleyen siparişlerin iş günü sınırı açık karar olarak eklendi (Bölüm 11). Uç nokta eklenmedi, yol değişmedi.
 > **0.8'deki değişiklikler:** Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (H10, #124): onaylı siparişte sipariş iptali, onay bekleyen siparişte ret kullanılır (Bölüm 4, madde 10; Bölüm 5.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.7'deki değişiklikler:** Yönetici için iptal listesi eklendi (H16, #84): bir iş gününde iptal edilen siparişler ve ödemeler, geçmiş günler dahil (Bölüm 5.4). 1 yeni uç nokta; mevcut uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
@@ -654,8 +655,9 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 
 **Table** (`GET /api/tables` listesinin öğesi)
 ```json
-{ "id": 7, "no": 7, "status": "HasPendingOrder", "openBillId": 310, "total": 215.00, "remaining": 115.00, "hasOpenWaiterCall": false }
+{ "id": 7, "no": 7, "status": "HasPendingOrder", "openBillId": 310, "total": 215.00, "remaining": 115.00, "hasOpenWaiterCall": false, "isActive": true }
 ```
+`isActive`: pasif masada `false` olur (Bölüm 4, madde 18); pasif masalar listede yalnızca yöneticiye gelir (Bölüm 5.4).
 
 ---
 

@@ -56,6 +56,7 @@ const paymentItemKeys = { orderItemId: true, quantity: true } satisfies Keys<Pay
 
 const tableKeys = {
   id: true, no: true, status: true, openBillId: true, total: true, remaining: true, hasOpenWaiterCall: true,
+  isActive: true,
 } satisfies Keys<Table>;
 
 describe('Sözleşme · yanıt nesnelerinin alanları arka uçla aynı', () => {

@@ -150,6 +150,22 @@ public class TableListTests(KrorenApiFactory factory) : IClassFixture<KrorenApiF
         Assert.DoesNotContain(asCashier, t => t.GetProperty("id").GetInt32() == table.Id);
     }
 
+    [Theory(DisplayName = "B5.5 · Masanın aktifliği isActive alanında gelir")]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Kural", "B5.5"), Trait("Tur", "Entegrasyon")]
+    public async Task IsActive_IsReturned(bool active)
+    {
+        // Verilen
+        var table = await ArrangeAsync(active: active);
+
+        // Ne zaman
+        var row = Find(await ListAsync(await StaffAsync(StaffRole.Manager)), table.Id);
+
+        // O zaman
+        Assert.Equal(active, row.GetProperty("isActive").GetBoolean());
+    }
+
     [Fact(DisplayName = "Masalar masa numarasına göre sıralı gelir")]
     [Trait("Tur", "Entegrasyon")]
     public async Task Tables_AreOrderedByNo()

@@ -80,6 +80,6 @@ export const openBill = {
 
 /** Masalar (Bölüm 5.5): Masa 7'nin adisyonu açık, Masa 3 boş. */
 export const tableSummaries = [
-  { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false },
-  { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false },
+  { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false, isActive: true },
+  { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false, isActive: true },
 ] satisfies Table[];
