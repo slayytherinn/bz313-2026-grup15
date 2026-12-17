@@ -7,6 +7,7 @@ import { newIdempotencyKey } from '../../shared/api/client';
 import { formatMoney } from '../../shared/api/format';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { BillStatus, ErrorCodes, PaymentMethod, type Bill } from '../../shared/contract';
+import { amountText, parseAmount } from './amount';
 import { recordPayment, type PaymentRequest } from './api';
 import { ItemPicker, unpaidQuantity, type Selection } from './ItemPicker';
 import { useQuote } from './useQuote';
@@ -116,7 +117,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
                 <input inputMode="decimal" autoComplete="off" value={text} disabled={busy}
                   onChange={(event) => setText(event.target.value)} />
               </label>
-              <button type="button" disabled={busy} onClick={() => setText(String(bill.remaining).replace('.', ','))}>
+              <button type="button" disabled={busy} onClick={() => setText(amountText(bill.remaining))}>
                 {t('bill.pay.all')}
               </button>
             </>
@@ -143,12 +144,6 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
       )}
     </section>
   );
-}
-
-/** "100", "100,5" ve "100.50" geçerlidir. "1.150" belirsiz olduğu için (1150 mi, 1,15 mi) kabul edilmez. */
-function parseAmount(text: string): number | null {
-  if (!/^\d+([.,]\d{1,2})?$/.test(text.trim())) return null;
-  return Number(text.trim().replace(',', '.')) || null;
 }
 
 function messageFor(error: unknown): Message {
