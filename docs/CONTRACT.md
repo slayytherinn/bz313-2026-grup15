@@ -1,6 +1,7 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.10 (taslak) · **Tarih:** 17.12.2026
+> **Sürüm:** 0.11 (taslak) · **Tarih:** 17.12.2026
+> **0.11'deki değişiklikler:** Personel uç noktalarının gövdeleri ve yanıtları tanımlandı (Bölüm 5.4); ad soyad sınırı eklendi, kullanıcı adındaki harfler netleşti (Bölüm 1.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.10'daki değişiklikler:** `Table` nesnesine `isActive` eklendi (Bölüm 5.5): yönetici listesinde pasif masa ayırt edilir. Uç noktalar, ortak değerler, hata kodları ve SignalR olaylarının adları değişmedi.
 > **0.9'daki değişiklikler:** `GET /api/public/orders` yanıtı tanımlandı (H13, #181): masanın açık adisyonundaki siparişler, eskiden yeniye `Order` listesi (Bölüm 5.1). Düzeltme ve sipariş iptalinin yanıt kodlarına 400, 401 ve 404 eklendi (Bölüm 5.3). `Order.total` tanımı düzeltildi: iptal edilmemiş satırların toplamı (Bölüm 5.5). Adisyon kilidi kararı işlendi; onay bekleyen siparişlerin iş günü sınırı açık karar olarak eklendi (Bölüm 11). Uç nokta eklenmedi, yol değişmedi.
 > **0.8'deki değişiklikler:** Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (H10, #124): onaylı siparişte sipariş iptali, onay bekleyen siparişte ret kullanılır (Bölüm 4, madde 10; Bölüm 5.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
@@ -148,7 +149,8 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Ürün ve kategori adı | `tr` zorunlu, her dil en fazla 100 karakter |
 | Ürün açıklaması | Her dil en fazla 500 karakter |
 | Ürün görseli | JPEG veya PNG, en fazla 2 MB |
-| Kullanıcı adı | 3–32 karakter; harf, rakam, nokta, alt çizgi; benzersiz |
+| Kullanıcı adı | 3–32 karakter; İngilizce harf (a–z, A–Z), rakam, nokta, alt çizgi; benzersiz |
+| Ad soyad (personel) | 1–100 karakter |
 | Parola | En az 8 karakter |
 | Yönetici onay PIN'i | Tam 4 rakam |
 
@@ -504,6 +506,12 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 Ürün ve masa silme uç noktası **yoktur** (`DELETE` yazılmaz); ikisi de pasifleştirilir.
 
 `GET /api/tables` (Bölüm 5.3) yöneticiye pasif masaları da döner; diğer rollere yalnızca aktif masaları.
+
+**`GET /api/staff`** — 200: personel listesi (kapatılmış hesaplar dahil)
+```json
+[ { "id": 2, "username": "kasa1", "fullName": "Ayşe Kaya", "role": "Cashier", "isActive": true } ]
+```
+**`POST /api/staff`** isteği `{ "username": "kasa2", "fullName": "Deniz Ak", "role": "Cashier", "password": "..." }`; dört alan da zorunludur. 201 ve `PATCH /api/staff/{id}` 200 yanıtı, listedeki personel nesnesidir. Kullanıcı adı sonradan değişmez. Parola ve onay PIN'i hiçbir yanıtta dönmez. `PUT /api/staff/me/approval-pin` 204 döner.
 
 **`GET /api/orders/{id}/history`** — 200
 ```json
