@@ -4,6 +4,7 @@ import { formatMoney } from '../../shared/api/format';
 import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
+import { getCategories, type Category } from '../categories/categoryApi';
 import { getProducts } from './productApi';
 import { IngredientPanel } from './IngredientPanel';
 import { ProductImage } from './ProductImage';
@@ -17,7 +18,8 @@ import './ProductList.css';
 
 registerTranslations('products', { tr, en, zh });
 
-export function ProductList() {
+export function ProductList({ staff = false }: { staff?: boolean }) {
+  const [categories, setCategories] = useState<Category[]>([]);
   const { t, i18n } = useTranslation('products');
   const [rows, setRows] = useState<ReturnType<typeof parseProductList> | 'error'>();
   const [category, setCategory] = useState<number>();
@@ -35,8 +37,10 @@ export function ProductList() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    getProducts(signal).then(parseProductList).then(data => {
-      if (!signal.aborted) setRows(data);
+    Promise.all([getProducts(signal).then(parseProductList), getCategories(signal)]).then(([data, options]) => {
+      if (signal.aborted) return;
+      setCategories(options);
+      setRows(data);
     }).catch(() => {
       if (!signal.aborted) setRows('error');
     });
@@ -44,12 +48,15 @@ export function ProductList() {
   }, [attempt]);
 
   const products = Array.isArray(rows) ? rows : [];
-  const categories = [...new Set(products.map(p => p.categoryId))].sort((a, b) => a - b);
+  const ids = categories.map(c => c.id);
   const visible = products.filter(p => category === undefined || p.categoryId === category);
-  const label = (id: number) => t('category', { id });
+  const label = (id: number) => {
+    const option = categories.find(c => c.id === id);
+    return option ? pickLocalized(option.name, i18n.language) : t('category', { id });
+  };
   return (
     <section className="product-list" aria-label={t('title')}>
-      <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
+      <header><h1>{t('title')}</h1>{!staff && <LanguageSwitcher />}</header>
       {saved && <p role="status">{t('saved')}</p>}
       {form ? <ProductForm categories={categories} category={category} products={products}
         product={form === 'create' ? undefined : form}
@@ -58,7 +65,7 @@ export function ProductList() {
           setCategory(undefined);
           setSaved(true);
           refresh();
-        }} /> : categories.length > 0 && (
+        }} /> : Array.isArray(rows) && categories.length > 0 && (
         <button type="button" className="product-add" disabled={editing} onClick={() => {
           setSaved(false);
           setForm('create');
@@ -68,10 +75,10 @@ export function ProductList() {
         : rows === 'error' ? <div role="alert">
           {t('error')} <button type="button" onClick={refresh}>{t('retry')}</button>
         </div>
-        : !rows.length ? <><p role="status">{t('empty')}</p><p>{t('noCategories')}</p></>
+        : !rows.length ? <><p role="status">{t('empty')}</p>{!categories.length && <p>{t('noCategories')}</p>}</>
         : <div className="product-layout">
           <div role="group" aria-label={t('categories')}>
-            {[undefined, ...categories].map(id => (
+            {[undefined, ...ids].map(id => (
               <button type="button" key={id ?? 'all'} disabled={editing} aria-pressed={category === id}
                 onClick={() => setCategory(id)}>
                 {id === undefined ? t('all') : label(id)}

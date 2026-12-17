@@ -59,6 +59,7 @@ it('B1 · dil değiştiğinde çok dilli alanlar korunur ve doğru gönderilir',
   await screen.findByText('产品已保存。');
   expect(received).toHaveBeenCalledWith({
     name: { tr: 'Çay', en: 'Tea', zh: '茶' }, description: { tr: 'Sıcak', en: 'Hot', zh: '热' },
+    isBundle: false, isFeatured: false, allergens: [],
     price: 15.75, categoryId: 3,
   });
 });

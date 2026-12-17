@@ -4,7 +4,7 @@ import { isIngredientInput, type Ingredient } from '../../features/products/ingr
 import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
-import { products, staff } from '../data';
+import { categories, products, staff } from '../data';
 
 type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'> & { ingredients?: Ingredient[] };
 
@@ -111,7 +111,7 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isS
   const value = body?.[field];
   if (typeof value !== 'boolean') return problem(400, ErrorCodes.ValidationFailed);
   records[index] = { ...records[index], [field]: value };
-  return new HttpResponse(null, { status: 204 });
+  return HttpResponse.json(records[index]);
 }
 
 // Geçici okuma modeli: pasif malzemeler de GET /products içinde gelir.
@@ -132,6 +132,8 @@ async function writeIngredient(request: Request, id: number, update: boolean) {
 }
 
 export const productHandlers = [
+  // Kategori yönetimi handler'ı birleşene kadar ortak deneme verisini kullan.
+  http.get('/api/categories', ({ request }) => checkManager(request) ?? HttpResponse.json(categories)),
   http.post('/api/products/:id/ingredients', ({ request, params }) => writeIngredient(request, Number(params.id), false)),
   http.put('/api/ingredients/:id', ({ request, params }) => writeIngredient(request, Number(params.id), true)),
   http.post('/api/products/:id/image', async ({ params, request }) => {

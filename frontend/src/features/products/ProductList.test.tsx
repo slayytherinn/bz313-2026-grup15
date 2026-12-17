@@ -41,7 +41,7 @@ it('B5.4 · kategori seçilince yalnız o kategorinin ürünlerini gösterir', a
   // Verilen
   render(<ProductList />);
   // Ne zaman
-  fireEvent.click(await screen.findByRole('button', { name: /Kategori #3/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /İçecekler/ }));
   // O zaman
   expect(screen.getByText('Ayran')).toBeVisible();
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
