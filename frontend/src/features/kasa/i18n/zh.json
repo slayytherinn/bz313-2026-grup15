@@ -26,7 +26,19 @@
   "rejectError": "订单拒绝失败，请重试。",
   "alreadyDecided": "{{no}} 号桌的订单已处理，列表已刷新。",
   "dismiss": "知道了",
-  "status": { "PendingApproval": "待确认" },
+  "status": { "PendingApproval": "待确认", "Approved": "已确认", "Rejected": "已拒绝", "Cancelled": "已取消" },
+  "past": {
+    "title": "历史订单",
+    "day": "营业日",
+    "tableNo": "桌号（可选）",
+    "show": "显示",
+    "note": "营业日从 05:00 开始，到次日 05:00 结束。",
+    "today": "今天",
+    "empty": "没有找到订单。",
+    "invalidDay": "请选择今天或过去的日期。",
+    "invalidTable": "桌号必须在 1–999 之间。",
+    "transferredBill": "打开转入的账单"
+  },
   "openBill": "打开账单",
   "quantity": { "less": "减少 {{name}}", "more": "增加 {{name}}" },
   "change": {
