@@ -155,6 +155,12 @@
       "quoteFailed": "Seçilenlerin tutarı alınamadı."
     }
   },
+  "call": {
+    "text": "Masa {{no}} garson çağırıyor",
+    "done": "İlgilenildi",
+    "network": "Sunucuya ulaşılamadı; tekrar deneyin.",
+    "failed": "Çağrı kapatılamadı; tekrar deneyin."
+  },
   "print": {
     "failed": "Fiş basılamadı, yazıcıyı kontrol edin.",
     "waiting": "Fiş yeniden gönderildi, basılmayı bekliyor.",

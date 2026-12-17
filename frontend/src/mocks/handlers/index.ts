@@ -8,6 +8,7 @@ import { reportHandlers } from './reports';
 import { staffHandlers } from './staff';
 import { printJobHandlers } from './printJobs';
 import { tableHandlers } from './tables';
+import { waiterCallHandlers } from './waiterCalls';
 
 export const handlers = [
   ...authHandlers,
@@ -18,6 +19,7 @@ export const handlers = [
   ...categoryHandlers,
   ...printJobHandlers,
   ...tableHandlers,
+  ...waiterCallHandlers,
   ...staffHandlers,
   ...reportHandlers,
 ];

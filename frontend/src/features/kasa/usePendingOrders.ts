@@ -3,7 +3,7 @@
 // Başka bir kasada sonuçlanan sipariş listeden kendiliğinden düşer (H3, #142).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HubEvents, OrderStatus, type Order, type OrderStatusChangedPayload } from '../../shared/contract';
+import { HubEvents, OrderStatus, type Order, type OrderStatusChangedPayload, type WaiterCalledPayload } from '../../shared/contract';
 import { byArrival, getPendingOrders } from './api';
 import { connectLive } from './live';
 
@@ -19,8 +19,13 @@ export interface PendingOrders {
   settle: (id: number) => void;
 }
 
-/** onTablesChanged: masaların durumu değişmiş olabilir; değişmeyen bir işlev verilmelidir, yoksa bağlantı yeniden kurulur. */
-export function usePendingOrders(onTablesChanged: () => void): PendingOrders {
+/**
+ * onTablesChanged: masaların durumu değişmiş olabilir. onWaiterCalled: bir masa garson çağırdı.
+ * İkisi de değişmeyen işlevler olmalıdır, yoksa bağlantı yeniden kurulur.
+ */
+export function usePendingOrders(
+  onTablesChanged: () => void, onWaiterCalled: (call: WaiterCalledPayload) => void,
+): PendingOrders {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
@@ -64,7 +69,10 @@ export function usePendingOrders(onTablesChanged: () => void): PendingOrders {
         [HubEvents.PaymentRecorded]: onTablesChanged,
         [HubEvents.PaymentCancelled]: onTablesChanged,
         [HubEvents.TableStatusChanged]: onTablesChanged,
-        [HubEvents.WaiterCalled]: onTablesChanged,
+        [HubEvents.WaiterCalled]: (call: WaiterCalledPayload) => {
+          onWaiterCalled(call);
+          onTablesChanged();
+        },
       },
       onStatus: setOnline,
       onOnline: () => {
@@ -77,7 +85,7 @@ export function usePendingOrders(onTablesChanged: () => void): PendingOrders {
       request.abort();
       disconnect();
     };
-  }, [settle, onTablesChanged]);
+  }, [settle, onTablesChanged, onWaiterCalled]);
 
   return {
     orders: orders && orders.filter((o) => !settled.includes(o.id)),
