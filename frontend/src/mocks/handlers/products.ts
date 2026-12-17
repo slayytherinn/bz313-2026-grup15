@@ -1,11 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import type { AdminProduct, ProductInput } from '../../features/products/productApi';
+import { isIngredientInput, type Ingredient } from '../../features/products/ingredientApi';
 import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
 import { products, staff } from '../data';
 
-type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'>;
+type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'> & { ingredients?: Ingredient[] };
 
 // Yönetici kayıtları müşteri menüsü ve siparişlerin ortak deneme verisini değiştirmez.
 function initialProducts(): MockProduct[] {
@@ -13,6 +14,9 @@ function initialProducts(): MockProduct[] {
     ...product,
     description: { tr: product.id === 101 ? 'Limon ile servis edilir.' : '' },
     imageUrl: null,
+    ingredients: product.id === 101 ? [{
+      id: 1001, name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' }, isRemovable: true, isActive: true,
+    }] : [],
     isOnMenu: true,
     allergens: [],
     bundleItems: product.isBundle ? [{ productId: 302, quantity: 1 }, { productId: 201, quantity: 1 }] : undefined,
@@ -88,6 +92,7 @@ async function saveProduct(request: Request, id?: number) {
     isBundle,
     bundleItems: isBundle ? items : undefined,
     imageUrl: current?.imageUrl ?? null,
+    ingredients: current ? current.ingredients : [],
     isSoldOut: current?.isSoldOut ?? false,
     isOnMenu: current?.isOnMenu ?? true,
   };
@@ -109,7 +114,26 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isS
   return new HttpResponse(null, { status: 204 });
 }
 
+// Geçici okuma modeli: pasif malzemeler de GET /products içinde gelir.
+async function writeIngredient(request: Request, id: number, update: boolean) {
+  const denied = checkManager(request);
+  if (denied) return denied;
+  const body: unknown = await request.json().catch(() => null);
+  const index = records.findIndex(p => update ? p.ingredients?.some(item => item.id === id) : p.id === id);
+  if (index < 0) return problem(404, ErrorCodes.NotFound);
+  const product = records[index];
+  if (product.isBundle || !isIngredientInput(body)) return problem(400, ErrorCodes.ValidationFailed);
+  const items = product.ingredients ?? [];
+  const nextId = update ? id : Math.max(0, ...records.flatMap(p => p.ingredients?.map(i => i.id) ?? [])) + 1;
+  const item = { id: nextId, name: body.name, isActive: body.isActive, isRemovable: body.isRemovable };
+  const ingredients = update ? items.map(i => i.id === id ? item : i) : [...items, item];
+  records[index] = { ...product, ingredients };
+  return new HttpResponse(null, { status: 204 });
+}
+
 export const productHandlers = [
+  http.post('/api/products/:id/ingredients', ({ request, params }) => writeIngredient(request, Number(params.id), false)),
+  http.put('/api/ingredients/:id', ({ request, params }) => writeIngredient(request, Number(params.id), true)),
   http.post('/api/products/:id/image', async ({ params, request }) => {
     const denied = checkManager(request);
     if (denied) return denied;

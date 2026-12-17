@@ -1,3 +1,4 @@
+import { isIngredient } from './ingredientApi';
 import type { AdminProduct } from './productApi';
 import { validateProduct } from './productValidation';
 
@@ -28,7 +29,11 @@ function parseRow(value: unknown) {
   if (description !== undefined && !localized(description)) throw new Error('description');
   const fields = validateProduct({ name, description, price });
   const imageUrl = typeof value.imageUrl === 'string' ? value.imageUrl : null;
-  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl };
+  const ingredients: unknown = value.ingredients;
+  if (ingredients !== undefined && (!Array.isArray(ingredients) || !ingredients.every(isIngredient))) {
+    throw new Error('ingredients');
+  }
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, ingredients };
   if (!isBundle) return { ...row, parts: [] };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
   const parts = bundleItems.map((item: unknown) => {
