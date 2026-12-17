@@ -1,7 +1,7 @@
 // /kasa · Onay bekleyen siparişler (H5, #127) ve masalar.
 // Onay, ret (H3, #142) ve düzeltme (H10) OrderActions'ta.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
@@ -11,9 +11,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
+import { PrintAlerts } from './PrintAlerts';
 import { TablesPanel } from './TablesPanel';
 import { usePendingOrders } from './usePendingOrders';
 import { useTables } from './useTables';
+import { useWaiterCalls } from './useWaiterCalls';
+import { WaiterCalls } from './WaiterCalls';
 import './kasa.css';
 import './bill.css';
 import './translations';
@@ -22,7 +25,15 @@ export function KasaPage() {
   const { t } = useTranslation('kasa');
   const { user } = useAuth();
   const tables = useTables();
-  const { orders, online, failed, reload, settle } = usePendingOrders(tables.reload);
+  const waiterCalls = useWaiterCalls();
+  const { reload: reloadTables } = tables;
+  const { reload: reloadCalls } = waiterCalls;
+  /** Çağrının kapanması ayrı bir olayla gelmez; çağrılar masalarla birlikte yenilenir. */
+  const refresh = useCallback(() => {
+    reloadTables();
+    reloadCalls();
+  }, [reloadTables, reloadCalls]);
+  const { orders, online, failed, reload, settle } = usePendingOrders(refresh, waiterCalls.add);
   const [alreadyDecided, setAlreadyDecided] = useState<Order | null>(null);
   const now = useNow();
 
@@ -43,6 +54,11 @@ export function KasaPage() {
     reload();
   }
 
+  function handleCallClosed(callId: number) {
+    waiterCalls.settle(callId);
+    refresh();
+  }
+
   return (
     <main className="kasa-page kasa-page--home">
       <section className="pending">
@@ -51,6 +67,8 @@ export function KasaPage() {
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
         <ConnectionBadge online={online} />
+        <WaiterCalls calls={waiterCalls.calls} onClosed={handleCallClosed} />
+        <PrintAlerts online={online} />
         {failed && (
           <div className="load-error" role="alert">
             <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>

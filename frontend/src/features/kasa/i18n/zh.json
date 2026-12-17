@@ -56,6 +56,7 @@
     "reloadFailed": "无法刷新餐桌，信息可能已过时。",
     "remaining": "待付 {{amount}}",
     "waiterCall": "正在呼叫服务员",
+    "inactive": "已停用",
     "status": {
       "Empty": "空闲",
       "Occupied": "使用中",
@@ -151,5 +152,20 @@
       "notPayable": "部分所选菜品已无法付款，账单已刷新。",
       "quoteFailed": "无法获取所选菜品的金额。"
     }
+  },
+  "call": {
+    "text": "{{no}} 号桌呼叫服务员",
+    "done": "已处理",
+    "network": "无法连接服务器，请重试。",
+    "failed": "无法关闭呼叫，请重试。"
+  },
+  "print": {
+    "failed": "小票打印失败，请检查打印机。",
+    "waiting": "小票已重新发送，等待打印。",
+    "retry": "重新打印",
+    "transfer": "转桌小票",
+    "network": "无法连接服务器，请重试。",
+    "forbidden": "您没有重新打印小票的权限。",
+    "retryFailed": "无法重新发送小票，请重试。"
   }
 }

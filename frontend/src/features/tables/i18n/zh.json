@@ -1,0 +1,42 @@
+{
+  "title": "餐桌与二维码",
+  "back": "管理",
+  "table": "{{no}} 号桌",
+  "add": "添加餐桌",
+  "number": "桌号",
+  "newNumber": "新桌号",
+  "edit": "修改桌号",
+  "save": "保存",
+  "cancel": "取消",
+  "deactivate": "停用",
+  "activate": "重新启用",
+  "retry": "重试",
+  "loading": "正在加载餐桌…",
+  "empty": "还没有餐桌。",
+  "loadFailed": "无法加载餐桌。",
+  "reloadFailed": "无法刷新餐桌，信息可能已过时。",
+  "state": {
+    "empty": "空闲",
+    "openBill": "有未结账单",
+    "inactive": "已停用"
+  },
+  "qr": "二维码",
+  "qrTitle": "{{no}} 号桌二维码",
+  "qrLoading": "正在加载二维码…",
+  "qrFailed": "无法加载二维码。",
+  "scan": "扫码打开菜单",
+  "print": "打印",
+  "renew": "更换二维码",
+  "renewWarning": "桌上的旧二维码将失效，从此桌打开的菜单会关闭。账单和订单不受影响。请打印新二维码并放到桌上。",
+  "renewConfirm": "确认更换",
+  "renewed": "二维码已更换。请打印新二维码并放到桌上，旧的已失效。",
+  "error": {
+    "number": "桌号必须在 1 到 999 之间。",
+    "duplicate": "该桌号已被使用。",
+    "openBill": "有未结账单的餐桌无法停用，请先结账。",
+    "notFound": "未找到餐桌。",
+    "forbidden": "您没有修改餐桌的权限。",
+    "network": "无法连接服务器。如果没有看到更改，请重试。",
+    "failed": "无法确认更改。如果没有看到，请重试。"
+  }
+}

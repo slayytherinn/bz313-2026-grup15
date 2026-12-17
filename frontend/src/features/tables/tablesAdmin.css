@@ -1,0 +1,63 @@
+/* Yönetim: masalar ve QR (#207). Kart ve düğmeler kasa ekranıyla ortaktır. */
+.table-admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-number label {
+  display: block;
+}
+
+.table-number input {
+  display: block;
+  width: 100%;
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.table-admin__actions {
+  flex-wrap: wrap;
+}
+
+.table-admin__actions a {
+  flex: 1;
+  padding: var(--space-3);
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.table-qr {
+  text-align: center;
+}
+
+.table-qr h1 {
+  margin: 0 0 var(--space-3);
+}
+
+.table-qr svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.table-qr small {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Kâğıda yalnızca masa numarası, QR ve açıklama basılır. */
+@media print {
+  .staff-bar,
+  .no-print {
+    display: none;
+  }
+
+  .table-qr {
+    border: 0;
+  }
+}

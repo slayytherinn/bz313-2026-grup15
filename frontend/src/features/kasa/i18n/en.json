@@ -57,6 +57,7 @@
     "reloadFailed": "Tables could not be refreshed; they may be out of date.",
     "remaining": "Remaining {{amount}}",
     "waiterCall": "Calling the waiter",
+    "inactive": "Inactive",
     "status": {
       "Empty": "Empty",
       "Occupied": "Occupied",
@@ -153,5 +154,20 @@
       "notPayable": "Some of the selected items can no longer be paid; the bill was refreshed.",
       "quoteFailed": "The amount of the selected items could not be loaded."
     }
+  },
+  "call": {
+    "text": "Table {{no}} is calling a waiter",
+    "done": "Attended",
+    "network": "Could not reach the server; try again.",
+    "failed": "Could not close the call; try again."
+  },
+  "print": {
+    "failed": "The receipt could not be printed; check the printer.",
+    "waiting": "The receipt was sent again and is waiting to be printed.",
+    "retry": "Print again",
+    "transfer": "Table transfer receipt",
+    "network": "The server could not be reached; try again.",
+    "forbidden": "You are not allowed to print receipts again.",
+    "retryFailed": "The receipt could not be sent again; try again."
   }
 }
