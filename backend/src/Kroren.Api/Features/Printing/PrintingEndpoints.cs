@@ -93,9 +93,8 @@ public static class PrintingEndpoints
         // Olay SaveChangesAsync sonrası yayınlanır (CONTRACT Bölüm 7.1).
         if (transition.PublishStatusChanged)
         {
-            var tableNo = job.Order?.Bill.Table.No ?? 0;
             await notifier.PrintJobStatusChangedAsync(new PrintJobStatusChangedPayload(
-                job.Id, job.OrderId, tableNo, job.Status, job.LastError), ct);
+                job.Id, job.OrderId, GetTableNo(job), job.Status, job.LastError), ct);
         }
 
         return Results.Ok();
@@ -134,10 +133,8 @@ public static class PrintingEndpoints
         await db.SaveChangesAsync(ct);
 
         // İki olay: önce StatusChanged, sonra JobCreated (printer yeniden basmak için bekler).
-        var tableNo = job.Order?.Bill.Table.No ?? 0;
-
         await notifier.PrintJobStatusChangedAsync(new PrintJobStatusChangedPayload(
-            job.Id, job.OrderId, tableNo, job.Status, job.LastError), ct);
+            job.Id, job.OrderId, GetTableNo(job), job.Status, job.LastError), ct);
 
         // PrintJobCreated: aynı nesne printer grubuna yeniden gönderilir.
         await notifier.PrintJobCreatedAsync(new
@@ -152,5 +149,26 @@ public static class PrintingEndpoints
         }, ct);
 
         return Results.Ok();
+    }
+
+    /// <summary>
+    /// Masa numarasını döner. Sipariş fişlerinde Order.Bill.Table.No'dan,
+    /// aktarma fişlerinde (OrderId null) Payload içindeki tableNo alanından alır.
+    /// CONTRACT.md Bölüm 8.1: Transfer fişinde OrderId boştur.
+    /// </summary>
+    private static int GetTableNo(Kroren.Api.Data.Entities.PrintJob job)
+    {
+        if (job.Order is not null)
+            return job.Order.Bill.Table.No;
+
+        // Aktarma fişi: Payload'dan tableNo oku.
+        try
+        {
+            return job.Payload.RootElement.GetProperty("tableNo").GetInt32();
+        }
+        catch
+        {
+            return 0;
+        }
     }
 }
