@@ -32,7 +32,8 @@ export function PastOrdersPage() {
     <div className="kasa-page">
       <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
       <h1 className="bill-title">{t('past.title')}</h1>
-      <FilterForm key={path} day={day} table={table} />
+      {/* Anahtarı listeninkinden farklı olmalı; aynı olursa süzgeç değişince eski form ekranda kalır. */}
+      <FilterForm key={`form ${path}`} day={day} table={table} />
       <h2 className="report-day">
         {formatDay(day)}{isToday && ` · ${t('past.today')}`}{table && ` · ${t('table', { no: table })}`}
       </h2>
