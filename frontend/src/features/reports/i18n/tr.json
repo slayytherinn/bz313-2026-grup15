@@ -1,9 +1,15 @@
 {
   "back": "Yönetim",
+  "pages": "Raporlar",
   "day": "İş günü",
   "dayNote": "İş günü 05.00'te başlar, ertesi gün 05.00'te biter.",
   "show": "Göster",
   "today": "Bugün",
+  "table": "Masa {{no}}",
+  "method": {
+    "Cash": "Nakit",
+    "Card": "Kart"
+  },
   "retry": "Tekrar dene",
   "loading": "Rapor yükleniyor…",
   "loadFailed": "Rapor yüklenemedi.",
@@ -36,5 +42,22 @@
     "forbidden": "Günü kapatma yetkiniz yok.",
     "network": "Sunucuya ulaşılamadı. Gün kapanmış görünmüyorsa tekrar deneyin.",
     "failed": "Günün kapandığı doğrulanamadı. Kapanmış görünmüyorsa tekrar deneyin."
+  },
+  "cancellations": {
+    "title": "İptaller",
+    "empty": "Bu gün iptal yok",
+    "totals": "Toplam",
+    "orderTotal": "İptal edilen sipariş ({{count}})",
+    "paymentTotal": "İptal edilen ödeme ({{count}})",
+    "correctionTotal": "Düzeltilen ödeme ({{count}})",
+    "orders": "İptal edilen siparişler",
+    "payments": "İptal edilen ödemeler",
+    "payment": "Ödeme {{no}}",
+    "by": "İptal eden: {{name}}",
+    "approvedBy": "Onaylayan: {{name}}",
+    "reason": "Neden: {{reason}}",
+    "corrected": "Düzeltildi: yerine yeni ödeme girildi",
+    "history": "Değişiklik geçmişi",
+    "bill": "Adisyonu aç"
   }
 }

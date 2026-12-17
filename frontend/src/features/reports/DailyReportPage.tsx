@@ -9,10 +9,9 @@ import { useReport } from './useReport';
 import { useSelectedDay } from './useSelectedDay';
 
 export function DailyReportPage() {
-  const { t } = useTranslation('reports');
   const { day, isToday } = useSelectedDay();
   return (
-    <ReportLayout title={t('daily.title')}>
+    <ReportLayout page="daily.title">
       <DayReport key={day} day={day} isToday={isToday} />
     </ReportLayout>
   );

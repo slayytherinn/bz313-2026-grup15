@@ -3,6 +3,7 @@ import { billHandlers } from './bills';
 import { menuHandlers } from './menu';
 import { orderHandlers } from './orders';
 import { productHandlers } from './products';
+import { categoryHandlers } from './categories';
 import { reportHandlers } from './reports';
 import { staffHandlers } from './staff';
 import { printJobHandlers } from './printJobs';
@@ -14,6 +15,7 @@ export const handlers = [
   ...menuHandlers,
   ...orderHandlers,
   ...productHandlers,
+  ...categoryHandlers,
   ...printJobHandlers,
   ...tableHandlers,
   ...staffHandlers,

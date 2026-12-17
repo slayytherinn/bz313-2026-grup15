@@ -1,9 +1,15 @@
 {
   "back": "Management",
+  "pages": "Reports",
   "day": "Business day",
   "dayNote": "A business day starts at 05.00 and ends at 05.00 the next day.",
   "show": "Show",
   "today": "Today",
+  "table": "Table {{no}}",
+  "method": {
+    "Cash": "Cash",
+    "Card": "Card"
+  },
   "retry": "Try again",
   "loading": "Loading the report…",
   "loadFailed": "The report could not be loaded.",
@@ -36,5 +42,22 @@
     "forbidden": "You are not allowed to close the day.",
     "network": "The server could not be reached. If the day does not appear closed, try again.",
     "failed": "Closing the day could not be confirmed. If it does not appear closed, try again."
+  },
+  "cancellations": {
+    "title": "Cancellations",
+    "empty": "No cancellations on this day",
+    "totals": "Total",
+    "orderTotal": "Cancelled orders ({{count}})",
+    "paymentTotal": "Cancelled payments ({{count}})",
+    "correctionTotal": "Corrected payments ({{count}})",
+    "orders": "Cancelled orders",
+    "payments": "Cancelled payments",
+    "payment": "Payment {{no}}",
+    "by": "Cancelled by: {{name}}",
+    "approvedBy": "Approved by: {{name}}",
+    "reason": "Reason: {{reason}}",
+    "corrected": "Corrected: a new payment was entered instead",
+    "history": "Change history",
+    "bill": "Open the bill"
   }
 }

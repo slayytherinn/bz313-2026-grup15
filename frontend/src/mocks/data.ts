@@ -3,7 +3,7 @@
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
 import type { OrderHistory } from '../features/orderHistory/api';
-import type { DailyReport } from '../features/reports/api';
+import type { Cancellations, DailyReport } from '../features/reports/api';
 import type { Bill, Order, Table } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
@@ -97,3 +97,25 @@ export const dailyReport = {
     { productId: 201, name: 'Ayran', quantity: 8, revenue: 280.0 },
   ],
 } satisfies DailyReport;
+
+/** Sözleşmedeki iptal listesi örneği (Bölüm 5.4, H16 AC1): 15 Aralık'ta bir sipariş ve bir ödeme. */
+export const cancellations = {
+  date: '2026-12-15', businessDay: { start: '2026-12-15T02:00:00Z', end: '2026-12-16T02:00:00Z' },
+  orders: [
+    { orderId: 42, billId: 310, tableNo: 7, amount: 215.0, createdAt: '2026-12-15T10:30:00Z',
+      cancelledAt: '2026-12-15T11:05:00Z', cancelledBy: { id: 2, fullName: 'Ayşe Kaya' }, reason: 'Müşteri vazgeçti',
+      items: [
+        { name: 'Mercimek Çorbası', quantity: 2, unitPrice: 90.0 },
+        { name: 'Ayran', quantity: 1, unitPrice: 35.0 },
+      ] },
+  ],
+  payments: [
+    { paymentId: 77, billId: 305, tableNo: 3, method: 'Cash', amount: 100.0, recordedAt: '2026-12-15T11:20:00Z',
+      recordedBy: { id: 2, fullName: 'Ayşe Kaya' }, cancelledAt: '2026-12-15T11:25:00Z',
+      cancelledBy: { id: 2, fullName: 'Ayşe Kaya' }, cancelApprovedBy: { id: 1, fullName: 'Deneme Yönetici' },
+      cancelReason: 'Yanlışlıkla nakit girildi', correctedByPaymentIds: [] },
+  ],
+  totals: {
+    orderCount: 1, orderAmount: 215.0, paymentCount: 1, paymentAmount: 100.0, correctionCount: 0, correctionAmount: 0,
+  },
+} satisfies Cancellations;

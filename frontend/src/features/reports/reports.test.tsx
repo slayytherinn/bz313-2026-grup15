@@ -3,14 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
-import { dailyReport, staff } from '../../mocks/data';
+import { cancellations, dailyReport, staff } from '../../mocks/data';
 import { createReportHandlers } from '../../mocks/handlers/reports';
 import { server } from '../../mocks/server';
 import { saveSession } from '../auth/session';
-import type { DailyReport } from './api';
+import type { Cancellations, DailyReport } from './api';
 import { businessDay, formatDay } from './day';
 
 const DAILY = '/yonetim/rapor?gun=2026-12-05';
+const CANCELLED = '/yonetim/iptaller?gun=2026-12-15';
 const today = () => businessDay(new Date());
 
 function open(path: string, username = 'yonetici') {
@@ -39,6 +40,10 @@ async function amountOf(region: string, label: string) {
 
 function dailyReturns(changes: Partial<DailyReport>) {
   server.use(http.get('/api/reports/daily', () => HttpResponse.json({ ...dailyReport, ...changes })));
+}
+
+function cancellationsReturn(changes: Partial<Cancellations>) {
+  server.use(http.get('/api/reports/cancellations', () => HttpResponse.json({ ...cancellations, ...changes })));
 }
 
 async function chooseDay(day: string) {
@@ -105,10 +110,10 @@ describe('Yönetim · gün sonu raporu (H15)', () => {
     expect(await amountOf('Satış', 'Toplam satış')).toBe('0,00 TL');
   });
 
-  it('H15 AC3 · Kasiyer raporu açamaz, "Erişim yok" görür', async () => {
+  it.each([DAILY, CANCELLED])('H15 AC3 / H16 AC3 · Kasiyer %s adresinde "Erişim yok" görür', async (path) => {
     // Verilen: kasiyer giriş yapmış
     // Ne zaman: raporu açmaya çalışır
-    open(DAILY, 'kasa1');
+    open(path, 'kasa1');
 
     // O zaman
     expect(await screen.findByRole('heading', { name: 'Erişim yok' })).toBeInTheDocument();
@@ -223,6 +228,17 @@ describe('Yönetim · rapor günü seçme (Bölüm 1, iş günü)', () => {
 
     // O zaman
     expect(screen.queryByRole('region', { name: 'Satış' })).not.toBeInTheDocument();
+  });
+
+  it('B5.4 · İptallere geçince seçilen gün korunur', async () => {
+    // Verilen: 5 Aralık'ın raporu açık
+    open(DAILY);
+
+    // Ne zaman: yönetici iptallere geçer
+    await userEvent.click(await screen.findByRole('link', { name: 'İptaller' }));
+
+    // O zaman
+    expect(await screen.findByRole('heading', { name: '05.12.2026' })).toBeInTheDocument();
   });
 
   it('B1 · Bugünün iş günü "Bugün" diye belirtilir', async () => {
@@ -363,5 +379,129 @@ describe('Yönetim · günü kapatma (Bölüm 4, madde 44–46)', () => {
 
     // O zaman
     expect(screen.getByRole('button', { name: 'Evet, günü kapat' })).toBeDisabled();
+  });
+});
+
+describe('Yönetim · iptaller (H16)', () => {
+  const order = () => screen.findByRole('listitem', { name: '#0042' });
+  const payment = () => screen.findByRole('listitem', { name: 'Ödeme 77' });
+
+  it.each([
+    ['zaman, masa ve numara', '14.05 · Masa 7 · #0042'],
+    ['tutar', '215,00 TL'],
+    ['iptal eden', 'İptal eden: Ayşe Kaya'],
+    ['neden', 'Neden: Müşteri vazgeçti'],
+    ['ürünler', '2 × Mercimek Çorbası, 1 × Ayran'],
+  ])('H16 AC1 · İptal edilen siparişte yazar: %s', async (_name, text) => {
+    // Verilen: 15 Aralık'ta Masa 7'nin 215 TL'lik siparişi iptal edilmiş
+    // Ne zaman: yönetici 15 Aralık'ın iptallerini açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await order()).toHaveTextContent(text);
+  });
+
+  it.each([
+    ['zaman, masa ve yöntem', '14.25 · Masa 3 · Nakit'],
+    ['tutar', '100,00 TL'],
+    ['iptal eden', 'İptal eden: Ayşe Kaya'],
+    ['onaylayan', 'Onaylayan: Deneme Yönetici'],
+    ['neden', 'Neden: Yanlışlıkla nakit girildi'],
+  ])('H16 AC1 · İptal edilen ödemede yazar: %s', async (_name, text) => {
+    // Verilen: 15 Aralık'ta Masa 3'ün 100 TL'lik ödemesi iptal edilmiş
+    // Ne zaman: yönetici 15 Aralık'ın iptallerini açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await payment()).toHaveTextContent(text);
+  });
+
+  it.each([
+    ['İptal edilen sipariş (1)', '215,00 TL'],
+    ['İptal edilen ödeme (1)', '100,00 TL'],
+  ])('H16 AC1 · Toplam: %s', async (label, value) => {
+    // Verilen: bir sipariş ve bir ödeme iptal edilmiş
+    // Ne zaman: yönetici 15 Aralık'ın iptallerini açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await amountOf('Toplam', label)).toBe(value);
+  });
+
+  it('H16 AC2 · İptal olmayan günde "Bu gün iptal yok" yazar', async () => {
+    // Verilen: 14 Aralık'ta iptal yok
+    // Ne zaman: yönetici 14 Aralık'ın iptallerini açar
+    open('/yonetim/iptaller?gun=2026-12-14');
+
+    // O zaman
+    expect(await screen.findByText('Bu gün iptal yok')).toBeInTheDocument();
+  });
+
+  it('B5.4 · Yalnızca ödeme iptal edilmişse liste yine görünür', async () => {
+    // Verilen: o gün sipariş iptali yok, bir ödeme iptal edilmiş
+    cancellationsReturn({ orders: [] });
+
+    // Ne zaman: yönetici iptalleri açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await payment()).toBeInTheDocument();
+  });
+
+  it('B4-M37 · Düzeltilen ödeme, iptalden ayrı belirtilir', async () => {
+    // Verilen: ödeme düzeltilmiş, yerine 78 numaralı ödeme girilmiş
+    cancellationsReturn({ payments: [{ ...cancellations.payments[0], correctedByPaymentIds: [78] }] });
+
+    // Ne zaman: yönetici iptalleri açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await payment()).toHaveTextContent('Düzeltildi: yerine yeni ödeme girildi');
+  });
+
+  it('B4-M37 · Düzeltilen ödemelerin toplamı ayrı yazar', async () => {
+    // Verilen: 100 TL'lik ödeme iptal edilmemiş, düzeltilmiş
+    cancellationsReturn({
+      totals: { ...cancellations.totals, paymentCount: 0, paymentAmount: 0, correctionCount: 1, correctionAmount: 100 },
+    });
+
+    // Ne zaman: yönetici iptalleri açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(await amountOf('Toplam', 'Düzeltilen ödeme (1)')).toBe('100,00 TL');
+  });
+
+  it('H16 · Siparişin değişiklik geçmişinden aynı günün iptallerine dönülür', async () => {
+    // Verilen: yönetici iptal edilen siparişin geçmişini açmış
+    open(CANCELLED);
+    await userEvent.click(within(await order()).getByRole('link', { name: 'Değişiklik geçmişi' }));
+
+    // Ne zaman: geri döner
+    await userEvent.click(await screen.findByRole('link', { name: '← İptallere dön' }));
+
+    // O zaman
+    expect(await screen.findByRole('heading', { name: '15.12.2026' })).toBeInTheDocument();
+  });
+
+  it('H16 · İptal edilen ödemenin adisyonu açılır', async () => {
+    // Verilen: ödeme 305 numaralı adisyonda
+    // Ne zaman: yönetici iptalleri açar
+    open(CANCELLED);
+
+    // O zaman
+    expect(within(await payment()).getByRole('link', { name: 'Adisyonu aç' })).toHaveAttribute('href', '/kasa/adisyon/305');
+  });
+
+  it('B5.4 · Yüklenemeyen iptaller tekrar denenebilir', async () => {
+    // Verilen: iptaller yüklenemedi
+    server.use(http.get('/api/reports/cancellations', () => problem(500), { once: true }));
+    open(CANCELLED);
+
+    // Ne zaman: yönetici tekrar dener
+    await click('Tekrar dene');
+
+    // O zaman
+    expect(await order()).toBeInTheDocument();
   });
 });

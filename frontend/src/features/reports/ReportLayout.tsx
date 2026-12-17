@@ -1,4 +1,4 @@
-// Rapor ekranlarının ortak çerçevesi: gün seçme ve yükleme durumu.
+// Rapor ekranlarının ortak çerçevesi: gün seçme, ekranlar arası geçiş ve yükleme durumu.
 // Seçilen gün adreste durur (?gun=2026-12-05); sayfa yenilenince ve geri dönünce korunur.
 
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -11,13 +11,23 @@ import '../kasa/bill.css';
 import './reports.css';
 import './translations';
 
-export function ReportLayout({ title, children }: { title: string; children: ReactNode }) {
+const PAGES = [
+  { to: '/yonetim/rapor', label: 'daily.title' },
+  { to: '/yonetim/iptaller', label: 'cancellations.title' },
+] as const;
+
+export function ReportLayout({ page, children }: { page: (typeof PAGES)[number]['label']; children: ReactNode }) {
   const { t } = useTranslation('reports');
   const { day, isToday } = useSelectedDay();
   return (
     <div className="kasa-page">
       <Link className="bill-back" to="/yonetim">← {t('back')}</Link>
-      <h1 className="bill-title">{title}</h1>
+      <h1 className="bill-title">{t(page)}</h1>
+      <nav className="report-nav" aria-label={t('pages')}>
+        {PAGES.map(({ to, label }) => (
+          <Link key={to} to={`${to}?gun=${day}`} aria-current={label === page ? 'page' : undefined}>{t(label)}</Link>
+        ))}
+      </nav>
       <DayForm key={day} day={day} />
       <h2 className="report-day">{formatDay(day)}{isToday && ` · ${t('today')}`}</h2>
       {children}
