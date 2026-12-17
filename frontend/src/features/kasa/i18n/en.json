@@ -155,6 +155,12 @@
       "quoteFailed": "The amount of the selected items could not be loaded."
     }
   },
+  "call": {
+    "text": "Table {{no}} is calling a waiter",
+    "done": "Attended",
+    "network": "Could not reach the server; try again.",
+    "failed": "Could not close the call; try again."
+  },
   "print": {
     "failed": "The receipt could not be printed; check the printer.",
     "waiting": "The receipt was sent again and is waiting to be printed.",
