@@ -38,9 +38,11 @@ export function ProductForm({ product, categories, category, onCancel, onSaved }
     if (pending.current) return;
     const data = new FormData(event.currentTarget);
     const read = (key: string) => String(data.get(key) ?? '').trim();
-    const localized = (key: string) => ({
-      tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh'),
-    });
+    const localized = (key: 'name' | 'description') => {
+      const previous = product?.[key];
+      const values = { tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh') };
+      return previous && LANGUAGES.every(lang => values[lang] === (previous[lang] ?? '')) ? previous : values;
+    };
     const categoryId = categories.find(id => String(id) === read('category'));
     if (categoryId === undefined) return setError('choose');
     const raw = read('price');
@@ -55,7 +57,8 @@ export function ProductForm({ product, categories, category, onCancel, onSaved }
         description: product && !product.description && !Object.values(description).some(Boolean)
           ? undefined : description,
       };
-      if (product) await updateProduct(product.id, input);
+      // PUT tüm yazılabilir alanları değiştirir. Formda olmayanları seçilen üründen koru.
+      if (product) await updateProduct(product.id, { ...product, ...input });
       else await createProduct(input);
     } catch (err) {
       const key = errorKey(err, !!product);

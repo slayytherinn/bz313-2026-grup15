@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { AdminProduct, ProductInput } from '../../features/products/productApi';
+import type { AdminProduct, ProductInput, ProductResponse } from '../../features/products/productApi';
 import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
@@ -20,6 +20,15 @@ function initialProducts(): MockProduct[] {
 }
 
 let records = initialProducts();
+
+function toResponse(product: MockProduct): ProductResponse {
+  const bundleItems = (product.bundleItems ?? []).map(({ productId, quantity }) => {
+    const part = records.find(p => p.id === productId);
+    if (!part) throw new Error('bundleItems');
+    return { productId, quantity, name: part.name };
+  });
+  return { ...product, bundleItems, ingredients: [] };
+}
 
 export function resetProducts(seed = initialProducts()) {
   records = [...seed];
@@ -69,8 +78,9 @@ async function saveProduct(request: Request, id?: number) {
     throw error;
   }
 
-  const isBundle = body.isBundle ?? current?.isBundle ?? false;
-  const items = body.bundleItems ?? current?.bundleItems;
+  const isBundle = body.isBundle ?? false;
+  const items = body.bundleItems;
+  if (!isBundle && items?.length) return problem(400, ErrorCodes.ValidationFailed);
   if (isBundle && (!items || items.length < 2 || items.length > 10
     || new Set(items.map(item => item?.productId)).size !== items.length
     || items.some(item => !Number.isInteger(item?.quantity) || item.quantity < 1 || item.quantity > 10
@@ -82,9 +92,9 @@ async function saveProduct(request: Request, id?: number) {
     ...validated,
     id: id ?? Math.max(0, ...records.map(item => item.id)) + 1,
     categoryId,
-    description: body.description ?? current?.description ?? { tr: '' },
-    isFeatured: body.isFeatured ?? current?.isFeatured ?? false,
-    allergens: body.allergens ?? current?.allergens ?? [],
+    description: body.description ?? { tr: '' },
+    isFeatured: body.isFeatured ?? false,
+    allergens: body.allergens ?? [],
     isBundle,
     bundleItems: isBundle ? items : undefined,
     imageUrl: current?.imageUrl ?? null,
@@ -93,10 +103,9 @@ async function saveProduct(request: Request, id?: number) {
   };
   if (current) records[index] = product;
   else records.push(product);
-  return HttpResponse.json(product, { status: current ? 200 : 201 });
+  return HttpResponse.json(toResponse(product), { status: current ? 200 : 201 });
 }
 
-// B5.4 · Geçici mock yanıtları: GET dizi, POST 201 ve PUT 200 ürün nesnesi.
 async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isSoldOut') {
   const denied = checkManager(request);
   if (denied) return denied;
@@ -106,7 +115,7 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isS
   const value = body?.[field];
   if (typeof value !== 'boolean') return problem(400, ErrorCodes.ValidationFailed);
   records[index] = { ...records[index], [field]: value };
-  return new HttpResponse(null, { status: 204 });
+  return HttpResponse.json(toResponse(records[index]));
 }
 
 export const productHandlers = [
@@ -127,7 +136,7 @@ export const productHandlers = [
   }),
   http.patch('/api/products/:id/sold-out', ({ request, params }) => changeFlag(request, Number(params.id), 'isSoldOut')),
   http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
-  http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records)),
+  http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records.map(toResponse))),
   http.post('/api/products', ({ request }) => saveProduct(request)),
   http.put('/api/products/:id', ({ request, params }) => saveProduct(request, Number(params.id))),
 ];

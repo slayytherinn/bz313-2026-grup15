@@ -1,0 +1,12 @@
+{
+  "title": "Category Management",
+  "loading": "Loading categories...",
+  "empty": "No categories found.",
+  "sortOrder": "Order",
+  "turkish": "Turkish",
+  "english": "English",
+  "chinese": "Chinese",
+  "forbidden": "You are not authorized.",
+  "unauthorized": "Please sign in.",
+  "connectionError": "Categories could not be loaded."
+}

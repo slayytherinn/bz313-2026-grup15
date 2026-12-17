@@ -3,13 +3,17 @@
 
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { formatMoney, formatTime } from '../../shared/api/format';
-import type { Bill, BillItem, Payment } from '../../shared/contract';
+import { formatMoney } from '../../shared/api/format';
+import type { Bill, BillItem } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
-import { canTakePayment } from '../auth/access';
+import { canAccess, canManageOrders, canTakePayment, canTransfer } from '../auth/access';
 import { useAuth } from '../auth/AuthProvider';
+import { OrderHistoryLinks } from '../orderHistory/OrderHistoryLinks';
+import { BillOrders } from './BillOrders';
+import { BillPayments } from './BillPayments';
 import { ConnectionBadge } from './ConnectionBadge';
 import { PaymentPanel } from './PaymentPanel';
+import { TransferPanel } from './TransferPanel';
 import { useBill } from './useBill';
 import './kasa.css';
 import './bill.css';
@@ -39,7 +43,11 @@ function BillScreen({ billId }: { billId: string }) {
       )}
       {!bill && !error && <p className="pending__note">{t('bill.loading')}</p>}
       {bill && <BillDetails bill={bill} />}
+      {bill && user && <BillPayments bill={bill} role={user.role} onChanged={show} onStale={reload} />}
       {bill && user && canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
+      {bill && user && canManageOrders(user.role) && <BillOrders bill={bill} onChanged={reload} />}
+      {bill && user && canTransfer(user.role) && <TransferPanel bill={bill} onTransferred={show} onStale={reload} />}
+      {bill && user && canAccess('yonetim', user.role) && <OrderHistoryLinks bill={bill} />}
     </div>
   );
 }
@@ -69,13 +77,6 @@ function BillDetails({ bill }: { bill: Bill }) {
           </div>
         </dl>
       </section>
-      <section className="bill-card" aria-label={t('bill.payments')}>
-        <h2>{t('bill.payments')}</h2>
-        {bill.payments.length === 0 && <p className="pending__note">{t('bill.noPayments')}</p>}
-        <ul className="bill-lines">
-          {bill.payments.map((payment) => <PaymentLine key={payment.id} payment={payment} />)}
-        </ul>
-      </section>
     </>
   );
 }
@@ -93,22 +94,6 @@ function ItemLine({ item }: { item: BillItem }) {
         )}
       </span>
       <span>{formatMoney(item.lineTotal)}</span>
-    </li>
-  );
-}
-
-/** İptal edilen ödeme silinmez: üstü çizili ve nedeniyle listede kalır (Bölüm 4, madde 36). */
-function PaymentLine({ payment }: { payment: Payment }) {
-  const { t } = useTranslation('kasa');
-  const cancelled = payment.cancelledAt !== null;
-  return (
-    <li className={cancelled ? 'order-line order-line--cancelled' : 'order-line'}>
-      <span className="order-line__name">{t(`bill.method.${payment.method}`)}</span>
-      <span className="bill-payment__info">
-        {formatTime(payment.recordedAt)} · {payment.recordedBy.fullName}
-        {cancelled && <small>{t('bill.cancelled', { reason: payment.cancelReason })}</small>}
-      </span>
-      <span>{cancelled ? <s>{formatMoney(payment.amount)}</s> : formatMoney(payment.amount)}</span>
     </li>
   );
 }
