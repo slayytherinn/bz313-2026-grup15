@@ -79,6 +79,21 @@ describe('Personel girişi (H14)', () => {
     expect(await screen.findByText('· Kasa', { exact: false })).toBeInTheDocument();
   });
 
+  it.each([
+    ['/yonetim/rapor?gun=2026-12-01', '2026-12-01'],
+    ['/kasa/gecmis?gun=2026-12-02', '2026-12-02'],
+  ])('H14 · Girişten sonra %s adresindeki seçili gün korunur', async (path, day) => {
+    // Verilen: yönetici giriş yapmadan seçili günü olan bir adres açtı ve giriş ekranına gönderildi
+    renderAt(path);
+    await screen.findByRole('button', { name: 'Giriş yap' });
+
+    // Ne zaman: giriş yapar
+    await signIn('yonetici', MOCK_PASSWORD);
+
+    // O zaman: aynı ekran aynı günle açılır
+    expect(await screen.findByDisplayValue(day)).toBeInTheDocument();
+  });
+
   it('H14 · Boş alanla gönderilince uyarı gösterilir', async () => {
     // Verilen: giriş ekranı, alanlar boş
     renderAt('/giris');

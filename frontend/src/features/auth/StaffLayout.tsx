@@ -1,10 +1,12 @@
 // Personel ekranlarının üst çubuğu: bölüm adı, giriş yapan kişi, rolü, dil ve "Çıkış yap".
+// Yönetici kasa ekranlarından yönetime buradan döner.
 // Ortak bilgisayarda yanlış hesapta kalındığı böylece fark edilir (#87).
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
-import type { StaffArea } from './access';
+import { AREA_PATHS, canAccess, type StaffArea } from './access';
 import { useAuth } from './AuthProvider';
 import './auth.css';
 
@@ -20,6 +22,9 @@ export function StaffLayout({ area, children }: { area: StaffArea | null; childr
           {area && <span className="staff-bar__area"> · {t(`areas.${area}`)}</span>}
         </span>
         <div className="staff-bar__right">
+          {area === 'kasa' && user && canAccess('yonetim', user.role) && (
+            <Link className="staff-bar__link" to={AREA_PATHS.yonetim}>{t('denied.back.yonetim')}</Link>
+          )}
           {user && (
             <span className="staff-bar__user">
               {user.fullName} · {t(`roles.${user.role}`)}

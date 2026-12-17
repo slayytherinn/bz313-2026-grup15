@@ -204,6 +204,10 @@
   font-size: var(--font-size-sm);
 }
 
+.staff-bar__link {
+  color: var(--color-primary-text);
+}
+
 .staff-bar__user {
   color: var(--color-text-muted);
 }
