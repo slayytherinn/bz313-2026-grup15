@@ -3,6 +3,7 @@
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
 import type { OrderHistory } from '../features/orderHistory/api';
+import type { DailyReport } from '../features/reports/api';
 import type { Bill, Order, Table } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
@@ -83,3 +84,16 @@ export const tableSummaries = [
   { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false, isActive: true },
   { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false, isActive: true },
 ] satisfies Table[];
+
+/** Sözleşmedeki gün sonu raporu örneği (Bölüm 5.4, H15 AC1): 600 TL nakit, 350 TL kart. */
+export const dailyReport = {
+  date: '2026-12-05', businessDay: { start: '2026-12-05T02:00:00Z', end: '2026-12-06T02:00:00Z' },
+  isClosed: false, closedAt: null, closedBy: null,
+  cashTotal: 600.0, cardTotal: 350.0, grandTotal: 950.0,
+  orderCounts: { approved: 14, rejected: 1, cancelled: 0 },
+  topProduct: { productId: 101, name: 'Mercimek Çorbası', quantity: 12 },
+  products: [
+    { productId: 101, name: 'Mercimek Çorbası', quantity: 12, revenue: 1080.0 },
+    { productId: 201, name: 'Ayran', quantity: 8, revenue: 280.0 },
+  ],
+} satisfies DailyReport;
