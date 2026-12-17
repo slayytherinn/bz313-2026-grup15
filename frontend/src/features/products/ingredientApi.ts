@@ -1,12 +1,8 @@
 import { apiRequest } from '../../shared/api/client';
-import type { IngredientRef } from '../../shared/contract';
+import type { ProductResponse } from './productApi';
 
-export interface IngredientInput {
-  name: IngredientRef['name'];
-  isActive: boolean;
-  isRemovable: boolean;
-}
-export type Ingredient = IngredientRef & IngredientInput;
+export type Ingredient = ProductResponse['ingredients'][number];
+export type IngredientInput = Omit<Ingredient, 'id'>;
 
 export function isIngredientInput(value: unknown): value is IngredientInput {
   if (!value || typeof value !== 'object' || !('name' in value) || !value.name
