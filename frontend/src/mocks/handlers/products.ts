@@ -105,8 +105,20 @@ async function saveProduct(request: Request, id?: number) {
   return HttpResponse.json(toResponse(product), { status: current ? 200 : 201 });
 }
 
-// B5.4 · ProductEndpoints.AdminProductDto
+async function changeFlag(request: Request, id: number, field: 'isOnMenu') {
+  const denied = checkManager(request);
+  if (denied) return denied;
+  const index = records.findIndex(p => p.id === id);
+  if (index < 0) return problem(404, ErrorCodes.NotFound);
+  const body = await request.json().catch(() => null);
+  const value = body?.[field];
+  if (typeof value !== 'boolean') return problem(400, ErrorCodes.ValidationFailed);
+  records[index] = { ...records[index], [field]: value };
+  return HttpResponse.json(toResponse(records[index]));
+}
+
 export const productHandlers = [
+  http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
   http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records.map(toResponse))),
   http.post('/api/products', ({ request }) => saveProduct(request)),
   http.put('/api/products/:id', ({ request, params }) => saveProduct(request, Number(params.id))),

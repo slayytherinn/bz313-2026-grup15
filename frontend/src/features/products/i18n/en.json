@@ -1,4 +1,7 @@
 {
+  "hide": "Remove from menu",
+  "show": "Add to menu",
+  "conflict": "Product changed. Refresh the list.",
   "edit": "Edit",
   "editName": "Edit {{name}}",
   "positivePrice": "Price must be a number greater than zero.",

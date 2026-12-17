@@ -40,6 +40,10 @@ function productBody(input: ProductInput) {
   };
 }
 
+export function setOnMenu(id: number, isOnMenu: boolean) {
+  return apiRequest<ProductResponse>(`/products/${id}/menu`, { method: 'PATCH', body: { isOnMenu } });
+}
+
 // B5.4 · Yönetici listesinde menü dışındaki ürünler de bulunur.
 export function getProducts(signal?: AbortSignal) {
   return apiRequest<ProductResponse[]>('/products', { signal });

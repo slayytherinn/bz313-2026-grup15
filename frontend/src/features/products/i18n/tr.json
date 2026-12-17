@@ -1,4 +1,7 @@
 {
+  "hide": "Menüden kaldır",
+  "show": "Menüye ekle",
+  "conflict": "Ürün değişti. Listeyi yenileyin.",
   "edit": "Düzenle",
   "editName": "{{name}} ürününü düzenle",
   "positivePrice": "Fiyat 0'dan büyük bir sayı olmalı",
