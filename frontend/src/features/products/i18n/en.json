@@ -1,4 +1,5 @@
 {
+  "campaignMissing": "The campaign category is missing.",
   "allergens": "Allergens (comma-separated)",
   "featured": "Featured",
   "bundle": "Bundle",
