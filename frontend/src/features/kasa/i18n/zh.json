@@ -62,6 +62,26 @@
       "HasPendingOrder": "有待确认订单"
     }
   },
+  "transfer": {
+    "title": "换桌",
+    "start": "转到其他桌",
+    "what": "要转移的菜品",
+    "all": "全部菜品",
+    "some": "所选菜品",
+    "target": "目标餐桌",
+    "choose": "选择餐桌",
+    "submit": "转移",
+    "done": "菜品已转到 {{no}} 号桌的账单。",
+    "openTarget": "打开 {{no}} 号桌的账单",
+    "hasPayments": "已有付款的账单无法转移，请先取消付款。",
+    "hasPendingOrders": "有待确认订单时无法转移，请先确认或拒绝。",
+    "billClosed": "账单已关闭，无法转移菜品。",
+    "itemsChanged": "未转移：菜品已发生变化，请重新选择。",
+    "tableInactive": "目标餐桌已停用，请选择其他餐桌。",
+    "forbidden": "您没有转移权限。",
+    "network": "无法连接服务器。如果菜品仍在此账单中，请重试。",
+    "failed": "无法确认转移。如果菜品仍在此账单中，请重试。"
+  },
   "paymentChange": {
     "correct": "更正付款",
     "cancel": "取消付款",

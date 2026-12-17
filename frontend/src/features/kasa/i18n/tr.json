@@ -63,6 +63,26 @@
       "HasPendingOrder": "Onay bekleyen sipariş var"
     }
   },
+  "transfer": {
+    "title": "Masa aktarma",
+    "start": "Başka masaya aktar",
+    "what": "Aktarılacak ürünler",
+    "all": "Bütün ürünler",
+    "some": "Seçilen ürünler",
+    "target": "Hedef masa",
+    "choose": "Masa seçin",
+    "submit": "Aktar",
+    "done": "Ürünler Masa {{no}} adisyonuna aktarıldı.",
+    "openTarget": "Masa {{no}} adisyonunu aç",
+    "hasPayments": "Ödeme alınmış adisyon aktarılamaz; önce ödemeler iptal edilmeli.",
+    "hasPendingOrders": "Onay bekleyen sipariş varken aktarılamaz; önce onaylayın ya da reddedin.",
+    "billClosed": "Adisyon kapanmış; ürünleri aktarılamaz.",
+    "itemsChanged": "Aktarılmadı: ürünler bu arada değişti. Yeniden seçin.",
+    "tableInactive": "Hedef masa pasif; başka masa seçin.",
+    "forbidden": "Aktarma yetkiniz yok.",
+    "network": "Sunucuya ulaşılamadı. Ürünler hâlâ bu adisyondaysa tekrar deneyin.",
+    "failed": "Aktarma doğrulanamadı. Ürünler hâlâ bu adisyondaysa tekrar deneyin."
+  },
   "paymentChange": {
     "correct": "Ödemeyi düzelt",
     "cancel": "Ödemeyi iptal et",

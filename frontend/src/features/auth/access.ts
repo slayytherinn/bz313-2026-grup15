@@ -36,6 +36,11 @@ export function canManageOrders(role: StaffRole): boolean {
   return role === StaffRole.Cashier || role === StaffRole.Manager;
 }
 
+/** Masa aktarmayı kasiyer ve yönetici yapar (Bölüm 4, madde 27). */
+export function canTransfer(role: StaffRole): boolean {
+  return role === StaffRole.Cashier || role === StaffRole.Manager;
+}
+
 /** Girişten sonra açılan ekran: yönetici yönetime, diğerleri kasaya. */
 export function homeArea(role: StaffRole): StaffArea {
   return role === StaffRole.Manager ? 'yonetim' : 'kasa';

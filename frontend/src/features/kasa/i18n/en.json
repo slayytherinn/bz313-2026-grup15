@@ -63,6 +63,26 @@
       "HasPendingOrder": "Order awaiting approval"
     }
   },
+  "transfer": {
+    "title": "Table transfer",
+    "start": "Move to another table",
+    "what": "Items to move",
+    "all": "All items",
+    "some": "Selected items",
+    "target": "Target table",
+    "choose": "Choose a table",
+    "submit": "Move",
+    "done": "The items were moved to the bill of table {{no}}.",
+    "openTarget": "Open the bill of table {{no}}",
+    "hasPayments": "A bill with payments cannot be moved; cancel the payments first.",
+    "hasPendingOrders": "Items cannot be moved while an order awaits approval; approve or reject it first.",
+    "billClosed": "The bill is closed; its items cannot be moved.",
+    "itemsChanged": "Not moved: the items have changed in the meantime. Select again.",
+    "tableInactive": "The target table is inactive; choose another one.",
+    "forbidden": "You are not allowed to move items.",
+    "network": "The server could not be reached. If the items are still on this bill, try again.",
+    "failed": "The move could not be confirmed. If the items are still on this bill, try again."
+  },
   "paymentChange": {
     "correct": "Correct payment",
     "cancel": "Cancel payment",

@@ -78,6 +78,14 @@ export function correctPayment(
   return apiRequest(`/payments/${id}/correct`, { method: 'POST', body, idempotencyKey });
 }
 
+/** Seçilen satırlar ya da hepsi; ikisi birlikte gönderilemez (Bölüm 5.3). */
+export type TransferRequest = { targetTableId: number } & ({ allItems: true } | { items: PaymentItem[] });
+
+/** Ürünleri başka masanın adisyonuna taşır; hedefte açık adisyon yoksa açılır (H17, Bölüm 4, madde 20–25). */
+export function transferItems(billId: number, body: TransferRequest): Promise<{ sourceBill: Bill; targetBill: Bill }> {
+  return apiRequest(`/bills/${billId}/transfer`, { method: 'POST', body });
+}
+
 /** Seçilen satırların tutarı; hiçbir şey kaydetmez. */
 export function quotePayment(billId: number, items: PaymentItem[], signal: AbortSignal): Promise<{ amount: number }> {
   return apiRequest(`/bills/${billId}/payment-quote`, { method: 'POST', body: { items }, signal });

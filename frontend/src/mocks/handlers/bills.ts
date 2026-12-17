@@ -1,6 +1,6 @@
 // Sahte API: adisyonlar ve ödeme kaydı (docs/CONTRACT.md Bölüm 5.3).
 import { http, HttpResponse } from 'msw';
-import type { Bill, Payment, PaymentItem } from '../../shared/contract';
+import type { Bill, BillItem, Payment, PaymentItem } from '../../shared/contract';
 import { openBill } from '../data';
 
 const problem = (status: number, code: string) => HttpResponse.json({ status, code }, { status });
@@ -80,6 +80,39 @@ export function createBillHandlers() {
       };
       replies.set(key, { payment, bill });
       return HttpResponse.json({ payment, bill }, { status: 201 });
+    }),
+
+    http.post('/api/bills/:id/transfer', async ({ params, request }) => {
+      const { targetTableId, items, allItems } = (await request.json()) as {
+        targetTableId: number; items?: PaymentItem[]; allItems?: boolean;
+      };
+      if (Number(params.id) !== bill.id) return problem(404, 'NOT_FOUND');
+      if (!allItems === !items?.length || targetTableId === bill.tableNo) return problem(400, 'VALIDATION_FAILED');
+      if (bill.status === 'Closed') return problem(409, 'BILL_CLOSED');
+      if (bill.pendingOrders.length > 0) return problem(409, 'BILL_HAS_PENDING_ORDERS');
+      if (bill.payments.some((p) => p.cancelledAt === null)) return problem(409, 'BILL_HAS_PAYMENTS');
+
+      const moved = (line: BillItem) =>
+        allItems ? line.quantity : (items!.find((i) => i.orderItemId === line.orderItemId)?.quantity ?? 0);
+      if (bill.items.some((line) => moved(line) > line.quantity)) return problem(409, 'ORDER_ITEM_NOT_TRANSFERABLE');
+      const take = (quantityOf: (line: BillItem) => number) => bill.items
+        .map((line) => ({ ...line, quantity: quantityOf(line), lineTotal: line.unitPrice * quantityOf(line) }))
+        .filter((line) => line.quantity > 0);
+      const totals = (lines: BillItem[]) => {
+        const total = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+        return { items: lines, total, paid: 0, remaining: total };
+      };
+
+      const targetBill: Bill = {
+        ...bill, id: 311, tableNo: targetTableId, payments: [],
+        ...totals(take(moved).map((line) => ({ ...line, transferredFromTableNo: bill.tableNo }))),
+      };
+      const left = take((line) => line.quantity - moved(line));
+      bill = {
+        ...bill, ...totals(left), status: left.length === 0 ? 'Closed' : 'Open',
+        closedAt: left.length === 0 ? new Date().toISOString() : null,
+      };
+      return HttpResponse.json({ sourceBill: bill, targetBill });
     }),
 
     http.post('/api/payments/:id/cancel', async ({ params, request }) => {
