@@ -1,10 +1,16 @@
 import type { AdminProduct } from './productApi';
 import { validateProduct } from './productValidation';
 
-type Row = Pick<AdminProduct, 'id' | 'categoryId' | 'name' | 'price' | 'isSoldOut' | 'isOnMenu'>;
+export type EditableProduct = Pick<AdminProduct, 'id' | 'categoryId' | 'name' | 'price'>
+  & Partial<Pick<AdminProduct, 'description'>>;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function localized(value: unknown): value is AdminProduct['name'] {
+  return record(value) && typeof value.tr === 'string'
+    && Object.values(value).every(part => typeof part === 'string');
 }
 
 function integer(value: unknown): value is number {
@@ -14,13 +20,14 @@ function integer(value: unknown): value is number {
 function parseRow(value: unknown) {
   if (!record(value)) throw new Error('product');
   const { id, categoryId, name, price, isSoldOut, isOnMenu, isBundle, bundleItems } = value;
-  if (!integer(id) || !integer(categoryId) || !record(name) || typeof name.tr !== 'string'
-    || !Object.values(name).every(part => typeof part === 'string')
+  if (!integer(id) || !integer(categoryId) || !localized(name)
     || typeof isSoldOut !== 'boolean' || typeof isOnMenu !== 'boolean' || typeof isBundle !== 'boolean') {
     throw new Error('product');
   }
-  const fields = validateProduct({ name: { ...name, tr: name.tr }, price });
-  const row: Row = { id, categoryId, ...fields, isSoldOut, isOnMenu };
+  const { description } = value;
+  if (description !== undefined && !localized(description)) throw new Error('description');
+  const fields = validateProduct({ name, description, price });
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu };
   if (!isBundle) return { ...row, parts: [] };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
   const parts = bundleItems.map((item: unknown) => {
