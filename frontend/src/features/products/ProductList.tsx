@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getProducts } from './productApi';
+import { ProductActions } from './ProductActions';
 import { ProductForm } from './ProductForm';
 import { parseProductList, type EditableProduct } from './parseProductList';
 import tr from './i18n/tr.json';
@@ -82,6 +83,8 @@ export function ProductList() {
                   {!p.isOnMenu && <span>{t('hidden')}</span>}
                   {p.isSoldOut ? <span className="sold">{t('sold')}</span>
                     : p.isOnMenu && <span>{t(p.unavailable ? 'unavailable' : 'available')}</span>}
+                  <ProductActions product={p} name={pickLocalized(p.name, i18n.language)}
+                    disabled={!!form} refresh={() => { setSaved(false); refresh(); }} />
                   <button type="button" disabled={!!form}
                     aria-label={t('editName', { name: pickLocalized(p.name, i18n.language) })}
                     onClick={() => { setSaved(false); setForm(p); }}>{t('edit')}</button>

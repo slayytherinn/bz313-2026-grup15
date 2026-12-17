@@ -31,6 +31,10 @@ function productBody(input: ProductInput) {
 }
 
 // Bölüm 5.4 yanıt zarfını tanımlamıyor. Menü dışındaki ürünler dahil yanıtı aynen ilet.
+export function setOnMenu(id: number, isOnMenu: boolean) {
+  return apiRequest<unknown>(`/products/${id}/menu`, { method: 'PATCH', body: { isOnMenu } });
+}
+
 export function getProducts(signal?: AbortSignal) {
   return apiRequest<unknown>('/products', { signal });
 }

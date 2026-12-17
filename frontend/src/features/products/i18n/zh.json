@@ -1,4 +1,7 @@
 {
+  "hide": "从菜单移除",
+  "show": "加入菜单",
+  "conflict": "产品已更改，请刷新列表。",
   "edit": "编辑",
   "editName": "编辑{{name}}",
   "positivePrice": "价格必须是大于零的数字。",

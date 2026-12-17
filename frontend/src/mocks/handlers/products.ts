@@ -96,7 +96,20 @@ async function saveProduct(request: Request, id?: number) {
 }
 
 // B5.4 · Geçici mock yanıtları: GET dizi, POST 201 ve PUT 200 ürün nesnesi.
+async function changeFlag(request: Request, id: number, field: 'isOnMenu') {
+  const denied = checkManager(request);
+  if (denied) return denied;
+  const index = records.findIndex(p => p.id === id);
+  if (index < 0) return problem(404, ErrorCodes.NotFound);
+  const body = await request.json().catch(() => null);
+  const value = body?.[field];
+  if (typeof value !== 'boolean') return problem(400, ErrorCodes.ValidationFailed);
+  records[index] = { ...records[index], [field]: value };
+  return new HttpResponse(null, { status: 204 });
+}
+
 export const productHandlers = [
+  http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
   http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records)),
   http.post('/api/products', ({ request }) => saveProduct(request)),
   http.put('/api/products/:id', ({ request, params }) => saveProduct(request, Number(params.id))),
