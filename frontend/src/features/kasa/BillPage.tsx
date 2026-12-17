@@ -2,7 +2,7 @@
 // Tutarların hepsi sunucudan gelir; ön yüz hesaplamaz (docs/CONTRACT.md Bölüm 1).
 
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { formatMoney } from '../../shared/api/format';
 import type { Bill, BillItem } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
@@ -30,10 +30,12 @@ function BillScreen({ billId }: { billId: string }) {
   const { t } = useTranslation('kasa');
   const { user } = useAuth();
   const { bill, error, online, reload, show } = useBill(billId);
+  // Geçmiş siparişlerden açıldıysa aynı listeye dönülür.
+  const { listPath } = (useLocation().state ?? {}) as { listPath?: string };
 
   return (
     <div className="kasa-page">
-      <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
+      <Link className="bill-back" to={listPath ?? '/kasa'}>← {t(listPath ? 'past.title' : 'bill.back')}</Link>
       <ConnectionBadge online={online} />
       <PrintAlerts online={online} />
       {error === 'notFound' && <p className="load-error" role="alert">{t('bill.notFound')}</p>}

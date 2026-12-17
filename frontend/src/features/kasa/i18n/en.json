@@ -27,7 +27,19 @@
   "rejectError": "The order could not be rejected. Please try again.",
   "alreadyDecided": "The order from table {{no}} was already handled; the list was refreshed.",
   "dismiss": "OK",
-  "status": { "PendingApproval": "Awaiting approval" },
+  "status": { "PendingApproval": "Awaiting approval", "Approved": "Approved", "Rejected": "Rejected", "Cancelled": "Cancelled" },
+  "past": {
+    "title": "Past orders",
+    "day": "Business day",
+    "tableNo": "Table no. (optional)",
+    "show": "Show",
+    "note": "A business day runs from 05:00 to 05:00 the next day.",
+    "today": "Today",
+    "empty": "No orders found.",
+    "invalidDay": "Choose today or a past day.",
+    "invalidTable": "Table number must be between 1 and 999.",
+    "transferredBill": "Open the bill it was moved to"
+  },
   "openBill": "Open bill",
   "quantity": { "less": "Decrease {{name}}", "more": "Increase {{name}}" },
   "change": {

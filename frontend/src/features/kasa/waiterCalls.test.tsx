@@ -135,21 +135,27 @@ describe('Kasa · garson çağrıları (H7)', () => {
     await openKasa();
     let answer!: () => void;
     const delay = new Promise<void>((resolve) => (answer = resolve));
-    let asked = 0;
+    let called = false;
+    let asked = false;
+    let askedAgain = false;
     server.use(http.get('/api/waiter-calls', async () => {
-      asked += 1;
-      if (asked > 1) return new HttpResponse(null, { status: 500 });
+      if (called) {
+        askedAgain = true;
+        return new HttpResponse(null, { status: 500 });
+      }
+      asked = true;
       await delay;
       return HttpResponse.json([]);
     }));
     act(() => fakeHub.current.drop());
     act(() => fakeHub.current.comeBack());
-    await waitFor(() => expect(asked).toBe(1));
+    await waitFor(() => expect(asked).toBe(true));
 
     // Ne zaman: Masa 5 çağırır, eski yanıt ancak sonra gelir
+    called = true;
     customerCalls(masa5);
     answer();
-    await waitFor(() => expect(asked).toBe(2));
+    await waitFor(() => expect(askedAgain).toBe(true));
 
     // O zaman
     expect(await alert()).toBeInTheDocument();

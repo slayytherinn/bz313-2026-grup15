@@ -12,6 +12,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
 import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
+import { PastOrdersPage } from '../features/kasa/PastOrdersPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
 import { CategoryPage } from '../features/categories/CategoryPage';
@@ -52,6 +53,14 @@ export function AppRoutes() {
           element={
             <RequireRole area="kasa">
               <BillPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/kasa/gecmis"
+          element={
+            <RequireRole area="kasa">
+              <PastOrdersPage />
             </RequireRole>
           }
         />
