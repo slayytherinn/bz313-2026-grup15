@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getProducts } from './productApi';
+import { ProductImage } from './ProductImage';
 import { ProductActions } from './ProductActions';
 import { ProductForm } from './ProductForm';
 import { parseProductList, type EditableProduct } from './parseProductList';
@@ -89,6 +90,8 @@ export function ProductList() {
                     aria-label={t('editName', { name: pickLocalized(p.name, i18n.language) })}
                     onClick={() => { setSaved(false); setForm(p); }}>{t('edit')}</button>
                 </div>
+                <ProductImage id={p.id} imageUrl={p.imageUrl} name={pickLocalized(p.name, i18n.language)}
+                  disabled={!!form} refresh={() => { setSaved(false); refresh(); }} />
               </li>
             ))}
           </ul>

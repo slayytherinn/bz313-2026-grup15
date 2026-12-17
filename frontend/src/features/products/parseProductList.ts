@@ -27,7 +27,8 @@ function parseRow(value: unknown) {
   const { description } = value;
   if (description !== undefined && !localized(description)) throw new Error('description');
   const fields = validateProduct({ name, description, price });
-  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu };
+  const imageUrl = typeof value.imageUrl === 'string' ? value.imageUrl : null;
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl };
   if (!isBundle) return { ...row, parts: [] };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
   const parts = bundleItems.map((item: unknown) => {

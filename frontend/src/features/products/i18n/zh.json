@@ -1,4 +1,7 @@
 {
+  "image": "图片",
+  "upload": "上传",
+  "invalidImage": "请选择不超过 2 MB 的 JPEG 或 PNG。",
   "restock": "取消售罄",
   "markSold": "标记售罄",
   "hide": "从菜单移除",
