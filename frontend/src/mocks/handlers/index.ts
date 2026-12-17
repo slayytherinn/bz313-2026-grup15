@@ -2,6 +2,7 @@ import { authHandlers } from './auth';
 import { billHandlers } from './bills';
 import { menuHandlers } from './menu';
 import { orderHandlers } from './orders';
+import { categoryHandlers } from './categories';
 import { reportHandlers } from './reports';
 import { staffHandlers } from './staff';
 import { printJobHandlers } from './printJobs';
@@ -12,6 +13,7 @@ export const handlers = [
   ...billHandlers,
   ...menuHandlers,
   ...orderHandlers,
+  ...categoryHandlers,
   ...printJobHandlers,
   ...tableHandlers,
   ...staffHandlers,

@@ -14,6 +14,7 @@ import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
+import { CategoryPage } from '../features/categories/CategoryPage';
 import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
 import { CancellationsPage } from '../features/reports/CancellationsPage';
 import { DailyReportPage } from '../features/reports/DailyReportPage';
@@ -59,6 +60,14 @@ export function AppRoutes() {
           element={
             <RequireRole area="kasa">
               <KasaPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/kategoriler"
+          element={
+            <RequireRole area="yonetim">
+              <CategoryPage />
             </RequireRole>
           }
         />
