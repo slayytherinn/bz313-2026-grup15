@@ -6,6 +6,7 @@ using Kroren.Api.Features.Common;
 using Kroren.Api.Features.Payments;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Orders;
 
@@ -120,6 +121,7 @@ public static class OrderChangeEndpoints
             if (printPayload is not null)
                 await notifier.PrintJobCreatedAsync(printPayload, ct);
         });
+        await TableEvents.PublishForBillsAsync(db, notifier, loggers, affectedBillIds, ct);
 
         return Results.Ok(await OrderMapper.LoadAsync(db, id, ct));
     }
@@ -201,6 +203,7 @@ public static class OrderChangeEndpoints
                 new OrderStatusChangedPayload(id, order.Bill.Table.No, order.Status, PrintJobStatus.Pending), ct);
             await notifier.PrintJobCreatedAsync(printPayload, ct);
         });
+        await TableEvents.PublishForBillsAsync(db, notifier, loggers, [order.BillId], ct);
 
         return Results.Ok(await OrderMapper.LoadAsync(db, id, ct));
     }
