@@ -6,6 +6,7 @@ using Kroren.Api.Features.Common;
 using Kroren.Api.Features.Orders;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Payments;
 
@@ -185,7 +186,7 @@ public static class TransferEndpoint
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        // 8) Olaylar kayıttan sonra. TableStatusChanged, Table nesnesi (GET /api/tables) hazır olunca eklenecek.
+        // 8) Olaylar kayıttan sonra; iki masa için TableStatusChanged (madde 26).
         try
         {
             await notifier.PrintJobCreatedAsync(printPayload, ct);
@@ -197,6 +198,7 @@ public static class TransferEndpoint
         {
             loggers.CreateLogger("Kroren.Payments").LogWarning(ex, "Aktarma (adisyon {BillId}) için olay gönderilemedi.", id);
         }
+        await TableEvents.PublishAsync(db, notifier, loggers, [sourceTable.Id, targetTable!.Id], ct);
 
         return Results.Ok(new TransferResponse(
             (await BillMapper.LoadAsync(db, id, ct))!,
