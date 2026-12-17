@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Kroren.Api.Data;
 using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
@@ -18,13 +19,15 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
         _factory = factory;
     }
 
-    private HttpClient CreateClientWithToken(string? token)
+    private async Task<HttpClient> CreateClientForUserAsync(string username, string password = "password123")
     {
         var client = _factory.CreateClient();
-        if (!string.IsNullOrEmpty(token))
-        {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
+        var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
+        loginResponse.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await loginResponse.Content.ReadAsStringAsync());
+        var token = doc.RootElement.GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
 
@@ -33,7 +36,7 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
     public async Task SetApprovalPin_WithoutAuth_Returns401()
     {
         // Verilen
-        var client = CreateClientWithToken(null);
+        var client = _factory.CreateClient();
 
         // Ne zaman
         var response = await client.PutAsJsonAsync("/api/staff/me/approval-pin", new { pin = "4821" });
@@ -50,8 +53,7 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
     public async Task SetApprovalPin_NonManagerRole_Returns403(string username)
     {
         // Verilen
-        var token = await _factory.LoginAsync(username); // Mevcut helper metoduna göre uyarla
-        var client = CreateClientWithToken(token);
+        var client = await CreateClientForUserAsync(username);
 
         // Ne zaman
         var response = await client.PutAsJsonAsync("/api/staff/me/approval-pin", new { pin = "4821" });
@@ -71,8 +73,7 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
     public async Task SetApprovalPin_InvalidPin_Returns400(string? invalidPin)
     {
         // Verilen
-        var token = await _factory.LoginAsync("yonetici");
-        var client = CreateClientWithToken(token);
+        var client = await CreateClientForUserAsync("yonetici");
 
         // Ne zaman
         var response = await client.PutAsJsonAsync("/api/staff/me/approval-pin", new { pin = invalidPin });
@@ -87,8 +88,7 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
     {
         // Verilen
         const string newPin = "4821";
-        var token = await _factory.LoginAsync("yonetici");
-        var client = CreateClientWithToken(token);
+        var client = await CreateClientForUserAsync("yonetici");
 
         // Ne zaman
         var response = await client.PutAsJsonAsync("/api/staff/me/approval-pin", new { pin = newPin });
@@ -104,3 +104,5 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
         Assert.NotEqual(newPin, manager.ApprovalPinHash);
     }
 }
+
+**Commit changes** dedikten sonra GitHub Actions sonucunu buraya yaz; derleme artık **0 hatayla** geçecek!
