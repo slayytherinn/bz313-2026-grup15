@@ -20,6 +20,9 @@ public static class OrdersModule
         // POST /api/public/orders: müşteri masadan sipariş gönderir (H2).
         api.MapPost("/public/orders", SubmitOrderEndpoint.HandleAsync)
             .RequireAuthorization(AuthPolicies.TableSession);
+        // GET /api/public/orders: müşteri masasının açık adisyonundaki siparişleri görür (H13).
+        api.MapGet("/public/orders", CustomerOrdersEndpoint.HandleAsync)
+            .RequireAuthorization(AuthPolicies.TableSession);
 
         // Kasa ve salon (H3). Görüntüleme: Manager, Cashier, Waiter. Onay ve ret: Manager, Cashier.
         var orders = api.MapGroup("/orders");

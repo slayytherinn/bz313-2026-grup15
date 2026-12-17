@@ -1,12 +1,14 @@
+import { Cart } from './Cart';
+import { addToCart, type CartItem } from './cartUtils';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { LocalizedText } from '../../shared/i18n/localized';
 import { isLanguage } from '../../shared/i18n/setup';
 import { isApiError } from '../../shared/api/problem';
 import {
   getMenu,
   type MenuResponse,
   type MenuProduct,
-  type LocalizedText,
 } from './menuApi';
 import './MenuContent.css';
 import './translations';
@@ -16,7 +18,8 @@ export function MenuContent() {
 
   const [menu, setMenu] = useState<MenuResponse | null>(null);
   const [error, setError] = useState('');
-
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [locked, setLocked] = useState(false);
   const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
 
   function localized(text: LocalizedText) {
@@ -69,6 +72,8 @@ export function MenuContent() {
     .filter((product) => product.isFeatured);
 
   function renderProduct(product: MenuProduct) {
+    const item = cart.find((row) => row.product.id === product.id);
+    const atLimit = item ? item.quantity >= 20 : cart.length >= 30;
     return (
       <article key={product.id} className="menu-card">
         {product.imageUrl && (
@@ -104,6 +109,15 @@ export function MenuContent() {
             {t('soldOut')}
           </span>
         )}
+        <button
+          type="button"
+          className="menu-add"
+          disabled={!product.isAvailable || locked || atLimit}
+          aria-label={t('addProduct', { name: localized(product.name) })}
+          onClick={() => setCart((prev) => addToCart(prev, product))}
+        >
+          {t('addToCart')}
+        </button>
       </article>
     );
   }
@@ -131,6 +145,12 @@ export function MenuContent() {
           </div>
         </section>
       ))}
+      <Cart
+        cart={cart}
+        setCart={setCart}
+        locked={locked}
+        setLocked={setLocked}
+      />
     </div>
   );
 }

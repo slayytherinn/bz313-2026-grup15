@@ -110,8 +110,16 @@ public static class OrderChangeEndpoints
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        if (printPayload is not null)
-            await NotifyAsync(loggers, id, () => notifier.PrintJobCreatedAsync(printPayload, ct));
+        // Bölüm 7.1: düzeltmede OrderStatusChanged da yayınlanır; öbür kasa siparişin yeni hâlini görsün.
+        // Onay bekleyen siparişte fiş yoktur (printStatus null); onaylıda yeni DÜZELTME fişi bekliyor.
+        await NotifyAsync(loggers, id, async () =>
+        {
+            await notifier.OrderStatusChangedAsync(order.Bill.TableId,
+                new OrderStatusChangedPayload(id, order.Bill.Table.No, order.Status,
+                    printPayload is null ? null : PrintJobStatus.Pending), ct);
+            if (printPayload is not null)
+                await notifier.PrintJobCreatedAsync(printPayload, ct);
+        });
 
         return Results.Ok(await OrderMapper.LoadAsync(db, id, ct));
     }
@@ -188,9 +196,9 @@ public static class OrderChangeEndpoints
 
         await NotifyAsync(loggers, id, async () =>
         {
-            if (statusChanged)
-                await notifier.OrderStatusChangedAsync(order.Bill.TableId,
-                    new OrderStatusChangedPayload(id, order.Bill.Table.No, OrderStatus.Cancelled, PrintJobStatus.Pending), ct);
+            // Aktarılmış satır yüzünden sipariş Approved kalsa da (kısmi iptal) olay gönderilir (Bölüm 7.1).
+            await notifier.OrderStatusChangedAsync(order.Bill.TableId,
+                new OrderStatusChangedPayload(id, order.Bill.Table.No, order.Status, PrintJobStatus.Pending), ct);
             await notifier.PrintJobCreatedAsync(printPayload, ct);
         });
 
