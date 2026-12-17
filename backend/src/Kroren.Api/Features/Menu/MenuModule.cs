@@ -1,3 +1,5 @@
+using Kroren.Api.Features.Auth;
+
 namespace Kroren.Api.Features.Menu;
 
 /// <summary>
@@ -16,6 +18,10 @@ public static class MenuModule
     public static IEndpointRouteBuilder MapMenuEndpoints(this IEndpointRouteBuilder api)
     {
         // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+
+        // GET /api/public/menu: masa oturumuyla müşteri menüsü (H1; Bölüm 5.1).
+        api.MapGet("/public/menu", PublicMenuEndpoint.GetAsync).RequireAuthorization(AuthPolicies.TableSession);
+
         return api;
     }
 }
