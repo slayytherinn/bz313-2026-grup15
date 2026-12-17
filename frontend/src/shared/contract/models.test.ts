@@ -3,14 +3,15 @@
 // listesiyle yazılır; `satisfies` bu listenin tiple birebir aynı olmasını derlemede zorlar.
 import orderContractsCs from '../../../../backend/src/Kroren.Api/Features/Orders/OrderContracts.cs?raw';
 import billContractsCs from '../../../../backend/src/Kroren.Api/Features/Payments/BillContracts.cs?raw';
+import tableMapperCs from '../../../../backend/src/Kroren.Api/Features/Tables/TableMapper.cs?raw';
 import type {
-  Bill, BillItem, IngredientRef, Order, OrderItem, Payment, PaymentItem, StaffRef,
+  Bill, BillItem, IngredientRef, Order, OrderItem, Payment, PaymentItem, StaffRef, Table,
 } from './models';
 
 /** `public record Ad(Tür A, Tür B);` kayıtlarını { Ad: ['a', 'b'] } olarak çıkarır (camelCase). */
 function parseCsRecords(source: string): Record<string, string[]> {
   const result: Record<string, string[]> = {};
-  for (const match of source.matchAll(/public record (\w+)\(([\s\S]*?)\);/g)) {
+  for (const match of source.matchAll(/public (?:sealed )?record (\w+)\(([\s\S]*?)\);/g)) {
     result[match[1]] = match[2]
       .split(',')
       .map((parameter) => parameter.trim().split(/\s+/).pop() ?? '')
@@ -53,8 +54,15 @@ const paymentKeys = {
 
 const paymentItemKeys = { orderItemId: true, quantity: true } satisfies Keys<PaymentItem>;
 
+const tableKeys = {
+  id: true, no: true, status: true, openBillId: true, total: true, remaining: true, hasOpenWaiterCall: true,
+  isActive: true,
+} satisfies Keys<Table>;
+
 describe('Sözleşme · yanıt nesnelerinin alanları arka uçla aynı', () => {
-  const records = { ...parseCsRecords(orderContractsCs), ...parseCsRecords(billContractsCs) };
+  const records = {
+    ...parseCsRecords(orderContractsCs), ...parseCsRecords(billContractsCs), ...parseCsRecords(tableMapperCs),
+  };
 
   it.each([
     ['Order', 'OrderDto', orderKeys],
@@ -65,6 +73,7 @@ describe('Sözleşme · yanıt nesnelerinin alanları arka uçla aynı', () => {
     ['BillItem', 'BillItemDto', billItemKeys],
     ['Payment', 'PaymentDto', paymentKeys],
     ['PaymentItem', 'PaymentItemDto', paymentItemKeys],
+    ['Table', 'TableDto', tableKeys],
   ])('%s alanları %s ile aynı adlarla ve aynı sırada', (_name, record, keys) => {
     // Verilen: arka uçtaki kayıt
     const backendFields = records[record];
