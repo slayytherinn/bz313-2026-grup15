@@ -140,12 +140,12 @@ public static class ProductEndpoints
         }
     }
 
-    private static IQueryable<Product> Query(AppDbContext db) =>
+    internal static IQueryable<Product> Query(AppDbContext db) =>
         db.Products.AsNoTracking().AsSplitQuery()
             .Include(p => p.Ingredients)
             .Include(p => p.BundleItems).ThenInclude(b => b.Product);
 
-    private static AdminProductDto ToDto(Product p) => new(
+    internal static AdminProductDto ToDto(Product p) => new(
         p.Id, p.CategoryId, p.Name, p.Description, p.Price, p.ImageUrl, p.IsOnMenu, p.IsSoldOut, p.IsFeatured, p.IsBundle,
         p.BundleItems.OrderBy(b => b.ProductId).Select(b => new MenuBundleItemDto(b.ProductId, b.Product.Name, b.Quantity)).ToList(),
         p.Allergens,
@@ -154,7 +154,7 @@ public static class ProductEndpoints
     private static LocalizedText Clean(LocalizedText text) =>
         new() { Tr = text.Tr?.Trim() ?? "", En = text.En?.Trim() ?? "", Zh = text.Zh?.Trim() ?? "" };
 
-    private static JsonDocument Json(object value) => JsonSerializer.SerializeToDocument(value, JsonSerializerOptions.Web);
+    internal static JsonDocument Json(object value) => JsonSerializer.SerializeToDocument(value, JsonSerializerOptions.Web);
 
     private static IResult Invalid(string detail) =>
         ApiProblems.Create(400, ErrorCodes.ValidationFailed, "İstek geçersiz.", detail: detail);
