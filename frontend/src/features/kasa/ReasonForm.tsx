@@ -1,4 +1,4 @@
-// Neden alanı: ret (H3 AC2) ve düzeltme (H10). Neden zorunlu, 3–200 karakter (docs/CONTRACT.md Bölüm 1.3).
+// Neden alanı: ret (H3 AC2), düzeltme ve iptal (H10). Neden zorunlu, 3–200 karakter (docs/CONTRACT.md Bölüm 1.3).
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ const MAX_LENGTH = 200;
 interface Props {
   label: string;
   submitLabel: string;
-  /** Ret kırmızı, düzeltme yeşil düğmeyle gönderilir. */
+  /** Ret ve iptal kırmızı, düzeltme yeşil düğmeyle gönderilir. */
   submitStyle?: 'approve' | 'reject';
   busy: boolean;
   /** Neden dışında bir eksik varsa gönderilemez. */

@@ -82,6 +82,10 @@
   display: block;
 }
 
+.bill-card .order-actions {
+  padding: 0 0 var(--space-3);
+}
+
 .pay-form {
   display: grid;
   gap: var(--space-3);
