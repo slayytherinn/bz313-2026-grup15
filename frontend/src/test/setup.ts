@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import '../shared/i18n/setup';
 import '../app/translations';
 import { server } from '../mocks/server';
 import { fakeHub } from './fakeHub';
+
+// Testler paralel çalışırken yoğun bir bilgisayarda ekranın ilk açılışı varsayılan 1 saniyeyi aşabiliyor.
+// Beklenen şey görününce test hemen devam eder; süre yalnızca üst sınırdır.
+configure({ asyncUtilTimeout: 5_000 });
 
 // Testlerde gerçek SignalR bağlantısı açılmaz.
 vi.mock('@microsoft/signalr', async (importActual) => ({

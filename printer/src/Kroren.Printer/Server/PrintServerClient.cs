@@ -19,6 +19,14 @@ public enum ReportOutcome
     NotPending,
 }
 
+/// <summary>Fiş işleyicinin sunucudan istedikleri; testlerde sahte sunucuyla değiştirilir.</summary>
+public interface IPrintServer
+{
+    Task<IReadOnlyList<PrintJob>> GetPendingJobsAsync(CancellationToken cancellationToken = default);
+
+    Task<ReportOutcome> ReportResultAsync(int jobId, bool success, string? error, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Sunucuya giriş yapılamadığında fırlatılır (ör. hatalı parola).</summary>
 public sealed class PrintServerException(string message) : Exception(message);
 
@@ -27,7 +35,7 @@ public sealed class PrintServerException(string message) : Exception(message);
 /// <c>yazici</c> kullanıcısıyla giriş, bekleyen işleri çekme ve sonucu bildirme.
 /// Token süresi dolmadan en geç 10 dakika kala ya da sunucu 401 dönünce yeniden giriş yapar.
 /// </summary>
-public sealed class PrintServerClient
+public sealed class PrintServerClient : IPrintServer
 {
     /// <summary>Token'ın bitmesine bu kadar süre kalınca yeniden giriş yapılır.</summary>
     public static readonly TimeSpan RenewBefore = TimeSpan.FromMinutes(10);
