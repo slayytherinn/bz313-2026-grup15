@@ -156,9 +156,6 @@ public static class AuthModule
         return api;
     }
 }
-```[cite: 3]
-
----
 
 ### 2. Adım: `ApprovalPinEndpoints.cs`
 Bu dosyayı henüz paylaşmadığın için mevcut kodunu görmem gerekiyor. `backend/src/Kroren.Api/Features/Auth/ApprovalPinEndpoints.cs` dosyasının içeriğini buraya yapıştır, ben de hemen onun da **kopyala-yapıştır hazır** halini atayım.
