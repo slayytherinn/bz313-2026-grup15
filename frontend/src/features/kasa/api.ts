@@ -16,6 +16,10 @@ export function getTables(signal: AbortSignal): Promise<Table[]> {
   return apiRequest<Table[]>('/tables', { signal });
 }
 
+export function getOrder(id: number, signal: AbortSignal): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}`, { signal });
+}
+
 /** Siparişi onaylar; sunucu mutfak fişini oluşturur (H3 AC1). */
 export function approveOrder(id: number): Promise<Order> {
   return apiRequest<Order>(`/orders/${id}/approve`, { method: 'POST' });

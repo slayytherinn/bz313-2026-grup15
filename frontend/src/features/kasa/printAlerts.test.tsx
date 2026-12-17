@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
-import { staff } from '../../mocks/data';
+import { pendingOrder, staff } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import { HubEvents, type PrintJobStatusChangedPayload } from '../../shared/contract';
 import { fakeHub } from '../../test/fakeHub';
@@ -19,9 +19,14 @@ const masa3Job: PrintJobStatusChangedPayload = {
 /** Sunucudaki basılamamış fişler. */
 let failedJobs: PrintJobStatusChangedPayload[];
 
+/** Sunucudaki siparişin son fiş durumu. */
+let printStatus: PrintJobStatusChangedPayload['status'];
+
 beforeEach(() => {
   failedJobs = [];
+  printStatus = 'Pending';
   server.use(
+    http.get('/api/orders/43', () => HttpResponse.json({ ...pendingOrder, id: 43, tableNo: 3, status: 'Approved', printStatus })),
     http.get('/api/print-jobs/failed', () => HttpResponse.json(failedJobs)),
     http.post('/api/print-jobs/:id/retry', ({ params }) => {
       leaveFailed(Number(params.id));
@@ -391,6 +396,21 @@ describe('Kasa · ekran kapalıyken basılamayan fişler (Bölüm 8.2)', () => {
 
     // O zaman
     expect(masa3()).toHaveTextContent(WAITING);
+  });
+
+  it('B8.2 · Yeniden gönderilen fiş bağlantı kopukken basılırsa uyarı kalkar', async () => {
+    // Verilen: fiş yeniden gönderilmiş; bağlantı kopukken basılmış, olayı bu ekrana ulaşmamış
+    await openKasa();
+    printJobBecomes('Failed');
+    printJobBecomes('Pending');
+    act(() => fakeHub.current.drop());
+    printStatus = 'Printed';
+
+    // Ne zaman: bağlantı geri gelir
+    act(() => fakeHub.current.comeBack());
+
+    // O zaman
+    await waitFor(() => expect(screen.queryByRole('alert', { name: 'Masa 3 · #0043' })).not.toBeInTheDocument());
   });
 
   it('B8.2 · Liste yüklenirken basılamayan fiş kaybolmaz', async () => {

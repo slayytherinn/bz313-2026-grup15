@@ -3,7 +3,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { PrintJobStatus, type PrintJobStatusChangedPayload } from '../../shared/contract';
-import { getFailedPrintJobs } from './api';
+import { getFailedPrintJobs, getOrder } from './api';
 
 const STORAGE_KEY = 'kroren.printAlerts';
 const listeners = new Set<() => void>();
@@ -36,22 +36,32 @@ export function recordPrintJob(job: PrintJobStatusChangedPayload): void {
 }
 
 /**
- * Basılamamış fişleri sunucudan alır. Listede olmayan eski uyarı kalkar; yeniden gönderilip sonucu beklenen kalır.
+ * Basılamamış fişleri sunucudan alır. Listede olmayan eski uyarı kalkar; yeniden gönderilip sonucu beklenen,
+ * bağlantı kopukken basılmadıysa kalır.
  * Yanıt beklenirken bir olay geldiyse yanıt eski olabilir, yeniden sorulur.
  */
 export async function loadPrintAlerts(signal: AbortSignal): Promise<void> {
   let before: string;
   let failed: PrintJobStatusChangedPayload[];
+  let waiting: PrintJobStatusChangedPayload[];
   do {
     before = read();
     failed = await getFailedPrintJobs(signal);
+    waiting = await stillWaiting(JSON.parse(before), failed, signal);
     if (signal.aborted) return;
   } while (read() !== before);
-  change((jobs) => {
-    const waiting = jobs.filter((job) => job.status === PrintJobStatus.Pending
-      && !failed.some(({ printJobId }) => printJobId === job.printJobId));
-    return [...waiting, ...failed].sort((a, b) => a.printJobId - b.printJobId);
-  });
+  change(() => [...waiting, ...failed].sort((a, b) => a.printJobId - b.printJobId));
+}
+
+/** Sonucu beklenenlerden basılanları eler. Aktarma fişinin siparişi olmadığı için sonucu sorulamaz; uyarısı elle kapatılır. */
+async function stillWaiting(
+  jobs: PrintJobStatusChangedPayload[], failed: PrintJobStatusChangedPayload[], signal: AbortSignal,
+): Promise<PrintJobStatusChangedPayload[]> {
+  const waiting = jobs.filter((job) => job.status === PrintJobStatus.Pending
+    && !failed.some(({ printJobId }) => printJobId === job.printJobId));
+  const printed = await Promise.all(waiting.map(({ orderId }) => orderId !== null
+    && getOrder(orderId, signal).then((order) => order.printStatus === PrintJobStatus.Printed, () => false)));
+  return waiting.filter((_, index) => !printed[index]);
 }
 
 /** Yalnızca listede duran fişin durumu değişir: bu arada basılıp çıkan fiş geri gelmez. */

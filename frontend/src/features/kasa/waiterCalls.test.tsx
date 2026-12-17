@@ -130,6 +130,31 @@ describe('Kasa · garson çağrıları (H7)', () => {
       .toEqual(['Masa 7 garson çağırıyor', 'Masa 5 garson çağırıyor']);
   });
 
+  it('H7 · Önceden istenmiş listenin geç gelen yanıtı, canlı gelen çağrıyı silmez', async () => {
+    // Verilen: çağrıdan önceki boş listenin yanıtı bekleniyor; sonraki istekler başarısız olacak
+    await openKasa();
+    let answer!: () => void;
+    const delay = new Promise<void>((resolve) => (answer = resolve));
+    let asked = 0;
+    server.use(http.get('/api/waiter-calls', async () => {
+      asked += 1;
+      if (asked > 1) return new HttpResponse(null, { status: 500 });
+      await delay;
+      return HttpResponse.json([]);
+    }));
+    act(() => fakeHub.current.drop());
+    act(() => fakeHub.current.comeBack());
+    await waitFor(() => expect(asked).toBe(1));
+
+    // Ne zaman: Masa 5 çağırır, eski yanıt ancak sonra gelir
+    customerCalls(masa5);
+    answer();
+    await waitFor(() => expect(asked).toBe(2));
+
+    // O zaman
+    expect(await alert()).toBeInTheDocument();
+  });
+
   it('H7 · Çağrılar yüklenemese de canlı gelen çağrı görünür', async () => {
     // Verilen: çağrı listesi alınamıyor
     server.use(http.get('/api/waiter-calls', () => new HttpResponse(null, { status: 500 })));
