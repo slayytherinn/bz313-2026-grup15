@@ -1,6 +1,7 @@
 {
   "title": "Change history",
   "pageTitle": "Order {{no}} · Change history",
+  "backToReport": "Back to cancellations",
   "back": "Back to the bill",
   "loading": "Loading history…",
   "empty": "No changes were made to this order",
