@@ -1,8 +1,9 @@
-// Basılamayan fişler (H6 AC2; docs/CONTRACT.md Bölüm 7 ve 8.2). Fiş işinin numarası personele yalnızca
-// PrintJobStatusChanged olayıyla gelir; sayfa yenilenince kaybolmasın diye sessionStorage'da tutulur.
+// Basılamayan fişler (H6 AC2; docs/CONTRACT.md Bölüm 7 ve 8.2). Açılışta sunucudan yüklenir, sonra
+// PrintJobStatusChanged olayıyla güncellenir. sessionStorage, yeniden gönderilip sonucu beklenenleri sayfa yenilenince korur.
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { PrintJobStatus, type PrintJobStatusChangedPayload } from '../../shared/contract';
+import { getFailedPrintJobs } from './api';
 
 const STORAGE_KEY = 'kroren.printAlerts';
 const listeners = new Set<() => void>();
@@ -31,6 +32,25 @@ export function recordPrintJob(job: PrintJobStatusChangedPayload): void {
     if (!known) return job.status === PrintJobStatus.Failed ? [...jobs, job] : jobs;
     if (job.status === PrintJobStatus.Printed) return without(jobs, job.printJobId);
     return jobs.map((old) => (old.printJobId === job.printJobId ? job : old));
+  });
+}
+
+/**
+ * Basılamamış fişleri sunucudan alır. Listede olmayan eski uyarı kalkar; yeniden gönderilip sonucu beklenen kalır.
+ * Yanıt beklenirken bir olay geldiyse yanıt eski olabilir, yeniden sorulur.
+ */
+export async function loadPrintAlerts(signal: AbortSignal): Promise<void> {
+  let before: string;
+  let failed: PrintJobStatusChangedPayload[];
+  do {
+    before = read();
+    failed = await getFailedPrintJobs(signal);
+    if (signal.aborted) return;
+  } while (read() !== before);
+  change((jobs) => {
+    const waiting = jobs.filter((job) => job.status === PrintJobStatus.Pending
+      && !failed.some(({ printJobId }) => printJobId === job.printJobId));
+    return [...waiting, ...failed].sort((a, b) => a.printJobId - b.printJobId);
   });
 }
 
