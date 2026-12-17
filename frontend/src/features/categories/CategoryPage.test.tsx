@@ -67,7 +67,7 @@ describe('Kategori listesi', () => {
     // O zaman
     const row = await screen.findByRole('row', { name: /Çorbalar/ });
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent))
-      .toEqual(['1', 'Çorbalar', 'Soups', '汤']);
+      .toEqual(['1', 'Çorbalar', 'Soups', '汤', 'Düzenle']);
   });
 
   it('B1-ÇokDilliMetin · Eksik ve boş çeviriler çizgiyle belirtilir', async () => {
@@ -84,9 +84,9 @@ describe('Kategori listesi', () => {
   });
 
   it.each([
-    ['tr', 'Kategori Yönetimi', ['Sıra', 'Türkçe', 'İngilizce', 'Çince']],
-    ['en', 'Category Management', ['Order', 'Turkish', 'English', 'Chinese']],
-    ['zh', '分类管理', ['排序', '土耳其语', '英语', '中文']],
+    ['tr', 'Kategori Yönetimi', ['Sıra', 'Türkçe', 'İngilizce', 'Çince', 'İşlemler']],
+    ['en', 'Category Management', ['Order', 'Turkish', 'English', 'Chinese', 'Actions']],
+    ['zh', '分类管理', ['排序', '土耳其语', '英语', '中文', '操作']],
   ] as const)('B1-ÇokDilliMetin · %s dilinde tablo başlıkları çevrilir', async (lang, title, headers) => {
     // Verilen
     await changeLanguage(lang);
