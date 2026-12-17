@@ -1,4 +1,6 @@
 {
+  "restock": "Tükendi işaretini kaldır",
+  "markSold": "Tükendi işaretle",
   "hide": "Menüden kaldır",
   "show": "Menüye ekle",
   "conflict": "Ürün değişti. Listeyi yenileyin.",

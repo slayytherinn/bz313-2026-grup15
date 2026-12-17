@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError, NetworkError } from '../../shared/api/problem';
-import { setOnMenu, type AdminProduct } from './productApi';
+import { setOnMenu, setSoldOut, type AdminProduct } from './productApi';
 
 export function actionError(error: unknown) {
   if (error instanceof NetworkError) return 'network';
@@ -16,7 +16,7 @@ export function actionError(error: unknown) {
 }
 
 interface Props {
-  product: Pick<AdminProduct, 'id' | 'isOnMenu'>;
+  product: Pick<AdminProduct, 'id' | 'isOnMenu' | 'isSoldOut'>;
   name: string;
   disabled: boolean;
   refresh: () => void;
@@ -42,10 +42,13 @@ export function ProductActions({ product, name, disabled, refresh }: Props) {
     }
   }
   const menu = t(product.isOnMenu ? 'hide' : 'show');
+  const stock = t(product.isSoldOut ? 'restock' : 'markSold');
   return (
     <>
       <button type="button" disabled={disabled || pending} aria-label={menu + ' · ' + name}
         onClick={() => run(() => setOnMenu(product.id, !product.isOnMenu))}>{menu}</button>
+      <button type="button" disabled={disabled || pending} aria-label={stock + ' · ' + name}
+        onClick={() => run(() => setSoldOut(product.id, !product.isSoldOut))}>{stock}</button>
       {error && <span role="alert">{t(error)}</span>}
     </>
   );
