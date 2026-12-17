@@ -1,0 +1,11 @@
+{
+  "title": "Değişiklik geçmişi",
+  "pageTitle": "Sipariş {{no}} · Değişiklik geçmişi",
+  "back": "Adisyona dön",
+  "loading": "Geçmiş yükleniyor…",
+  "empty": "Bu siparişte değişiklik yapılmadı",
+  "notFound": "Sipariş bulunamadı.",
+  "failed": "Geçmiş yüklenemedi.",
+  "retry": "Tekrar dene",
+  "reason": "Neden: {{reason}}"
+}

@@ -2,8 +2,7 @@ import { isIngredient } from './ingredientApi';
 import type { AdminProduct, ProductInput } from './productApi';
 import { validateProduct } from './productValidation';
 
-export type EditableProduct = Pick<AdminProduct, 'id' | 'categoryId' | 'name' | 'price'>
-  & Partial<Pick<AdminProduct, 'description'>> & Pick<ProductInput, 'bundleItems'>;
+export type EditableProduct = ProductInput & Pick<AdminProduct, 'id'>;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -33,7 +32,12 @@ function parseRow(value: unknown) {
   if (ingredients !== undefined && (!Array.isArray(ingredients) || !ingredients.every(isIngredient))) {
     throw new Error('ingredients');
   }
-  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, ingredients };
+  const { isFeatured, allergens } = value;
+  if (isFeatured !== undefined && typeof isFeatured !== 'boolean') throw new Error('isFeatured');
+  if (allergens !== undefined && (!Array.isArray(allergens) || !allergens.every(a => typeof a === 'string'))) {
+    throw new Error('allergens');
+  }
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, ingredients, isFeatured, allergens, isBundle };
   if (!isBundle) return { ...row, parts: [], bundleItems: undefined };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
   const items = bundleItems.map((item: unknown) => {

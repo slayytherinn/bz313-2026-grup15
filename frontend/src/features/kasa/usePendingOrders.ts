@@ -19,7 +19,8 @@ export interface PendingOrders {
   settle: (id: number) => void;
 }
 
-export function usePendingOrders(): PendingOrders {
+/** onTablesChanged: masaların durumu değişmiş olabilir; değişmeyen bir işlev verilmelidir, yoksa bağlantı yeniden kurulur. */
+export function usePendingOrders(onTablesChanged: () => void): PendingOrders {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,24 +51,33 @@ export function usePendingOrders(): PendingOrders {
     const disconnect = connectLive({
       events: {
         [HubEvents.ReceiveNewOrder]: (order: Order) => {
+          onTablesChanged();
           arrived.push(order);
           setOrders((current) => current && addOrder(current, order));
         },
         [HubEvents.OrderStatusChanged]: ({ orderId, status }: OrderStatusChangedPayload) => {
+          onTablesChanged();
           // Durumu değişmeden gelen olay düzeltmedir (Bölüm 7): kartın içeriği yenilenir.
           if (status === OrderStatus.PendingApproval) load();
           else settle(orderId);
         },
+        [HubEvents.PaymentRecorded]: onTablesChanged,
+        [HubEvents.PaymentCancelled]: onTablesChanged,
+        [HubEvents.TableStatusChanged]: onTablesChanged,
+        [HubEvents.WaiterCalled]: onTablesChanged,
       },
       onStatus: setOnline,
-      onOnline: load,
+      onOnline: () => {
+        load();
+        onTablesChanged();
+      },
     });
 
     return () => {
       request.abort();
       disconnect();
     };
-  }, [settle]);
+  }, [settle, onTablesChanged]);
 
   return {
     orders: orders && orders.filter((o) => !settled.includes(o.id)),
