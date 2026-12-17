@@ -14,7 +14,11 @@ import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
+import { CategoryPage } from '../features/categories/CategoryPage';
 import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
+import { CancellationsPage } from '../features/reports/CancellationsPage';
+import { DailyReportPage } from '../features/reports/DailyReportPage';
+import { StaffPage } from '../features/staff/StaffPage';
 import { TableQrPage } from '../features/tables/TableQrPage';
 import { TablesPage } from '../features/tables/TablesPage';
 
@@ -60,6 +64,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/yonetim/kategoriler"
+          element={
+            <RequireRole area="yonetim">
+              <CategoryPage />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/yonetim/siparis/:orderId/gecmis"
           element={
             <RequireRole area="yonetim">
@@ -88,6 +100,30 @@ export function AppRoutes() {
           element={
             <RequireRole area="yonetim">
               <TableQrPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/personel"
+          element={
+            <RequireRole area="yonetim">
+              <StaffPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/rapor"
+          element={
+            <RequireRole area="yonetim">
+              <DailyReportPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/iptaller"
+          element={
+            <RequireRole area="yonetim">
+              <CancellationsPage />
             </RequireRole>
           }
         />

@@ -31,6 +31,10 @@ public static class PrintingModule
         jobs.MapPost("/{id:int}/retry", PrintingEndpoints.RetryAsync)
             .RequireAuthorization(AuthPolicies.CashierOrManager);
 
+        // GET /api/print-jobs/failed → Manager, Cashier
+        jobs.MapGet("/failed", PrintingEndpoints.GetFailedJobsAsync)
+            .RequireAuthorization(AuthPolicies.CashierOrManager);
+
         return api;
     }
 }

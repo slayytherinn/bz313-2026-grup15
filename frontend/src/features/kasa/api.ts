@@ -57,6 +57,11 @@ export function recordPayment(
   return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
 }
 
+/** Basılamayan fişi yeniden yazıcıya gönderir (H6, Bölüm 8.2). */
+export function retryPrintJob(id: number): Promise<void> {
+  return apiRequest<void>(`/print-jobs/${id}/retry`, { method: 'POST' });
+}
+
 /** Ödeme iptali ve düzeltmesinin ortak alanları; yönetici approvalPin göndermez (Bölüm 4, madde 38). */
 export interface PaymentChange {
   reason: string;
