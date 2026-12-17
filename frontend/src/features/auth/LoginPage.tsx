@@ -4,7 +4,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, parsePath, useLocation, useNavigate } from 'react-router-dom';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { ErrorCodes } from '../../shared/contract';
 import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
@@ -18,7 +18,7 @@ type ErrorKey = 'required' | 'invalidCredentials' | 'network' | 'screenAccess' |
 
 /** Giriş ekranına korunan bir sayfadan gelindiyse, rol izin veriyorsa oraya dönülür. */
 function targetAfterLogin(user: StaffUser, from: string | undefined): string {
-  const area = from ? areaOfPath(from) : null;
+  const area = from ? areaOfPath(parsePath(from).pathname ?? '') : null;
   if (from && area && canAccess(area, user.role)) return from;
   return AREA_PATHS[homeArea(user.role)];
 }

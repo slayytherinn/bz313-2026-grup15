@@ -26,6 +26,14 @@ function signedInAsCashier() {
   });
 }
 
+function signedInAsManager() {
+  saveSession({
+    accessToken: 'mock-token-1',
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    user: { id: 1, username: 'yonetici', fullName: 'Yönetici', role: 'Manager' },
+  });
+}
+
 describe('Personel üst çubuğu (H14)', () => {
   afterEach(async () => {
     sessionStorage.clear();
@@ -67,6 +75,42 @@ describe('Personel üst çubuğu (H14)', () => {
     // O zaman: giriş adresine gidilir, oturum silinir
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/giris'));
     expect(loadSession()).toBeNull();
+  });
+
+  it.each(['/kasa', '/kasa/gecmis', '/kasa/adisyon/1'])('H14 · Yönetici %s ekranından yönetime döner', async (path) => {
+    // Verilen: yönetici bir kasa ekranında
+    signedInAsManager();
+    renderAt(path);
+
+    // Ne zaman: "Yönetim ekranına dön"e basar
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'Yönetim ekranına dön' }));
+
+    // O zaman: yönetim ana sayfası açılır
+    expect(await screen.findByRole('heading', { name: 'Yönetim' })).toBeInTheDocument();
+  });
+
+  it('H14 · Kasiyer kasa ekranında yönetim bağlantısını görmez', async () => {
+    // Verilen: kasiyer giriş yapmış
+    signedInAsCashier();
+
+    // Ne zaman: kasa ekranını açar
+    renderAt('/kasa');
+
+    // O zaman: yönetime bağlantı yoktur
+    await screen.findByText('Ayşe Kaya · Kasiyer');
+    expect(screen.queryByRole('link', { name: 'Yönetim ekranına dön' })).not.toBeInTheDocument();
+  });
+
+  it('H14 · Yönetim ekranında yönetime dönüş bağlantısı çıkmaz', async () => {
+    // Verilen: yönetici giriş yapmış
+    signedInAsManager();
+
+    // Ne zaman: yönetim ana sayfasını açar
+    renderAt('/yonetim');
+
+    // O zaman: üst çubukta yönetime dönüş bağlantısı yoktur
+    await screen.findByRole('heading', { name: 'Yönetim' });
+    expect(screen.queryByRole('link', { name: 'Yönetim ekranına dön' })).not.toBeInTheDocument();
   });
 
   it('H12 · Üst çubuktaki dil seçimiyle rol ve düğme metinleri değişir', async () => {

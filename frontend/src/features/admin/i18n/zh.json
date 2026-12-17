@@ -1,5 +1,6 @@
 {
   "title": "管理",
+  "categories": "分类",
   "tables": "餐桌与二维码",
   "staff": "员工与授权 PIN",
   "daily": "日结报表",
