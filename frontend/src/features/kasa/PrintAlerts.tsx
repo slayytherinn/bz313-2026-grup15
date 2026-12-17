@@ -1,6 +1,6 @@
 // "Fiş basılamadı" uyarıları ve yeniden basma (H6 AC2, docs/CONTRACT.md Bölüm 8.2).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatOrderNo } from '../../shared/api/format';
 import { isApiError, NetworkError } from '../../shared/api/problem';
@@ -8,13 +8,24 @@ import { ErrorCodes, PrintJobStatus, type PrintJobStatusChangedPayload } from '.
 import { canManageOrders } from '../auth/access';
 import { useAuth } from '../auth/AuthProvider';
 import { retryPrintJob } from './api';
-import { removePrintAlert, setPrintAlertStatus, usePrintAlerts } from './printAlertStore';
+import { loadPrintAlerts, removePrintAlert, setPrintAlertStatus, usePrintAlerts } from './printAlertStore';
 
-export function PrintAlerts() {
+/** online: canlı bağlantı açık mı; ilk bağlantının sonucu belli olana kadar null. */
+export function PrintAlerts({ online }: { online: boolean | null }) {
   const { user } = useAuth();
   const jobs = usePrintAlerts();
   // Garson yeniden basamaz (Bölüm 5.3); uyarı, işlem yapabilene gösterilir.
-  if (!user || !canManageOrders(user.role)) return null;
+  const allowed = user !== null && canManageOrders(user.role);
+
+  // Ekran kapalıyken ya da bağlantı kopukken basılamayan fişlerin olayı gelmez; açılışta ve bağlantı dönünce sorulur.
+  useEffect(() => {
+    if (!allowed || online === false) return;
+    const request = new AbortController();
+    loadPrintAlerts(request.signal).catch(() => {}); // Eldeki uyarılar kalır; bağlantı dönünce yeniden sorulur.
+    return () => request.abort();
+  }, [allowed, online]);
+
+  if (!allowed) return null;
   return jobs.map((job) => <PrintAlert key={job.printJobId} job={job} />);
 }
 
