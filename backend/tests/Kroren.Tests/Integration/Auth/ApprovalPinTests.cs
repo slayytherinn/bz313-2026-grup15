@@ -105,4 +105,3 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
     }
 }
 
-**Commit changes** dedikten sonra GitHub Actions sonucunu buraya yaz; derleme artık **0 hatayla** geçecek!
