@@ -121,4 +121,6 @@ export interface Table {
   total: number;
   remaining: number;
   hasOpenWaiterCall: boolean;
+  /** Pasif masalar yalnızca yöneticinin listesine gelir (Bölüm 5.4). */
+  isActive: boolean;
 }

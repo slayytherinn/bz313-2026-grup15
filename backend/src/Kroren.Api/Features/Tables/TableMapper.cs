@@ -6,7 +6,8 @@ namespace Kroren.Api.Features.Tables;
 
 /// <summary>Table nesnesi (CONTRACT Bölüm 5.5): GET /api/tables öğesi ve TableStatusChanged olayının yükü.</summary>
 public sealed record TableDto(
-    int Id, int No, TableStatus Status, int? OpenBillId, decimal Total, decimal Remaining, bool HasOpenWaiterCall);
+    int Id, int No, TableStatus Status, int? OpenBillId, decimal Total, decimal Remaining, bool HasOpenWaiterCall,
+    bool IsActive);
 
 /// <summary>
 /// Masaların durumunu hesaplar; durum saklanmaz (Bölüm 2, TableStatus). Açık adisyon yoksa Empty; onay bekleyen
@@ -20,7 +21,7 @@ public static class TableMapper
             .Where(t => includeInactive || t.IsActive)
             .Where(t => tableId == null || t.Id == tableId)
             .OrderBy(t => t.No)
-            .Select(t => new { t.Id, t.No })
+            .Select(t => new { t.Id, t.No, t.IsActive })
             .ToListAsync(ct);
         var tableIds = tables.Select(t => t.Id).ToList();
 
@@ -59,12 +60,12 @@ public static class TableMapper
         return tables.Select(t =>
         {
             if (!openBills.TryGetValue(t.Id, out var billId))
-                return new TableDto(t.Id, t.No, TableStatus.Empty, null, 0.00m, 0.00m, calledTables.Contains(t.Id));
+                return new TableDto(t.Id, t.No, TableStatus.Empty, null, 0.00m, 0.00m, calledTables.Contains(t.Id), t.IsActive);
 
             var total = totals.GetValueOrDefault(billId);
             var remaining = total - paid.GetValueOrDefault(billId);
             var status = pendingBills.Contains(billId) ? TableStatus.HasPendingOrder : TableStatus.Occupied;
-            return new TableDto(t.Id, t.No, status, billId, total, remaining, calledTables.Contains(t.Id));
+            return new TableDto(t.Id, t.No, status, billId, total, remaining, calledTables.Contains(t.Id), t.IsActive);
         }).ToList();
     }
 }

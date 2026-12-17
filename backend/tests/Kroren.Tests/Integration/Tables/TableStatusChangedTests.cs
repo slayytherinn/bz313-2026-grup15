@@ -95,7 +95,7 @@ public class TableStatusChangedTests(KrorenApiFactory factory) : IClassFixture<K
         var (table, _, _) = await SubmitAsync(app, approve: true);
 
         var last = notifier.Last(table.TableId);
-        Assert.Equal(new TableDto(table.TableId, table.TableNo, TableStatus.Occupied, last.OpenBillId, 215.00m, 215.00m, false), last);
+        Assert.Equal(new TableDto(table.TableId, table.TableNo, TableStatus.Occupied, last.OpenBillId, 215.00m, 215.00m, false, true), last);
     }
 
     [Fact(DisplayName = "B7.1 · Tek sipariş reddedilince adisyon kapanır, masa Empty olur")]
