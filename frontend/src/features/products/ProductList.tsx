@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getProducts } from './productApi';
+import { ProductCreate } from './ProductCreate';
 import { parseProductList } from './parseProductList';
 import tr from './i18n/tr.json';
 import en from './i18n/en.json';
@@ -18,6 +19,13 @@ export function ProductList() {
   const [rows, setRows] = useState<ReturnType<typeof parseProductList> | 'error'>();
   const [category, setCategory] = useState<number>();
   const [attempt, setAttempt] = useState(0);
+  const [creating, setCreating] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  function refresh() {
+    setRows(undefined);
+    setAttempt(n => n + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,14 +45,24 @@ export function ProductList() {
   return (
     <section className="product-list" aria-label={t('title')}>
       <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
+      {saved && <p role="status">{t('saved')}</p>}
+      {creating ? <ProductCreate categories={categories} category={category}
+        onCancel={() => setCreating(false)} onSaved={() => {
+          setCreating(false);
+          setCategory(undefined);
+          setSaved(true);
+          refresh();
+        }} /> : categories.length > 0 && (
+        <button type="button" className="product-add" onClick={() => {
+          setSaved(false);
+          setCreating(true);
+        }}>{t('add')}</button>
+      )}
       {rows === undefined ? <p role="status">{t('loading')}</p>
         : rows === 'error' ? <div role="alert">
-          {t('error')} <button type="button" onClick={() => {
-            setRows(undefined);
-            setAttempt(n => n + 1);
-          }}>{t('retry')}</button>
+          {t('error')} <button type="button" onClick={refresh}>{t('retry')}</button>
         </div>
-        : !rows.length ? <p role="status">{t('empty')}</p>
+        : !rows.length ? <><p role="status">{t('empty')}</p><p>{t('noCategories')}</p></>
         : <div className="product-layout">
           <div role="group" aria-label={t('categories')}>
             {[undefined, ...categories].map(id => (
