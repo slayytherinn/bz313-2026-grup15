@@ -57,5 +57,4 @@ public static class ApprovalPinEndpoints
         return endpoints;
     }
 }
-```[cite: 4, 5]
 
