@@ -35,12 +35,12 @@ it('B5.4 · Manager menü dışındaki ürünleri de görür', async () => {
   // Ne zaman
   const result = await getProducts();
   // O zaman
-  expect(result).toEqual([hidden]);
+  expect(result).toEqual([{ ...hidden, bundleItems: [], ingredients: [] }]);
 });
 
 it('B5.4 · oluşturulan ürün sonraki yönetici listesinde yer alır', async () => {
   // Verilen
-  const before = await getProducts() as AdminProduct[];
+  const before = await getProducts();
   // Ne zaman
   const created = await createProduct(input);
   const after = await getProducts();
@@ -49,15 +49,24 @@ it('B5.4 · oluşturulan ürün sonraki yönetici listesinde yer alır', async (
   expect(after).toEqual([...before, created]);
 });
 
-it('B5.4 · PUT aynı ürünü günceller ve gönderilmeyen alanları korur', async () => {
+it('B5.4 · tam PUT aynı ürünü günceller ve ayrı uçların alanlarını korur', async () => {
   // Verilen
   resetProducts([hidden]);
   const changes = { name: { tr: 'Buzlu çay' }, price: 40, categoryId: 2 };
   // Ne zaman
-  const updated = await updateProduct(hidden.id, changes);
+  const updated = await updateProduct(hidden.id, { ...hidden, ...changes });
   // O zaman
-  expect(updated).toEqual({ ...hidden, ...changes });
+  expect(updated).toEqual({ ...hidden, ...changes, bundleItems: [], ingredients: [] });
   expect(await getProducts()).toEqual([updated]);
+});
+
+it('B5.4 · paket yanıtında bileşen adları bulunur', async () => {
+  // Verilen
+  const id = 501;
+  // Ne zaman
+  const bundle = (await getProducts()).find(p => p.id === id);
+  // O zaman
+  expect(bundle?.bundleItems).toContainEqual(expect.objectContaining({ productId: 201, name: products[1].name }));
 });
 
 it('B5.4 · yönetici güncellemesi ortak müşteri verisini değiştirmez', async () => {
