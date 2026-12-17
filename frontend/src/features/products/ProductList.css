@@ -1,4 +1,18 @@
 .product-list { max-width: 72rem; margin: auto; padding: 1rem; overflow-wrap: anywhere; }
+.product-create fieldset {
+  background: var(--color-surface); border: 1px solid var(--color-border); padding: 1rem;
+  border-radius: var(--radius-md); min-width: 0; margin: 0 0 1rem;
+}
+.product-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.product-fields label { display: grid; gap: .25rem; margin-bottom: .75rem; }
+.product-fields :is(input, textarea, select) {
+  font: inherit; min-width: 0; padding: .5rem; border: 1px solid var(--color-text-muted); border-radius: var(--radius-sm);
+}
+.product-create button, .product-add {
+  cursor: pointer; font: inherit; padding: .5rem 1rem; min-height: 44px; border: 0; border-radius: var(--radius-sm);
+}
+.product-list .product-add { background: var(--color-primary); color: var(--color-on-primary); margin: 0 .5rem 1rem 0; }
+.product-create [role="alert"] { color: var(--color-danger); }
 .product-list header, .product-layout button {
   display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
 }
