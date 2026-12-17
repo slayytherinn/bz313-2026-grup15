@@ -4,7 +4,7 @@ import { isIngredientInput, type Ingredient } from '../../features/products/ingr
 import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
-import { categories, products, staff } from '../data';
+import { products, staff } from '../data';
 
 type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'> & { ingredients?: Ingredient[] };
 
@@ -141,8 +141,6 @@ async function writeIngredient(request: Request, id: number, update: boolean) {
 }
 
 export const productHandlers = [
-  // Kategori yönetimi handler'ı birleşene kadar ortak deneme verisini kullan.
-  http.get('/api/categories', ({ request }) => checkManager(request) ?? HttpResponse.json(categories)),
   http.post('/api/products/:id/ingredients', ({ request, params }) => writeIngredient(request, Number(params.id), false)),
   http.put('/api/ingredients/:id', ({ request, params }) => writeIngredient(request, Number(params.id), true)),
   http.post('/api/products/:id/image', async ({ params, request }) => {

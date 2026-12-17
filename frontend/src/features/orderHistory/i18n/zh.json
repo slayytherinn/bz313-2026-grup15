@@ -1,6 +1,7 @@
 {
   "title": "修改记录",
   "pageTitle": "订单 {{no}} · 修改记录",
+  "backToReport": "返回取消记录",
   "back": "返回账单",
   "loading": "正在加载修改记录…",
   "empty": "此订单没有修改",

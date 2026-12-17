@@ -3,13 +3,17 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it } from 'vitest';
 import { AppRoutes } from '../../app/AppRoutes';
+import { changeLanguage } from '../../shared/i18n/setup';
 import { server } from '../../mocks/server';
 import { clearSession, saveSession } from '../auth/session';
 import { staff } from '../../mocks/data';
 import { resetProducts } from '../../mocks/handlers/products';
 import { StaffRole } from '../../shared/contract';
 
-afterEach(clearSession);
+afterEach(async () => {
+  clearSession();
+  await changeLanguage('tr');
+});
 function login(role: StaffRole) {
   const person = staff.find(p => p.role === role);
   if (!person) throw new Error(role);
@@ -20,6 +24,25 @@ function login(role: StaffRole) {
 function open() {
   render(<MemoryRouter initialEntries={['/yonetim/urunler']}><AppRoutes /></MemoryRouter>);
 }
+
+it.each([
+  ['tr', 'Yönetim', 'Kategoriler', 'Ürünler'],
+  ['en', 'Management', 'Categories', 'Products'],
+  ['zh', '管理', '分类', '产品'],
+] as const)('B5.4 · yönetim ana sayfasından ürünlere geçilir (%s)', async (lang, home, categories, products) => {
+  // Verilen
+  login('Manager');
+  await changeLanguage(lang);
+  render(<MemoryRouter initialEntries={['/yonetim']}><AppRoutes /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: home })).toBeVisible();
+  expect(screen.getByRole('link', { name: categories })).toHaveAttribute('href', '/yonetim/kategoriler');
+  const link = screen.getByRole('link', { name: products });
+  expect(link).toHaveAttribute('href', '/yonetim/urunler');
+  // Ne zaman
+  fireEvent.click(link);
+  // O zaman
+  expect(await screen.findByRole('heading', { name: products })).toBeVisible();
+});
 
 it('B5.4 · yönetici ürünleri ve kategori adlarını görür', async () => {
   // Verilen

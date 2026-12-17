@@ -27,7 +27,19 @@
   "rejectError": "Sipariş reddedilemedi. Lütfen tekrar deneyin.",
   "alreadyDecided": "Masa {{no}} siparişi zaten sonuçlanmış; liste yenilendi.",
   "dismiss": "Tamam",
-  "status": { "PendingApproval": "Onay bekliyor" },
+  "status": { "PendingApproval": "Onay bekliyor", "Approved": "Onaylandı", "Rejected": "Reddedildi", "Cancelled": "İptal edildi" },
+  "past": {
+    "title": "Geçmiş siparişler",
+    "day": "İş günü",
+    "tableNo": "Masa no (isteğe bağlı)",
+    "show": "Göster",
+    "note": "İş günü 05.00'te başlar, ertesi gün 05.00'te biter.",
+    "today": "Bugün",
+    "empty": "Sipariş bulunamadı.",
+    "invalidDay": "Bugün ya da geçmiş bir gün seçin.",
+    "invalidTable": "Masa numarası 1–999 arasında olmalı.",
+    "transferredBill": "Aktarıldığı adisyonu aç"
+  },
   "openBill": "Adisyonu aç",
   "quantity": { "less": "{{name}} azalt", "more": "{{name}} artır" },
   "change": {
@@ -57,6 +69,7 @@
     "reloadFailed": "Masalar yenilenemedi; güncel olmayabilir.",
     "remaining": "Kalan {{amount}}",
     "waiterCall": "Garson çağırıyor",
+    "inactive": "Pasif",
     "status": {
       "Empty": "Boş",
       "Occupied": "Dolu",
@@ -153,5 +166,20 @@
       "notPayable": "Seçilen ürünlerden bazıları artık ödenemiyor; adisyon yenilendi.",
       "quoteFailed": "Seçilenlerin tutarı alınamadı."
     }
+  },
+  "call": {
+    "text": "Masa {{no}} garson çağırıyor",
+    "done": "İlgilenildi",
+    "network": "Sunucuya ulaşılamadı; tekrar deneyin.",
+    "failed": "Çağrı kapatılamadı; tekrar deneyin."
+  },
+  "print": {
+    "failed": "Fiş basılamadı, yazıcıyı kontrol edin.",
+    "waiting": "Fiş yeniden gönderildi, basılmayı bekliyor.",
+    "retry": "Yeniden bas",
+    "transfer": "Masa aktarma fişi",
+    "network": "Sunucuya ulaşılamadı; tekrar deneyin.",
+    "forbidden": "Fişi yeniden basma yetkiniz yok.",
+    "retryFailed": "Fiş yeniden gönderilemedi; tekrar deneyin."
   }
 }
