@@ -20,9 +20,10 @@ interface Props {
   name: string;
   disabled: boolean;
   refresh: () => void;
+  onBusy: (value: boolean) => void;
 }
 
-export function ProductActions({ product, name, disabled, refresh }: Props) {
+export function ProductActions({ product, name, disabled, refresh, onBusy }: Props) {
   const { t } = useTranslation('products');
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
@@ -31,6 +32,7 @@ export function ProductActions({ product, name, disabled, refresh }: Props) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
+    onBusy(true);
     setError('');
     try {
       await action();
@@ -39,6 +41,7 @@ export function ProductActions({ product, name, disabled, refresh }: Props) {
       setError(actionError(err));
       busy.current = false;
       setPending(false);
+      onBusy(false);
     }
   }
   const menu = t(product.isOnMenu ? 'hide' : 'show');

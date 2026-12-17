@@ -7,6 +7,7 @@ import {
 
 const input = {
   categoryId: 3,
+  isBundle: false,
   name: { tr: 'Mantı', en: 'Dumplings', zh: '饺子' },
   description: { tr: 'Yoğurtlu', en: 'With yogurt', zh: '配酸奶' },
   price: 180.25,
@@ -50,6 +51,42 @@ it('B5.4 · GET iptal sinyalini iletir', async () => {
   expect(request.mock.calls[0][1]?.signal).toBe(signal);
 });
 
+it('B5.4 · eksik PUT alanlarını doğru ürünün güncel kaydından tamamlar', async () => {
+  // Verilen
+  const bundleItems = [{ productId: 201, quantity: 2 }, { productId: 302, quantity: 1 }];
+  const current = { ...product, id: 501, categoryId: 5, isFeatured: true, isBundle: true,
+    bundleItems: bundleItems.map(item => ({ ...item, name: { tr: 'Ürün' } })) };
+  request.mockResolvedValueOnce(Response.json([product, current])).mockResolvedValueOnce(Response.json(current));
+  // Ne zaman
+  await updateProduct(501, { categoryId: 5, name: current.name, price: 200 });
+  // O zaman
+  expect(request.mock.calls.map(([, init]) => init?.method)).toEqual(['GET', 'PUT']);
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({
+    ...input, categoryId: 5, price: 200, isFeatured: true, isBundle: true, bundleItems,
+  });
+});
+
+it('B5.4 · açıkça kaldırılan işaret ve alerjenleri eski değerlerle değiştirmez', async () => {
+  // Verilen
+  request.mockResolvedValueOnce(Response.json([{ ...product, isFeatured: true }]))
+    .mockResolvedValueOnce(Response.json(product));
+  // Ne zaman
+  await updateProduct(product.id, { ...input, description: undefined, allergens: [] });
+  // O zaman
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({ ...input, allergens: [] });
+});
+
+it('B5.4 · eksik alanlar okunamazsa PUT göndermez', async () => {
+  // Verilen
+  request.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  // Ne zaman
+  const result = updateProduct(product.id, { ...input, isFeatured: undefined });
+  // O zaman
+  await expect(result).rejects.toBeInstanceOf(NetworkError);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0][1]?.method).toBe('GET');
+});
+
 const writes = [
   { method: 'POST', url: '/api/products', send: createProduct },
   { method: 'PUT', url: '/api/products/301', send: (data: ProductInput) => updateProduct(301, data) },
@@ -75,6 +112,7 @@ describe.each(writes)('B5.4 · $method', ({ method, url, send }) => {
     await send(input);
     // O zaman
     expect(request).toHaveBeenCalledWith(url, expect.objectContaining({ method }));
+    expect(request).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual(input);
   });
 

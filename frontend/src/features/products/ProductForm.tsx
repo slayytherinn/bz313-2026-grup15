@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isApiError, NetworkError } from '../../shared/api/problem';
+import { actionError } from './ProductActions';
+import { isApiError } from '../../shared/api/problem';
 import type { Category } from '../categories/categoryApi';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { LANGUAGES } from '../../shared/i18n/setup';
@@ -20,14 +21,8 @@ interface Props {
 function errorKey(error: unknown, editing: boolean) {
   if (error instanceof RangeError && error.message === 'price') return 'invalidPrice';
   if (error instanceof RangeError && error.message === 'name') return 'invalidName';
-  if (error instanceof NetworkError) return 'network';
-  if (isApiError(error)) {
-    if (error.status === 401) return 'unauthorized';
-    if (error.status === 403) return editing ? 'editForbidden' : 'forbidden';
-    if (error.status === 404 && editing) return 'notFound';
-    if (error.status === 400) return 'invalid';
-  }
-  return 'saveError';
+  if (!editing && isApiError(error) && error.status === 403) return 'forbidden';
+  return actionError(error);
 }
 
 export function ProductForm({ product, products, categories, category, onCancel, onSaved }: Props) {
@@ -44,6 +39,7 @@ export function ProductForm({ product, products, categories, category, onCancel,
     if (pending.current) return;
     const data = new FormData(event.currentTarget);
     const bundleItems = bundle ? readBundle(data, products) : undefined;
+    if (bundle && !campaign) return setError('campaignMissing');
     if (bundle && !bundleItems) return setError('bundleRule');
     const read = (key: string) => String(data.get(key) ?? '').trim();
     const localized = (key: 'name' | 'description') => {

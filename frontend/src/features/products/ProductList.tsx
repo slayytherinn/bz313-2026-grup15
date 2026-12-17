@@ -28,12 +28,19 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
   const [form, setForm] = useState<'create' | EditableProduct>();
   const [saved, setSaved] = useState(false);
   const [ingredientId, setIngredientId] = useState<number>();
-  const editing = !!form || ingredientId !== undefined;
+  const [busy, setBusy] = useState(false);
+  const editing = !!form || ingredientId !== undefined || busy;
   const revision = useAvailability(editing);
 
   function refresh() {
+    setBusy(false);
     setRows(undefined);
     setAttempt(n => n + 1);
+  }
+
+  function updated() {
+    setSaved(false);
+    refresh();
   }
 
   useEffect(() => {
@@ -41,7 +48,10 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
     const { signal } = controller;
     Promise.all([getProducts(signal).then(parseProductList), getCategories(signal)]).then(([data, options]) => {
       if (signal.aborted) return;
+      if (options.some(c => !Number.isInteger(c.id) || typeof c.name?.tr !== 'string'
+        || !Object.values(c.name).every(value => typeof value === 'string'))) throw new Error('category');
       setCategories(options);
+      setCategory(id => options.some(c => c.id === id) ? id : undefined);
       setRows(data);
     }).catch(() => {
       if (!signal.aborted) setRows('error');
@@ -88,7 +98,8 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
               </button>
             ))}
           </div>
-          <ul aria-label={t('title')} aria-live="polite">
+          {!visible.length && <p role="status">{t('empty')}</p>}
+          <ul aria-label={t('title')} aria-live="polite" hidden={!visible.length}>
             {visible.map(p => (
               <li key={p.id}>
                 <div><strong>{pickLocalized(p.name, i18n.language)}</strong><small>{label(p.categoryId)}</small></div>
@@ -98,7 +109,7 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
                   {p.isSoldOut ? <span className="sold">{t('sold')}</span>
                     : p.isOnMenu && <span>{t(p.unavailable ? 'unavailable' : 'available')}</span>}
                   <ProductActions product={p} name={pickLocalized(p.name, i18n.language)}
-                    disabled={editing} refresh={() => { setSaved(false); refresh(); }} />
+                    disabled={editing} onBusy={setBusy} refresh={updated} />
                   {!p.parts.length && p.ingredients && (
                     <button type="button" disabled={editing} aria-label={t('ingredients') + ' · ' + pickLocalized(p.name, i18n.language)}
                       onClick={() => { setSaved(false); setIngredientId(p.id); }}>{t('ingredients')}</button>
@@ -108,7 +119,7 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
                     onClick={() => { setSaved(false); setForm(p); }}>{t('edit')}</button>
                 </div>
                 <ProductImage id={p.id} imageUrl={p.imageUrl} name={pickLocalized(p.name, i18n.language)}
-                  disabled={editing} refresh={() => { setSaved(false); refresh(); }} />
+                  disabled={editing} onBusy={setBusy} refresh={updated} />
                 {ingredientId === p.id && p.ingredients && (
                   <IngredientPanel productId={p.id} items={p.ingredients} onClose={() => setIngredientId(undefined)}
                     onSaved={() => { setIngredientId(undefined); setSaved(true); refresh(); }} />
