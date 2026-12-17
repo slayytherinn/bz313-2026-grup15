@@ -2,6 +2,7 @@
 // değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
+import type { OrderHistory } from '../features/orderHistory/api';
 import type { Bill, Order } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
@@ -50,6 +51,16 @@ export const pendingOrder = {
       lineTotal: 35.0, isCancelled: false, removedIngredients: [] },
   ],
 } satisfies Order;
+
+/** Sözleşmedeki sipariş geçmişi örneği (Bölüm 5.4): kasa1 Ayranı çıkarmış. */
+export const orderHistory = {
+  orderId: 42,
+  entries: [
+    { at: '2026-12-05T16:45:00Z', staff: { id: 2, username: 'kasa1', fullName: 'Ayşe Kaya' },
+      action: 'OrderItemsChanged', description: '1 × Ayran çıkarıldı', amountChange: -35.0,
+      reason: 'Müşteri ayranı istemedi.' },
+  ],
+} satisfies OrderHistory;
 
 /** Aynı siparişin onaylanmış hâliyle adisyon (Bölüm 5.5 ve 9): 100,00 TL nakit sonrası kalan 115,00 TL. */
 export const openBill = {

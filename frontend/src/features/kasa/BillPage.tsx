@@ -6,8 +6,9 @@ import { Link, useParams } from 'react-router-dom';
 import { formatMoney, formatTime } from '../../shared/api/format';
 import type { Bill, BillItem, Payment } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
-import { canManageOrders, canTakePayment } from '../auth/access';
+import { canAccess, canManageOrders, canTakePayment } from '../auth/access';
 import { useAuth } from '../auth/AuthProvider';
+import { OrderHistoryLinks } from '../orderHistory/OrderHistoryLinks';
 import { BillOrders } from './BillOrders';
 import { ConnectionBadge } from './ConnectionBadge';
 import { PaymentPanel } from './PaymentPanel';
@@ -42,6 +43,7 @@ function BillScreen({ billId }: { billId: string }) {
       {bill && <BillDetails bill={bill} />}
       {bill && user && canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
       {bill && user && canManageOrders(user.role) && <BillOrders bill={bill} onChanged={reload} />}
+      {bill && user && canAccess('yonetim', user.role) && <OrderHistoryLinks bill={bill} />}
     </div>
   );
 }
