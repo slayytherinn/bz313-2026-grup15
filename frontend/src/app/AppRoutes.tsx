@@ -15,6 +15,7 @@ import { KasaPage } from '../features/kasa/KasaPage';
 import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
 import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
+import { DailyReportPage } from '../features/reports/DailyReportPage';
 import { StaffPage } from '../features/staff/StaffPage';
 import { TableQrPage } from '../features/tables/TableQrPage';
 import { TablesPage } from '../features/tables/TablesPage';
@@ -97,6 +98,14 @@ export function AppRoutes() {
           element={
             <RequireRole area="yonetim">
               <StaffPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/rapor"
+          element={
+            <RequireRole area="yonetim">
+              <DailyReportPage />
             </RequireRole>
           }
         />
