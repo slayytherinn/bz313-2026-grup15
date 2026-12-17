@@ -35,7 +35,7 @@ function BillScreen({ billId }: { billId: string }) {
     <div className="kasa-page">
       <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
       <ConnectionBadge online={online} />
-      <PrintAlerts />
+      <PrintAlerts online={online} />
       {error === 'notFound' && <p className="load-error" role="alert">{t('bill.notFound')}</p>}
       {error === 'failed' && (
         <div className="load-error" role="alert">
