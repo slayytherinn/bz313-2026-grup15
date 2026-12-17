@@ -107,11 +107,13 @@ function PastOrder({ order, path }: { order: Order; path: string }) {
   const billIds = [...new Set(items.map((item) => item.billId))];
 
   return (
-    <li className="order-line" aria-label={formatOrderNo(order.id)}>
+    <li className="order-line past-order" aria-label={formatOrderNo(order.id)}>
       <span className="order-line__name">
         {`${formatTime(order.createdAt)} · ${t('table', { no: order.tableNo })} · ${formatOrderNo(order.id)}`}
         <small>{items.map((item) => `${item.quantity} × ${pickLocalized(item.productName, i18n.language)}`).join(', ')}</small>
-        <small>{t(`status.${order.status}`)}</small>
+      </span>
+      <small className={`past-order__status past-order__status--${order.status.toLowerCase()}`}>{t(`status.${order.status}`)}</small>
+      <span className="past-order__links">
         {billIds.map((billId) => (
           <Link key={billId} className="report-link" to={`/kasa/adisyon/${billId}`} state={{ listPath: path }}>
             {t(billId === order.billId ? 'openBill' : 'past.transferredBill')}

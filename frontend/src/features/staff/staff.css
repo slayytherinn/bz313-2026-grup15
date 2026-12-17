@@ -1,10 +1,4 @@
-/* Yönetim: personel ve onay PIN'i. Kart ve düğmeler kasa ekranıyla ortaktır. */
-.staff-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+/* Yönetim: personel ve onay PIN'i. Liste tablesAdmin.css'te, kart ve düğmeler kasa.css'tedir. */
 .staff-form label {
   display: block;
 }
@@ -14,8 +8,19 @@
   display: block;
   width: 100%;
   margin: var(--space-1) 0 var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+}
+
+.staff-form [role='status'] {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-success);
+}
+
+.bill-card > .pending__note + .staff-form {
+  margin-top: var(--space-3);
+}
+
+.admin-row__main {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

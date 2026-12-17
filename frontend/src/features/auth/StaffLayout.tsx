@@ -4,8 +4,9 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
+import { AdminNav } from '../admin/AdminNav';
 import { AREA_PATHS, canAccess, type StaffArea } from './access';
 import { useAuth } from './AuthProvider';
 import './auth.css';
@@ -13,6 +14,8 @@ import './auth.css';
 export function StaffLayout({ area, children }: { area: StaffArea | null; children: ReactNode }) {
   const { t } = useTranslation('auth');
   const { user, logout } = useAuth();
+  // Yönetim ana sayfası zaten bağlantı listesidir; menü diğer sayfalarda çıkar.
+  const showNav = useLocation().pathname !== AREA_PATHS.yonetim && area === 'yonetim';
 
   return (
     <div className="staff-layout">
@@ -21,7 +24,7 @@ export function StaffLayout({ area, children }: { area: StaffArea | null; childr
           {t('brand')}
           {area && <span className="staff-bar__area"> · {t(`areas.${area}`)}</span>}
         </span>
-        <div className="staff-bar__right">
+        <div className="staff-bar__meta">
           {area === 'kasa' && user && canAccess('yonetim', user.role) && (
             <Link className="staff-bar__link" to={AREA_PATHS.yonetim}>{t('denied.back.yonetim')}</Link>
           )}
@@ -30,13 +33,18 @@ export function StaffLayout({ area, children }: { area: StaffArea | null; childr
               {user.fullName} · {t(`roles.${user.role}`)}
             </span>
           )}
+        </div>
+        <div className="staff-bar__tools">
           <LanguageSwitcher />
           <button type="button" className="staff-bar__logout" onClick={logout}>
             {t('logout')}
           </button>
         </div>
       </header>
-      <main className="staff-main">{children}</main>
+      <div className="staff-body">
+        {showNav && <AdminNav />}
+        <main className="staff-main">{children}</main>
+      </div>
     </div>
   );
 }
