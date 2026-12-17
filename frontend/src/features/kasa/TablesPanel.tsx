@@ -30,11 +30,11 @@ export function TablesPanel({ tables, failed, reload }: Tables) {
 
 function TableTile({ table }: { table: Table }) {
   const { t } = useTranslation('kasa');
-  const className = `table-tile table-tile--${table.status.toLowerCase()}`;
+  const className = `table-tile table-tile--${table.isActive ? table.status.toLowerCase() : 'inactive'}`;
   const content: ReactNode = (
     <>
       <strong>{t('table', { no: table.no })}</strong>
-      <span>{t(`tables.status.${table.status}`)}</span>
+      <span>{t(table.isActive ? `tables.status.${table.status}` : 'tables.inactive')}</span>
       {table.openBillId !== null && <span>{t('tables.remaining', { amount: formatMoney(table.remaining) })}</span>}
       {table.hasOpenWaiterCall && <span className="table-tile__call">{t('tables.waiterCall')}</span>}
     </>
