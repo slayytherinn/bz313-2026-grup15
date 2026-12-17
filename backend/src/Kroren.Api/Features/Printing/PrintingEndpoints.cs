@@ -50,6 +50,28 @@ public static class PrintingEndpoints
     }
 
     /// <summary>
+    /// GET /api/print-jobs/failed
+    /// Durumu Failed olan fiş işlerini listeler. Kasiyer ekranı kapalıyken
+    /// basılamayan fişleri göstermek için kullanılır. CONTRACT.md Bölüm 8.2.
+    /// </summary>
+    public static async Task<IResult> GetFailedJobsAsync(
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var jobs = await db.PrintJobs
+            .AsNoTracking()
+            .Include(j => j.Order!.Bill.Table)
+            .Where(j => j.Status == PrintJobStatus.Failed)
+            .OrderBy(j => j.Id)
+            .ToListAsync(ct);
+
+        var result = jobs.Select(j => new PrintJobStatusChangedPayload(
+            j.Id, j.OrderId, GetTableNo(j), j.Status, j.LastError));
+
+        return Results.Ok(result);
+    }
+
+    /// <summary>
     /// POST /api/print-jobs/{id}/result
     /// Fiş programı basım sonucunu bildirir. CONTRACT.md Bölüm 8.2.
     /// </summary>
