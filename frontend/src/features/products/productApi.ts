@@ -1,5 +1,6 @@
 import { apiRequest } from '../../shared/api/client';
 import type { LocalizedText } from '../../shared/i18n/localized';
+import { validateProduct } from './productValidation';
 
 /** Bölüm 3 · Yönetici ürün modeli. Müşteri menüsündeki isAvailable türetilmiş bir alandır. */
 export interface AdminProduct {
@@ -24,18 +25,9 @@ export type ProductInput = Pick<AdminProduct, 'categoryId' | 'name' | 'price'> &
   };
 
 function productBody(input: ProductInput) {
-  const { categoryId, name, description, price, isFeatured, allergens, isBundle, bundleItems } = input;
-  const tr = name.tr.trim();
-  if (!tr || Object.values({ ...name, tr }).some(value => value && value.length > 100)) {
-    throw new RangeError('name');
-  }
-  if (description && Object.values(description).some(value => value && value.length > 500)) {
-    throw new RangeError('description');
-  }
-  if (!Number.isFinite(price) || price < 0.01 || price > 99999.99 || Number(price.toFixed(2)) !== price) {
-    throw new RangeError('price');
-  }
-  return { categoryId, name: { ...name, tr }, description, price, isFeatured, allergens, isBundle, bundleItems };
+  const { name, price } = validateProduct(input);
+  const { categoryId, description, isFeatured, allergens, isBundle, bundleItems } = input;
+  return { categoryId, name, description, price, isFeatured, allergens, isBundle, bundleItems };
 }
 
 // Bölüm 5.4 yanıt zarfını tanımlamıyor. Menü dışındaki ürünler dahil yanıtı aynen ilet.
