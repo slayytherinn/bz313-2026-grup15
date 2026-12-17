@@ -8,4 +8,8 @@
     <RootNamespace>Kroren.Printer</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+  </ItemGroup>
+
 </Project>

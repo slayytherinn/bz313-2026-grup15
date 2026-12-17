@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
-import { openBill, pendingOrder } from '../../mocks/data';
+import { openBill, pendingOrder, tableSummaries } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import { HubEvents, type Bill, type HubEvent } from '../../shared/contract';
 import { fakeHub } from '../../test/fakeHub';
@@ -85,6 +85,34 @@ describe('Kasa · adisyonun canlı güncellenmesi (H4)', () => {
 
     // Ne zaman: başka bir adisyona ödeme yapılır
     emit(HubEvents.PaymentRecorded, { ...cardPayment, billId: 311 });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    // O zaman
+    expect(screen.getByText('Açık')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['bu adisyonun masası değişince', 310],
+    ['bir masa boşalınca', null],
+  ])('H17 · Başka kasada aktarma yapılıp %s adisyon yenilenir', async (_name, openBillId) => {
+    // Verilen: Masa 7'nin adisyonu açık
+    await openBillPage();
+    serverReturns(paidInFull);
+
+    // Ne zaman
+    emit(HubEvents.TableStatusChanged, { ...tableSummaries[1], openBillId });
+
+    // O zaman
+    expect(await screen.findByText('Kapandı')).toBeInTheDocument();
+  });
+
+  it('H17 · Başka adisyonun masası değişince bu ekran yenilenmez', async () => {
+    // Verilen: Masa 7'nin adisyonu açık
+    await openBillPage();
+    serverReturns(paidInFull);
+
+    // Ne zaman: 311 numaralı adisyonun masası değişir
+    emit(HubEvents.TableStatusChanged, { ...tableSummaries[1], openBillId: 311 });
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     // O zaman
