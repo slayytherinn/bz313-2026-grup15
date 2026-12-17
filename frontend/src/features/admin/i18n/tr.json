@@ -1,8 +1,8 @@
 {
   "title": "Yönetim",
   "categories": "Kategoriler",
-  "products": "Ürünler",
   "tables": "Masalar ve QR",
+  "products": "Ürünler",
   "staff": "Personel ve onay PIN'i",
   "daily": "Gün sonu raporu",
   "cancellations": "İptaller",
