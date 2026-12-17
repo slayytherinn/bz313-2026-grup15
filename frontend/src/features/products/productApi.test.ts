@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, NetworkError } from '../../shared/api/problem';
 import { ErrorCodes } from '../../shared/contract/errorCodes';
 import {
-  createProduct, getProducts, updateProduct, type AdminProduct, type ProductInput,
+  createProduct, getProducts, updateProduct, type ProductResponse, type ProductInput,
 } from './productApi';
 
 const input = {
@@ -14,8 +14,10 @@ const input = {
   allergens: ['gluten'],
 } satisfies ProductInput;
 
-const product: AdminProduct = {
+const product: ProductResponse = {
   ...input, id: 301, isOnMenu: false, isSoldOut: false, isBundle: false, imageUrl: null,
+  bundleItems: [],
+  ingredients: [{ id: 41, name: { tr: 'Sarımsak' }, isRemovable: true, isActive: false }],
 };
 
 const request = vi.fn<typeof fetch>();
@@ -54,9 +56,21 @@ const writes = [
 ];
 
 describe.each(writes)('B5.4 · $method', ({ method, url, send }) => {
+  const status = method === 'POST' ? 201 : 200;
+  const response = { ...product, isOnMenu: method === 'POST' };
+
+  it('B5.4 · kayıt yanıtında pasif malzemeler dahil tam ürünü döndürür', async () => {
+    // Verilen
+    request.mockResolvedValueOnce(Response.json(response, { status }));
+    // Ne zaman
+    const result = await send(input);
+    // O zaman
+    expect(result).toEqual(response);
+  });
+
   it('B5.4 · çok dilli alanları ve sayısal fiyatı doğru adrese gönderir', async () => {
     // Verilen
-    request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    request.mockResolvedValueOnce(Response.json(response, { status }));
     // Ne zaman
     await send(input);
     // O zaman
@@ -66,17 +80,25 @@ describe.each(writes)('B5.4 · $method', ({ method, url, send }) => {
 
   it('B5.4 · paket bileşenlerini miktarlarıyla iletir', async () => {
     // Verilen
-    const bundleItems = [{ productId: 301, quantity: 1 }, { productId: 201, quantity: 2 }];
-    request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const bundleItems = [
+      { productId: 302, name: { tr: 'Tavuk Döner' }, quantity: 1 },
+      { productId: 201, name: { tr: 'Ayran' }, quantity: 2 },
+    ];
+    const bundle = { ...response, categoryId: 5, isBundle: true, bundleItems, ingredients: [] };
+    request.mockResolvedValueOnce(Response.json(bundle, { status }));
     // Ne zaman
-    await send({ ...input, isBundle: true, bundleItems });
+    const result = await send(bundle);
     // O zaman
-    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toMatchObject({ isBundle: true, bundleItems });
+    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({
+      ...input, categoryId: 5, isBundle: true,
+      bundleItems: [{ productId: 302, quantity: 1 }, { productId: 201, quantity: 2 }],
+    });
+    expect(result.bundleItems).toEqual(bundleItems);
   });
 
   it.each([0.01, 0.29, 99999.99])('B1.3 · %s fiyatını değiştirmez', async price => {
     // Verilen
-    request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    request.mockResolvedValueOnce(Response.json({ ...response, price }, { status }));
     // Ne zaman
     await send({ ...input, price });
     // O zaman
@@ -97,11 +119,21 @@ describe.each(writes)('B5.4 · $method', ({ method, url, send }) => {
     // Verilen
     const name = { tr: 'a'.repeat(100) };
     const description = { tr: 'b'.repeat(500) };
-    request.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    request.mockResolvedValueOnce(Response.json({ ...response, name, description }, { status }));
     // Ne zaman
     await send({ ...input, name, description });
     // O zaman
     expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toMatchObject({ name, description });
+  });
+
+  it('B1.1 · doğrulama hatasında backend açıklamasını korur', async () => {
+    // Verilen
+    const detail = 'Kategori bulunamadı.';
+    request.mockResolvedValueOnce(Response.json({ code: ErrorCodes.ValidationFailed, detail }, { status: 400 }));
+    // Ne zaman
+    const result = send({ ...input, categoryId: 9999 });
+    // O zaman
+    await expect(result).rejects.toMatchObject({ status: 400, problem: { detail } });
   });
 
   it('B1.1 · sunucunun alan hatalarını korur', async () => {
@@ -151,6 +183,7 @@ describe.each([{ method: 'GET', send: () => getProducts() }, ...writes])('B5.4 �
     [401, undefined],
     [403, ErrorCodes.ForbiddenRole],
     [404, ErrorCodes.NotFound],
+    [500, undefined],
   ] as const)('B1.2 · HTTP %i hatasını iletir', async (status, code) => {
     // Verilen
     request.mockResolvedValueOnce(Response.json({ code }, { status }));
