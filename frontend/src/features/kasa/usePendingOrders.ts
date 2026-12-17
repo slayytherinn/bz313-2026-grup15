@@ -3,13 +3,9 @@
 // Başka bir kasada sonuçlanan sipariş listeden kendiliğinden düşer (H3, #142).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAuthToken } from '../../shared/api/client';
 import { HubEvents, OrderStatus, type Order, type OrderStatusChangedPayload } from '../../shared/contract';
-import { createRealtimeConnection, startRealtime, type ConnectionStatus } from '../../shared/realtime/connection';
-import { byArrival, checkSession, getPendingOrders } from './api';
-
-/** Bağlantı hiç kurulamadıysa ya da SignalR denemeyi bıraktıysa bu kadar sonra yeniden denenir. */
-export const RETRY_MS = 5_000;
+import { byArrival, getPendingOrders } from './api';
+import { connectLive } from './live';
 
 export interface PendingOrders {
   /** Henüz yüklenmediyse null. */
@@ -32,11 +28,9 @@ export function usePendingOrders(): PendingOrders {
   const settle = useCallback((id: number) => setSettled((ids) => [...ids, id]), []);
 
   useEffect(() => {
-    let active = true;
     let request = new AbortController();
     // Son yükleme başladıktan sonra canlı gelenler; yanıtta henüz olmayabilirler.
     let arrived: Order[] = [];
-    let retry: ReturnType<typeof setTimeout> | undefined;
 
     function load() {
       request.abort();
@@ -51,41 +45,27 @@ export function usePendingOrders(): PendingOrders {
         });
     }
 
-    function handleStatus(status: ConnectionStatus) {
-      if (!active || status === 'connecting') return;
-      setOnline(status === 'online');
-      // Bağlantı yokken gelen siparişlerin olayı tekrar gönderilmez (Bölüm 7.2).
-      if (status === 'online') load();
-      if (status === 'offline') {
-        checkSession();
-        retry = setTimeout(connect, RETRY_MS);
-      }
-    }
-
-    function connect() {
-      void startRealtime(connection, handleStatus);
-    }
-
-    const connection = createRealtimeConnection({ getToken: getAuthToken, onStatusChange: handleStatus });
-    connection.on(HubEvents.ReceiveNewOrder, (order: Order) => {
-      arrived.push(order);
-      setOrders((current) => current && addOrder(current, order));
-    });
-    connection.on(HubEvents.OrderStatusChanged, ({ orderId, status }: OrderStatusChangedPayload) => {
-      // Durumu değişmeden gelen olay düzeltmedir (Bölüm 7): kartın içeriği yenilenir.
-      if (status === OrderStatus.PendingApproval) load();
-      else settle(orderId);
-    });
-
     loadRef.current = load;
     load(); // Liste bağlantıyı beklemez; bağlantı kurulunca bir kez daha yüklenir.
-    connect();
+    const disconnect = connectLive({
+      events: {
+        [HubEvents.ReceiveNewOrder]: (order: Order) => {
+          arrived.push(order);
+          setOrders((current) => current && addOrder(current, order));
+        },
+        [HubEvents.OrderStatusChanged]: ({ orderId, status }: OrderStatusChangedPayload) => {
+          // Durumu değişmeden gelen olay düzeltmedir (Bölüm 7): kartın içeriği yenilenir.
+          if (status === OrderStatus.PendingApproval) load();
+          else settle(orderId);
+        },
+      },
+      onStatus: setOnline,
+      onOnline: load,
+    });
 
     return () => {
-      active = false;
-      clearTimeout(retry);
       request.abort();
-      void connection.stop();
+      disconnect();
     };
   }, [settle]);
 

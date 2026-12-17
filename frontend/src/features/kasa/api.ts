@@ -1,6 +1,6 @@
 // Kasa ekranının API çağrıları (docs/CONTRACT.md Bölüm 5.3).
 import { apiRequest } from '../../shared/api/client';
-import { OrderStatus, type Bill, type Order } from '../../shared/contract';
+import { OrderStatus, type Bill, type Order, type Payment, type PaymentItem } from '../../shared/contract';
 
 /** Onay bekleyen siparişler; geliş sırasıyla, en eski en üstte (H5 AC2). */
 export async function getPendingOrders(signal?: AbortSignal): Promise<Order[]> {
@@ -21,6 +21,21 @@ export function rejectOrder(id: number, reason: string): Promise<Order> {
 /** Adisyon: satırlar, ödemeler, toplam, ödenen ve kalan (H4). */
 export function getBill(id: string, signal?: AbortSignal): Promise<Bill> {
   return apiRequest<Bill>(`/bills/${id}`, { signal });
+}
+
+/** Tutar ya da ürün listesi; ikisi birlikte gönderilemez (Bölüm 4, madde 40). */
+export type PaymentRequest = Pick<Payment, 'method'> & ({ amount: number } | { items: PaymentItem[] });
+
+/** Ödeme kaydeder; aynı anahtarla tekrar gönderilirse ilk kaydın yanıtı döner (H4). */
+export function recordPayment(
+  billId: number, body: PaymentRequest, idempotencyKey: string,
+): Promise<{ payment: Payment; bill: Bill }> {
+  return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
+}
+
+/** Seçilen satırların tutarı; hiçbir şey kaydetmez. */
+export function quotePayment(billId: number, items: PaymentItem[], signal: AbortSignal): Promise<{ amount: number }> {
+  return apiRequest(`/bills/${billId}/payment-quote`, { method: 'POST', body: { items }, signal });
 }
 
 /**
