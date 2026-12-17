@@ -1,4 +1,5 @@
 import { apiRequest } from '../../shared/api/client';
+import type { IngredientRef } from '../../shared/contract';
 import type { LocalizedText } from '../../shared/i18n/localized';
 import { validateProduct } from './productValidation';
 
@@ -17,36 +18,44 @@ export interface AdminProduct {
   allergens: string[];
 }
 
-/** İstemcinin düzenlediği alanlar. Bölüm 5.4 tam POST/PUT şemasını belirtmiyor. */
+/** ProductEndpoints.AdminProductDto: pasif malzemeler de yöneticiye döner. */
+export interface ProductResponse extends AdminProduct {
+  bundleItems: { productId: number; name: LocalizedText; quantity: number }[];
+  ingredients: (IngredientRef & { isRemovable: boolean; isActive: boolean })[];
+}
+
+/** ProductRequest · PUT'ta atlanan opsiyonel alanlar sunucuda varsayılanlarına döner. */
 export type ProductInput = Pick<AdminProduct, 'categoryId' | 'name' | 'price'> &
   Partial<Pick<AdminProduct, 'description' | 'isFeatured' | 'allergens'>> & {
     isBundle?: boolean;
-    bundleItems?: { productId: number; quantity: number }[];
+    bundleItems?: Pick<ProductResponse['bundleItems'][number], 'productId' | 'quantity'>[];
   };
 
 function productBody(input: ProductInput) {
   const { name, price } = validateProduct(input);
   const { categoryId, description, isFeatured, allergens, isBundle, bundleItems } = input;
-  return { categoryId, name, description, price, isFeatured, allergens, isBundle, bundleItems };
+  return {
+    categoryId, name, description, price, isFeatured, allergens, isBundle,
+    bundleItems: bundleItems?.map(({ productId, quantity }) => ({ productId, quantity })),
+  };
 }
 
-// Bölüm 5.4 yanıt zarfını tanımlamıyor. Menü dışındaki ürünler dahil yanıtı aynen ilet.
 export function setSoldOut(id: number, isSoldOut: boolean) {
-  return apiRequest<unknown>(`/products/${id}/sold-out`, { method: 'PATCH', body: { isSoldOut } });
+  return apiRequest<ProductResponse>(`/products/${id}/sold-out`, { method: 'PATCH', body: { isSoldOut } });
 }
-
 export function setOnMenu(id: number, isOnMenu: boolean) {
-  return apiRequest<unknown>(`/products/${id}/menu`, { method: 'PATCH', body: { isOnMenu } });
+  return apiRequest<ProductResponse>(`/products/${id}/menu`, { method: 'PATCH', body: { isOnMenu } });
 }
 
+// B5.4 · Yönetici listesinde menü dışındaki ürünler de bulunur.
 export function getProducts(signal?: AbortSignal) {
-  return apiRequest<unknown>('/products', { signal });
+  return apiRequest<ProductResponse[]>('/products', { signal });
 }
 
 export async function createProduct(input: ProductInput) {
-  return apiRequest<unknown>('/products', { method: 'POST', body: productBody(input) });
+  return apiRequest<ProductResponse>('/products', { method: 'POST', body: productBody(input) });
 }
 
 export async function updateProduct(id: number, input: ProductInput) {
-  return apiRequest<unknown>(`/products/${id}`, { method: 'PUT', body: productBody(input) });
+  return apiRequest<ProductResponse>(`/products/${id}`, { method: 'PUT', body: productBody(input) });
 }

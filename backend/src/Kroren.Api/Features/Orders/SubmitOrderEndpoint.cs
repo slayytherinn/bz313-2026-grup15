@@ -6,6 +6,7 @@ using Kroren.Api.Features.Common;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Orders;
 
@@ -101,6 +102,7 @@ public static class SubmitOrderEndpoint
                 var orderId = await SaveAsync(db, tableId, key, now, request.CustomerNote, lines, products, ct);
                 var order = (await OrderMapper.LoadAsync(db, orderId, ct))!;
                 await NotifyAsync(notifier, order, loggers, ct);
+                await TableEvents.PublishAsync(db, notifier, loggers, [tableId], ct);
                 return Results.Created($"/api/orders/{orderId}", order);
             }
             catch (DbUpdateException ex) when (IsUniqueViolation(ex) && attempt < 3)
