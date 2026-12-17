@@ -57,6 +57,7 @@
     "reloadFailed": "Masalar yenilenemedi; güncel olmayabilir.",
     "remaining": "Kalan {{amount}}",
     "waiterCall": "Garson çağırıyor",
+    "inactive": "Pasif",
     "status": {
       "Empty": "Boş",
       "Occupied": "Dolu",
@@ -153,5 +154,14 @@
       "notPayable": "Seçilen ürünlerden bazıları artık ödenemiyor; adisyon yenilendi.",
       "quoteFailed": "Seçilenlerin tutarı alınamadı."
     }
+  },
+  "print": {
+    "failed": "Fiş basılamadı, yazıcıyı kontrol edin.",
+    "waiting": "Fiş yeniden gönderildi, basılmayı bekliyor.",
+    "retry": "Yeniden bas",
+    "transfer": "Masa aktarma fişi",
+    "network": "Sunucuya ulaşılamadı; tekrar deneyin.",
+    "forbidden": "Fişi yeniden basma yetkiniz yok.",
+    "retryFailed": "Fiş yeniden gönderilemedi; tekrar deneyin."
   }
 }

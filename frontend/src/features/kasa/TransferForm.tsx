@@ -51,7 +51,7 @@ export function TransferForm({ bill, busy, onSubmit, onCancel }: Props) {
           {t('transfer.target')}
           <select value={targetTableId} onChange={(event) => setTargetTableId(event.target.value)}>
             <option value="">{t('transfer.choose')}</option>
-            {tables?.filter((table) => table.no !== bill.tableNo).map((table) => (
+            {tables?.filter((table) => table.isActive && table.no !== bill.tableNo).map((table) => (
               <option key={table.id} value={table.id}>
                 {t('table', { no: table.no })} · {t(`tables.status.${table.status}`)}
               </option>

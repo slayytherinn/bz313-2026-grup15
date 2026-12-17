@@ -1,0 +1,63 @@
+{
+  "back": "Management",
+  "pages": "Reports",
+  "day": "Business day",
+  "dayNote": "A business day starts at 05.00 and ends at 05.00 the next day.",
+  "show": "Show",
+  "today": "Today",
+  "table": "Table {{no}}",
+  "method": {
+    "Cash": "Cash",
+    "Card": "Card"
+  },
+  "retry": "Try again",
+  "loading": "Loading the report…",
+  "loadFailed": "The report could not be loaded.",
+  "reloadFailed": "The report could not be refreshed; it may be out of date.",
+  "invalidDay": "Choose today or a past day.",
+  "daily": {
+    "title": "End-of-day report",
+    "sales": "Sales",
+    "cash": "Cash",
+    "card": "Card",
+    "total": "Total sales",
+    "approved": "Approved orders",
+    "rejected": "Rejected orders",
+    "cancelled": "Cancelled orders",
+    "noPaymentsToday": "No payments recorded today",
+    "noPayments": "No payments recorded on this day",
+    "products": "Product sales",
+    "noProducts": "No products were sold on this day.",
+    "top": "Best seller: {{name}} ({{count}} sold)"
+  },
+  "close": {
+    "title": "Close the day",
+    "warning": "The report is saved as it is now and will not change again. This cannot be undone.",
+    "warningToday": "The report is saved as it is now and will not change again. Until 05.00 tables cannot order, and today's payments cannot be cancelled or corrected. This cannot be undone.",
+    "confirm": "Yes, close the day",
+    "cancel": "Cancel",
+    "closed": "This day was closed: {{time}} · {{name}}. The report will not change.",
+    "already": "This day was already closed.",
+    "openBills": "The day could not be closed: there are open bills or orders waiting for approval.",
+    "forbidden": "You are not allowed to close the day.",
+    "network": "The server could not be reached. If the day does not appear closed, try again.",
+    "failed": "Closing the day could not be confirmed. If it does not appear closed, try again."
+  },
+  "cancellations": {
+    "title": "Cancellations",
+    "empty": "No cancellations on this day",
+    "totals": "Total",
+    "orderTotal": "Cancelled orders ({{count}})",
+    "paymentTotal": "Cancelled payments ({{count}})",
+    "correctionTotal": "Corrected payments ({{count}})",
+    "orders": "Cancelled orders",
+    "payments": "Cancelled payments",
+    "payment": "Payment {{no}}",
+    "by": "Cancelled by: {{name}}",
+    "approvedBy": "Approved by: {{name}}",
+    "reason": "Reason: {{reason}}",
+    "corrected": "Corrected: a new payment was entered instead",
+    "history": "Change history",
+    "bill": "Open the bill"
+  }
+}

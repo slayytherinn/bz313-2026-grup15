@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
-import { TABLE_7_QR_KEY, categories, products } from '../data';
+import { TABLE_7_QR_KEY, products } from '../data';
+import { listCategories } from './categories';
 import type { OrderRequest } from '../../features/menu/orderApi';
 import { OrderStatus, type Order } from '../../shared/contract';
 
@@ -53,7 +54,7 @@ export const menuHandlers = [
     }
 
     return HttpResponse.json({
-      categories: categories.map((category) => ({
+      categories: listCategories().map((category) => ({
         ...category,
         products: products
           .filter((product) => product.categoryId === category.id)
