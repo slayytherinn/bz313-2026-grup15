@@ -6,13 +6,14 @@ import { Link, useParams } from 'react-router-dom';
 import { formatMoney } from '../../shared/api/format';
 import type { Bill, BillItem } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
-import { canAccess, canManageOrders, canTakePayment } from '../auth/access';
+import { canAccess, canManageOrders, canTakePayment, canTransfer } from '../auth/access';
 import { useAuth } from '../auth/AuthProvider';
 import { OrderHistoryLinks } from '../orderHistory/OrderHistoryLinks';
 import { BillOrders } from './BillOrders';
 import { BillPayments } from './BillPayments';
 import { ConnectionBadge } from './ConnectionBadge';
 import { PaymentPanel } from './PaymentPanel';
+import { TransferPanel } from './TransferPanel';
 import { useBill } from './useBill';
 import './kasa.css';
 import './bill.css';
@@ -45,6 +46,7 @@ function BillScreen({ billId }: { billId: string }) {
       {bill && user && <BillPayments bill={bill} role={user.role} onChanged={show} onStale={reload} />}
       {bill && user && canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
       {bill && user && canManageOrders(user.role) && <BillOrders bill={bill} onChanged={reload} />}
+      {bill && user && canTransfer(user.role) && <TransferPanel bill={bill} onTransferred={show} onStale={reload} />}
       {bill && user && canAccess('yonetim', user.role) && <OrderHistoryLinks bill={bill} />}
     </div>
   );
