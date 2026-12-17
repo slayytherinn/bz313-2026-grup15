@@ -28,6 +28,12 @@ public static class MenuModule
         categories.MapPost("", CategoryEndpoints.CreateAsync);
         categories.MapPut("/{id:int}", CategoryEndpoints.UpdateAsync);
 
+        // Ürün yönetimi: yalnızca Manager (Bölüm 5.4).
+        var products = api.MapGroup("/products").RequireAuthorization(AuthPolicies.ManagerOnly);
+        products.MapGet("", ProductEndpoints.ListAsync);
+        products.MapPost("", ProductEndpoints.CreateAsync);
+        products.MapPut("/{id:int}", ProductEndpoints.UpdateAsync);
+
         return api;
     }
 }
