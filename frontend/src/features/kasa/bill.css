@@ -1,30 +1,47 @@
-/* Adisyon ekranı (H4); satırlar sipariş kartındaki .order-line biçimini kullanır. */
+/* Adisyon ekranı (H4) ve kart düzeni. Düğme, alan ve satırlar kasa.css'tedir. */
 .bill-back,
 .order-card__bill {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   color: var(--color-primary-text);
+  text-underline-offset: 3px;
 }
 
 .bill-back {
   display: inline-block;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+  text-decoration: none;
 }
 
-.order-card__bill {
-  display: block;
-  padding: 0 var(--space-4) var(--space-4);
+.bill-back:hover {
+  text-decoration: underline;
+}
+
+:is(.order-line, .page-head) .bill-back {
+  margin-bottom: 0;
 }
 
 .bill-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-xl);
 }
 
+@media (min-width: 900px) {
+  .bill-title {
+    font-size: 1.75rem;
+  }
+}
+
 .bill-status {
   padding: 2px 10px;
-  font-size: var(--font-size-sm);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--color-success);
   background: var(--color-success-soft);
   border-radius: var(--radius-pill);
@@ -45,7 +62,39 @@
 
 .bill-card h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--font-size-lg);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+}
+
+.bill-card h3 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 900px) {
+  .bill-card {
+    padding: 20px;
+  }
+
+  /* Sütundaki son kartın altında boşluk kalmasın. */
+  .page-columns .bill-card:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Ürünler solda, ödeme sağda; düzeltme ve geçmiş ürünlerin altında. */
+  .bill-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+
+  .bill-layout__side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .bill-lines {
@@ -54,27 +103,69 @@
   list-style: none;
 }
 
+.bill-lines > :last-child {
+  border-bottom: 0;
+}
+
 .bill-totals {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
 }
 
 .bill-totals div {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  padding: var(--space-1) 0;
+  gap: var(--space-3);
+  padding: 2px 0;
+}
+
+.bill-totals dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .bill-totals dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.bill-totals__remaining {
+.bill-totals__remaining dd {
   font-size: var(--font-size-xl);
   font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+.bill-totals .bill-totals__remaining dt {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Adisyondaki siparişler */
+.bill-order + .bill-order {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider);
+}
+
+.bill-order > .pending__note {
+  margin-bottom: var(--space-2);
+}
+
+/* Ödemeler */
+.bill-lines > li > .order-line {
+  border-bottom: 0;
+}
+
+.bill-lines > li:has(> .order-line) + li {
+  border-top: 1px solid var(--color-divider);
 }
 
 .bill-payment__info {
   flex: 3;
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
@@ -82,69 +173,18 @@
   display: block;
 }
 
-.bill-card .order-actions {
-  padding: 0 0 var(--space-3);
+.payment-change {
+  padding-bottom: var(--space-3);
 }
 
-.pay-form {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.pay-form .pay-form__items {
-  display: block;
-}
-
-.pay-form fieldset label {
-  white-space: nowrap;
-}
-
-.pay-form fieldset {
-  flex-wrap: wrap;
-  display: flex;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.pay-form input[inputmode] {
-  display: block;
-  width: 100%;
-  margin-top: var(--space-1);
-}
-
-.pay-form input[inputmode],
-.pay-form button {
-  padding: var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.pay-form .pay-form__submit {
-  font-weight: 600;
-  color: var(--color-on-cta);
-  background: var(--color-cta);
-}
-
-.payment-change .order-actions__row {
-  margin-top: var(--space-2);
-}
-
-.bill-lines > li > .order-line {
-  border-bottom: 0;
-}
-
-/* Yoksa dar ekranda tutar alanı karttan taşar. */
-.payment-change fieldset {
-  min-width: 0;
+.bill-lines > li:last-child > .payment-change {
+  padding-bottom: 0;
 }
 
 .payment-change__line {
   display: flex;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 .payment-change__line input {
@@ -152,17 +192,10 @@
   min-width: 0;
 }
 
-.payment-change .payment-change__line button {
+.kasa-page .payment-change__line button {
   flex: none;
-  min-width: 44px;
-}
-
-.payment-change select,
-.payment-change input {
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  width: 40px;
+  padding: 0;
 }
 
 .payment-change__pin input {
@@ -171,24 +204,69 @@
   margin: var(--space-1) 0 var(--space-3);
 }
 
-.transfer__options {
+/* Ödeme al */
+.pay-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pay-form__amount {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.pay-form__amount label {
+  flex: 1;
   min-width: 0;
-  margin: 0 0 var(--space-3);
+}
+
+.pay-form__amount input {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-form__items {
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
-.transfer__options label {
+.pay-form__items legend {
+  padding: 0;
+}
+
+.pay-form__items p {
+  margin: var(--space-2) 0 0;
+}
+
+.kasa-page .pay-form__submit {
+  min-height: 44px;
+  font-size: var(--font-size-md);
+}
+
+/* Masa aktarma */
+.transfer .segment,
+.transfer__target {
+  margin-bottom: var(--space-3);
+}
+
+.transfer__target {
   display: block;
-  margin-top: var(--space-2);
 }
 
 .transfer__target select {
   display: block;
   width: 100%;
   margin-top: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+}
+
+.transfer__options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

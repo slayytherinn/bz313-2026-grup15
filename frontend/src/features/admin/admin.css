@@ -1,10 +1,17 @@
+/* Yönetim ana sayfası ve yan menü. */
 .admin-home {
-  max-width: 480px;
-  padding: var(--space-6);
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.admin-home h1 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-xl);
 }
 
 .admin-home ul {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -12,12 +19,93 @@
 }
 
 .admin-home a {
-  display: block;
-  padding: var(--space-4);
-  font-weight: 600;
-  color: var(--color-primary-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 500;
+  color: var(--color-text);
   text-decoration: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.admin-home a:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-home svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: var(--space-2);
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
+}
+
+.admin-nav {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .admin-home h1 {
+    font-size: 1.75rem;
+  }
+
+  .admin-home a {
+    min-height: 88px;
+  }
+
+  .admin-nav {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 252px;
+    padding: var(--space-4) var(--space-3);
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+  }
+
+  .admin-nav a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 10px var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .admin-nav svg {
+    flex: none;
+  }
+
+  .admin-nav a:hover {
+    color: var(--color-text);
+    background: var(--color-surface-muted);
+  }
+
+  .admin-nav a[aria-current] {
+    font-weight: 600;
+    color: var(--color-primary-text);
+    background: var(--color-primary-soft);
+  }
+
+  /* Menü varken ana sayfaya dönüş bağlantısı gereksizdir. */
+  .admin-nav ~ .staff-main .back-to-admin {
+    display: none;
+  }
+}
+
+@media print {
+  .admin-nav {
+    display: none;
+  }
 }

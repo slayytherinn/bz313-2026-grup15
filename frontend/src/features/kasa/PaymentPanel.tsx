@@ -92,7 +92,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
       {message && <p className="order-actions__error" role="alert">{t(`bill.pay.${message}`)}</p>}
       {payable && (
         <form className="pay-form" onSubmit={submit} noValidate>
-          <fieldset disabled={busy}>
+          <fieldset className="segment" disabled={busy}>
             <legend>{t('bill.pay.mode')}</legend>
             {(['byAmount', 'byItems'] as const).map((value) => (
               <label key={value}>
@@ -101,7 +101,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
               </label>
             ))}
           </fieldset>
-          <fieldset disabled={busy}>
+          <fieldset className="segment" disabled={busy}>
             <legend>{t('bill.pay.method')}</legend>
             {Object.values(PaymentMethod).map((value) => (
               <label key={value}>
@@ -111,7 +111,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
             ))}
           </fieldset>
           {mode === 'byAmount' ? (
-            <>
+            <div className="pay-form__amount">
               <label>
                 {t('bill.pay.amount')}
                 <input inputMode="decimal" autoComplete="off" value={text} disabled={busy}
@@ -120,7 +120,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
               <button type="button" disabled={busy} onClick={() => setText(amountText(bill.remaining))}>
                 {t('bill.pay.all')}
               </button>
-            </>
+            </div>
           ) : (
             <fieldset className="pay-form__items" disabled={busy}>
               <legend>{t('bill.pay.items')}</legend>
