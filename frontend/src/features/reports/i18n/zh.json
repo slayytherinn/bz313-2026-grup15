@@ -1,9 +1,15 @@
 {
   "back": "管理",
+  "pages": "报表",
   "day": "营业日",
   "dayNote": "营业日从 05.00 开始，到次日 05.00 结束。",
   "show": "显示",
   "today": "今天",
+  "table": "{{no}} 号桌",
+  "method": {
+    "Cash": "现金",
+    "Card": "银行卡"
+  },
   "retry": "重试",
   "loading": "正在加载报表…",
   "loadFailed": "无法加载报表。",
@@ -36,5 +42,22 @@
     "forbidden": "您没有日结的权限。",
     "network": "无法连接服务器。如果未显示已日结，请重试。",
     "failed": "无法确认日结。如果未显示已日结，请重试。"
+  },
+  "cancellations": {
+    "title": "取消记录",
+    "empty": "当天没有取消记录",
+    "totals": "合计",
+    "orderTotal": "已取消订单（{{count}}）",
+    "paymentTotal": "已取消付款（{{count}}）",
+    "correctionTotal": "已更正付款（{{count}}）",
+    "orders": "已取消订单",
+    "payments": "已取消付款",
+    "payment": "付款 {{no}}",
+    "by": "取消人：{{name}}",
+    "approvedBy": "批准人：{{name}}",
+    "reason": "原因：{{reason}}",
+    "corrected": "已更正：已录入新付款",
+    "history": "更改记录",
+    "bill": "打开账单"
   }
 }
