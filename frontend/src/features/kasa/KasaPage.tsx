@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
+import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
 import { usePendingOrders } from './usePendingOrders';
@@ -32,9 +33,7 @@ export function KasaPage() {
           {t('pendingTitle')}
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
-        <p className={`connection connection--${online ? 'online' : 'reconnecting'}`} role="status">
-          {online !== null && t(online ? 'online' : 'reconnecting')}
-        </p>
+        <ConnectionBadge online={online} />
         {failed && (
           <div className="load-error" role="alert">
             <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>

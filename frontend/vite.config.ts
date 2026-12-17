@@ -18,6 +18,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    testTimeout: 20_000, // setup.ts'teki bekleme sınırından uzun olmalı
     setupFiles: ['./src/test/setup.ts'],
     css: false,
   },
