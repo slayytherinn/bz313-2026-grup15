@@ -46,9 +46,11 @@ export function ProductForm({ product, products, categories, category, onCancel,
     const bundleItems = bundle ? readBundle(data, products) : undefined;
     if (bundle && !bundleItems) return setError('bundleRule');
     const read = (key: string) => String(data.get(key) ?? '').trim();
-    const localized = (key: string) => ({
-      tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh'),
-    });
+    const localized = (key: 'name' | 'description') => {
+      const previous = product?.[key];
+      const values = { tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh') };
+      return previous && LANGUAGES.every(lang => values[lang] === (previous[lang] ?? '')) ? previous : values;
+    };
     const categoryId = categories.find(c => String(c.id) === read('category'))?.id;
     if (categoryId === undefined) return setError('choose');
     const raw = read('price');
@@ -58,14 +60,17 @@ export function ProductForm({ product, products, categories, category, onCancel,
     setError('');
     try {
       const description = localized('description');
+      const allergenText = read('allergens');
       const input = {
         isBundle: bundle, bundleItems, isFeatured: data.has('featured'),
-        allergens: read('allergens').split(/[,，\n]/).map(value => value.trim()).filter(Boolean),
+        allergens: product?.allergens && allergenText === product.allergens.join(', ')
+          ? product.allergens : allergenText.split(/[,，\n]/).map(value => value.trim()).filter(Boolean),
         categoryId, price, name: localized('name'),
         description: product && !product.description && !Object.values(description).some(Boolean)
           ? undefined : description,
       };
-      if (product) await updateProduct(product.id, input);
+      // PUT tüm yazılabilir alanları değiştirir. Formda olmayanları seçilen üründen koru.
+      if (product) await updateProduct(product.id, { ...product, ...input });
       else await createProduct(input);
     } catch (err) {
       const key = errorKey(err, !!product);

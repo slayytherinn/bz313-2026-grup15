@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { newIdempotencyKey, setTokenProvider } from '../../shared/api/client';
 import { getMenu } from '../menu/menuApi';
 import { sendOrder } from '../menu/orderApi';
-import { createProduct, setOnMenu, setSoldOut, updateProduct } from './productApi';
+import { createProduct, getProducts, setOnMenu, setSoldOut, updateProduct } from './productApi';
 import { saveIngredient } from './ingredientApi';
 
 const manager = () => setTokenProvider(() => 'mock-token-1');
@@ -26,8 +26,13 @@ it('H8 AC1 · yeni sipariş 100 TL birim fiyat kullanır, eski sipariş 180 TL k
   expect(old.total).toBe(180);
   // Ne zaman
   manager();
-  await updateProduct(101, { categoryId: 1, name: { tr: 'Çorba' }, price: 100 });
+  const soup = (await getProducts()).find(p => p.id === 101);
+  if (!soup) throw new Error('Mercimek Çorbası');
+  await updateProduct(101, { ...soup, price: 100 });
   // O zaman
+  expect((await menu()).find(p => p.id === 101)).toMatchObject({
+    price: 100, name: soup.name, description: soup.description, isFeatured: soup.isFeatured,
+  });
   expect((await order(101)).items[0].unitPrice).toBe(100);
   expect((await order(101, [], key)).total).toBe(180);
 });
