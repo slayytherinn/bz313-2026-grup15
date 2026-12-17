@@ -1,3 +1,5 @@
+using Kroren.Api.Features.Auth;
+
 namespace Kroren.Api.Features.Tables;
 
 /// <summary>
@@ -19,6 +21,9 @@ public static class TablesModule
 
         // POST /api/public/sessions: QR anahtarıyla masa oturumu açar; giriş gerekmez (Bölüm 5.1).
         api.MapPost("/public/sessions", TableSessionEndpoint.CreateAsync).AllowAnonymous();
+
+        // GET /api/tables: masalar, durumları ve açık adisyon özetleri; Manager, Cashier, Waiter (Bölüm 5.3).
+        api.MapGet("/tables", TableListEndpoint.ListAsync).RequireAuthorization(AuthPolicies.AnyStaff);
 
         return api;
     }
