@@ -34,6 +34,10 @@ public static class MenuModule
         products.MapPost("", ProductEndpoints.CreateAsync);
         products.MapPut("/{id:int}", ProductEndpoints.UpdateAsync);
 
+        // Menüden kaldırma ve "tükendi" işareti (madde 7–8).
+        products.MapPatch("/{id:int}/menu", ProductStatusEndpoints.SetMenuAsync);
+        products.MapPatch("/{id:int}/sold-out", ProductStatusEndpoints.SetSoldOutAsync);
+
         return api;
     }
 }
