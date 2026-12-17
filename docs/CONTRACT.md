@@ -422,6 +422,7 @@ Liste, oturumun masasındaki **açık adisyona bağlı** siparişleri (`Order.bi
 | `GET /api/waiter-calls?status=Open` | Açık garson çağrıları | M, C, W | 200 | Could |
 | `POST /api/waiter-calls/{id}/close` | Çağrıyı kapatır | M, C, W | 200, 404 | Could |
 | `POST /api/print-jobs/{id}/retry` | Başarısız fişi yeniden gönderir (Bölüm 8.2) | M, C | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranında uyarı göstermek için kullanılır (Bölüm 8.2) | M, C | 200, 401, 403 | Must |
 
 `Waiter` rolüyle onay, ret, düzeltme, iptal, ödeme, ödeme iptali veya ödeme düzeltme denemesi `403 FORBIDDEN_ROLE` döner.
 
@@ -756,6 +757,7 @@ Kasa bilgisayarındaki fiş programı `Printer` rolüyle giriş yapar, hub'ın `
 | `GET /api/print-jobs?status=Pending` | Program açılınca veya yeniden bağlanınca bekleyen işleri alır | Printer | 200, 401, 403 | Must |
 | `POST /api/print-jobs/{id}/result` | Sonucu bildirir: `{ "success": true }` ya da `{ "success": false, "error": "Kağıt bitti" }` | Printer | 200, 400, 401, 403, 404, 409 `PRINT_JOB_NOT_PENDING` | Must |
 | `POST /api/print-jobs/{id}/retry` | Başarısız işi yeniden gönderir (Bölüm 5.3) | Manager, Cashier | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranı bağlantısı kopukken basılamayan fişleri göstermek için kullanılır | Manager, Cashier | 200, 401, 403 | Must |
 
 Program, `Printed` olarak bildirdiği bir işi **bir daha basmaz** (iş `id`'sini hatırlar). Basılamazsa kasiyer ekranında uyarı çıkar (`PrintJobStatusChanged`), kasiyer `retry` ile yeniden gönderir (H6, KS-2 3a).
 

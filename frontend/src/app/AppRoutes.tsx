@@ -16,6 +16,7 @@ import '../features/auth/translations';
 import { MenuPage } from '../features/menu/MenuPage';
 import { CategoryPage } from '../features/categories/CategoryPage';
 import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
+import { StaffPage } from '../features/staff/StaffPage';
 import { TableQrPage } from '../features/tables/TableQrPage';
 import { TablesPage } from '../features/tables/TablesPage';
 
@@ -97,6 +98,14 @@ export function AppRoutes() {
           element={
             <RequireRole area="yonetim">
               <TableQrPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/personel"
+          element={
+            <RequireRole area="yonetim">
+              <StaffPage />
             </RequireRole>
           }
         />
