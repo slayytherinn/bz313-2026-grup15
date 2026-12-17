@@ -1,0 +1,14 @@
+{
+  "title": "Ürünler",
+  "categories": "Kategoriler",
+  "category": "Kategori #{{id}}",
+  "all": "Tümü",
+  "loading": "Ürünler yükleniyor…",
+  "empty": "Henüz ürün yok.",
+  "error": "Ürünler yüklenemedi.",
+  "retry": "Tekrar dene",
+  "hidden": "Menü dışında",
+  "sold": "Tükendi",
+  "unavailable": "Satışa kapalı",
+  "available": "Satışta"
+}

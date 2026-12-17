@@ -1,0 +1,14 @@
+{
+  "title": "产品",
+  "categories": "分类",
+  "category": "分类 #{{id}}",
+  "all": "全部",
+  "loading": "正在加载产品…",
+  "empty": "暂无产品。",
+  "error": "无法加载产品。",
+  "retry": "重试",
+  "hidden": "已下架",
+  "sold": "已售罄",
+  "unavailable": "暂停销售",
+  "available": "在售"
+}

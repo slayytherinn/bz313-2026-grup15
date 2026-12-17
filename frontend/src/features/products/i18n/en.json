@@ -1,0 +1,14 @@
+{
+  "title": "Products",
+  "categories": "Categories",
+  "category": "Category #{{id}}",
+  "all": "All",
+  "loading": "Loading products…",
+  "empty": "No products yet.",
+  "error": "Could not load products.",
+  "retry": "Retry",
+  "hidden": "Off menu",
+  "sold": "Sold out",
+  "unavailable": "Unavailable",
+  "available": "Available"
+}
