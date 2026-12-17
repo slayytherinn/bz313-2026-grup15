@@ -5,6 +5,8 @@ import { pendingOrder } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import { setTokenProvider } from '../../shared/api/client';
 import { changeLanguage } from '../../shared/i18n/setup';
+import { getProducts } from './productApi';
+import { resetProducts } from '../../mocks/handlers/products';
 import { ProductList } from './ProductList';
 
 const manager = () => 'mock-token-1';
@@ -24,6 +26,24 @@ async function editSoup() {
   render(<ProductList />);
   fireEvent.click(await screen.findByRole('button', { name: 'Mercimek Çorbası ürününü düzenle' }));
 }
+
+it('H8 AC1 · yalnız fiyat değiştiğinde paket ve diğer ürün bilgileri korunur', async () => {
+  // Verilen
+  const products = await getProducts();
+  const bundle = products.find(p => p.id === 501);
+  if (!bundle) throw new Error('Paket bulunamadı');
+  const original = { ...bundle, description: { tr: 'Menü', en: 'Meal', zh: '套餐' },
+    isFeatured: true, allergens: ['süt', 'gluten, buğday'] };
+  resetProducts(products.map(p => p.id === original.id ? original : p));
+  render(<ProductList />);
+  fireEvent.click(await screen.findByRole('button', { name: /Döner \+ Ayran Menü ürününü düzenle/ }));
+  fill(price, '210');
+  // Ne zaman
+  save();
+  await screen.findByText('Ürün kaydedildi.');
+  // O zaman
+  expect((await getProducts()).find(p => p.id === original.id)).toEqual({ ...original, price: 210 });
+});
 
 it('B5.4 · seçilen ürünün mevcut değerlerini getirir', async () => {
   // Verilen
