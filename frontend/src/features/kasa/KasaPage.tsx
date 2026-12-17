@@ -66,6 +66,7 @@ export function KasaPage() {
           {t('pendingTitle')}
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
+        <Link className="bill-back" to="/kasa/gecmis">{t('past.title')}</Link>
         <ConnectionBadge online={online} />
         <WaiterCalls calls={waiterCalls.calls} onClosed={handleCallClosed} />
         <PrintAlerts online={online} />
