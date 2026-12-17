@@ -57,6 +57,7 @@
     "reloadFailed": "Tables could not be refreshed; they may be out of date.",
     "remaining": "Remaining {{amount}}",
     "waiterCall": "Calling the waiter",
+    "inactive": "Inactive",
     "status": {
       "Empty": "Empty",
       "Occupied": "Occupied",
