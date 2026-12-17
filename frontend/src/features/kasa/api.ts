@@ -32,6 +32,11 @@ export function editOrder(id: number, items: EditedLine[], reason: string): Prom
   return apiRequest<Order>(`/orders/${id}/items`, { method: 'PUT', body: { items, reason } });
 }
 
+/** Onaylanmış siparişi iptal eder; sunucu mutfağa iptal fişi gönderir (H10). */
+export function cancelOrder(id: number, reason: string): Promise<Order> {
+  return apiRequest<Order>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } });
+}
+
 /** Adisyon: satırlar, ödemeler, toplam, ödenen ve kalan (H4). */
 export function getBill(id: string, signal?: AbortSignal): Promise<Bill> {
   return apiRequest<Bill>(`/bills/${id}`, { signal });

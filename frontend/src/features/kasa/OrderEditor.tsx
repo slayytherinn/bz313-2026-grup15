@@ -16,8 +16,8 @@ export interface EditableLine {
 interface Props {
   lines: EditableLine[];
   busy: boolean;
-  /** Bütün ürünler 0 yapılınca gösterilir; form gönderilemez. */
-  emptyHint: string;
+  /** Bütün ürünler 0 yapılınca gösterilir ve form gönderilemez; verilmezse denetimi sunucu yapar. */
+  emptyHint?: string;
   onSubmit: (items: EditedLine[], reason: string) => void;
   onCancel: () => void;
 }
@@ -28,7 +28,7 @@ export function OrderEditor({ lines, busy, emptyHint, onSubmit, onCancel }: Prop
 
   const quantityOf = (line: EditableLine) => quantities[line.id] ?? line.quantity;
   const changed = lines.filter((line) => quantityOf(line) !== line.quantity);
-  const empty = lines.every((line) => quantityOf(line) === 0);
+  const empty = emptyHint !== undefined && lines.every((line) => quantityOf(line) === 0);
 
   return (
     <ReasonForm
