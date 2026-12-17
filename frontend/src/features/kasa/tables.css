@@ -45,6 +45,11 @@
   color: var(--color-text-muted);
 }
 
+.table-tile--inactive {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
 .table-tile--occupied {
   background: var(--color-success-soft);
 }

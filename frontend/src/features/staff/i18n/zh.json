@@ -1,0 +1,49 @@
+{
+  "title": "员工与授权 PIN",
+  "back": "管理",
+  "add": "添加员工",
+  "username": "用户名",
+  "fullName": "姓名",
+  "role": "角色",
+  "password": "密码（至少 8 个字符）",
+  "newPassword": "新密码（不修改请留空）",
+  "edit": "编辑",
+  "save": "保存",
+  "cancel": "取消",
+  "deactivate": "关闭账户",
+  "activate": "重新开启账户",
+  "inactive": "已关闭",
+  "retry": "重试",
+  "loading": "正在加载员工…",
+  "loadFailed": "无法加载员工。",
+  "reloadFailed": "无法刷新员工，信息可能已过时。",
+  "roles": {
+    "Manager": "经理",
+    "Cashier": "收银员",
+    "Waiter": "服务员",
+    "Printer": "小票程序"
+  },
+  "invalid": {
+    "username": "用户名须为 3–32 个字符，只能包含英文字母、数字、点和下划线。",
+    "fullName": "请输入姓名。",
+    "password": "密码至少需要 8 个字符。"
+  },
+  "pin": {
+    "title": "我的授权 PIN",
+    "about": "收银员取消或更正付款时需要此 PIN。",
+    "new": "新 PIN（4 位数字）",
+    "repeat": "再次输入新 PIN",
+    "save": "保存 PIN",
+    "saved": "PIN 已保存。",
+    "format": "PIN 必须是 4 位数字。",
+    "mismatch": "两次输入的 PIN 不一致。"
+  },
+  "error": {
+    "invalid": "信息无效，请检查后重试。",
+    "duplicate": "该用户名已被使用。",
+    "notFound": "未找到该员工。",
+    "forbidden": "您没有修改员工信息的权限。",
+    "network": "无法连接服务器。更改可能未生效，请重试。",
+    "failed": "无法确认更改，请重试。"
+  }
+}
