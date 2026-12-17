@@ -57,6 +57,7 @@
     "reloadFailed": "Masalar yenilenemedi; güncel olmayabilir.",
     "remaining": "Kalan {{amount}}",
     "waiterCall": "Garson çağırıyor",
+    "inactive": "Pasif",
     "status": {
       "Empty": "Boş",
       "Occupied": "Dolu",
