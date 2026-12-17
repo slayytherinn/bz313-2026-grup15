@@ -127,3 +127,46 @@
   color: var(--color-on-cta);
   background: var(--color-cta);
 }
+
+.payment-change .order-actions__row {
+  margin-top: var(--space-2);
+}
+
+.bill-lines > li > .order-line {
+  border-bottom: 0;
+}
+
+/* Yoksa dar ekranda tutar alanı karttan taşar. */
+.payment-change fieldset {
+  min-width: 0;
+}
+
+.payment-change__line {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.payment-change__line input {
+  flex: 1;
+  min-width: 0;
+}
+
+.payment-change .payment-change__line button {
+  flex: none;
+  min-width: 44px;
+}
+
+.payment-change select,
+.payment-change input {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.payment-change__pin input {
+  display: block;
+  width: 100%;
+  margin: var(--space-1) 0 var(--space-3);
+}

@@ -52,6 +52,27 @@ export function recordPayment(
   return apiRequest(`/bills/${billId}/payments`, { method: 'POST', body, idempotencyKey });
 }
 
+/** Ödeme iptali ve düzeltmesinin ortak alanları; yönetici approvalPin göndermez (Bölüm 4, madde 38). */
+export interface PaymentChange {
+  reason: string;
+  approvalPin?: string;
+}
+
+/** Düzeltmede eskisinin yerine geçen ödeme (Bölüm 4, madde 37). */
+export type NewPayment = Pick<Payment, 'method' | 'amount'>;
+
+/** Ödemeyi iptal eder; kapalı adisyon yeniden açılır (Bölüm 4, madde 36, 39). */
+export function cancelPayment(id: number, body: PaymentChange): Promise<{ payment: Payment; bill: Bill }> {
+  return apiRequest(`/payments/${id}/cancel`, { method: 'POST', body });
+}
+
+/** Ödemeyi toplamı aynı olan yeni ödemelerle değiştirir (Bölüm 4, madde 37). */
+export function correctPayment(
+  id: number, body: PaymentChange & { payments: NewPayment[] }, idempotencyKey: string,
+): Promise<{ cancelledPayment: Payment; newPayments: Payment[]; bill: Bill }> {
+  return apiRequest(`/payments/${id}/correct`, { method: 'POST', body, idempotencyKey });
+}
+
 /** Seçilen satırların tutarı; hiçbir şey kaydetmez. */
 export function quotePayment(billId: number, items: PaymentItem[], signal: AbortSignal): Promise<{ amount: number }> {
   return apiRequest(`/bills/${billId}/payment-quote`, { method: 'POST', body: { items }, signal });
