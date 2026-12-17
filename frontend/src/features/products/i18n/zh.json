@@ -1,4 +1,9 @@
 {
+  "edit": "编辑",
+  "editName": "编辑{{name}}",
+  "positivePrice": "价格必须是大于零的数字。",
+  "editForbidden": "您没有编辑产品的权限。",
+  "notFound": "未找到产品。",
   "add": "添加产品",
   "name": "产品名称",
   "description": "描述",

@@ -5,8 +5,8 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getProducts } from './productApi';
-import { ProductCreate } from './ProductCreate';
-import { parseProductList } from './parseProductList';
+import { ProductForm } from './ProductForm';
+import { parseProductList, type EditableProduct } from './parseProductList';
 import tr from './i18n/tr.json';
 import en from './i18n/en.json';
 import zh from './i18n/zh.json';
@@ -19,7 +19,7 @@ export function ProductList() {
   const [rows, setRows] = useState<ReturnType<typeof parseProductList> | 'error'>();
   const [category, setCategory] = useState<number>();
   const [attempt, setAttempt] = useState(0);
-  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState<'create' | EditableProduct>();
   const [saved, setSaved] = useState(false);
 
   function refresh() {
@@ -46,16 +46,16 @@ export function ProductList() {
     <section className="product-list" aria-label={t('title')}>
       <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
       {saved && <p role="status">{t('saved')}</p>}
-      {creating ? <ProductCreate categories={categories} category={category}
-        onCancel={() => setCreating(false)} onSaved={() => {
-          setCreating(false);
+      {form ? <ProductForm categories={categories} category={category} product={form === 'create' ? undefined : form}
+        onCancel={() => setForm(undefined)} onSaved={() => {
+          setForm(undefined);
           setCategory(undefined);
           setSaved(true);
           refresh();
         }} /> : categories.length > 0 && (
         <button type="button" className="product-add" onClick={() => {
           setSaved(false);
-          setCreating(true);
+          setForm('create');
         }}>{t('add')}</button>
       )}
       {rows === undefined ? <p role="status">{t('loading')}</p>
@@ -82,6 +82,9 @@ export function ProductList() {
                   {!p.isOnMenu && <span>{t('hidden')}</span>}
                   {p.isSoldOut ? <span className="sold">{t('sold')}</span>
                     : p.isOnMenu && <span>{t(p.unavailable ? 'unavailable' : 'available')}</span>}
+                  <button type="button" disabled={!!form}
+                    aria-label={t('editName', { name: pickLocalized(p.name, i18n.language) })}
+                    onClick={() => { setSaved(false); setForm(p); }}>{t('edit')}</button>
                 </div>
               </li>
             ))}

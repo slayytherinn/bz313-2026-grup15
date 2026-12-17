@@ -35,6 +35,8 @@
 .product-layout li + li { border-top: 1px solid var(--color-divider); }
 .product-layout small { display: block; color: var(--color-text-muted); }
 .product-state { display: flex; flex-wrap: wrap; justify-content: end; gap: .25rem; }
+.product-state button { width: auto; font-weight: 600; }
+.product-state button:disabled { cursor: default; color: var(--color-text-muted); }
 .product-state span {
   background: var(--color-surface-muted); border-radius: var(--radius-pill); padding: .25rem .75rem; font-size: .875rem;
 }

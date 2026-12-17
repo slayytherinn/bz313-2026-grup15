@@ -1,4 +1,9 @@
 {
+  "edit": "Düzenle",
+  "editName": "{{name}} ürününü düzenle",
+  "positivePrice": "Fiyat 0'dan büyük bir sayı olmalı",
+  "editForbidden": "Ürün düzenleme yetkiniz yok.",
+  "notFound": "Ürün bulunamadı.",
   "add": "Ürün ekle",
   "name": "Ürün adı",
   "description": "Açıklama",

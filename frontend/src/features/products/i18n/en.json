@@ -1,4 +1,9 @@
 {
+  "edit": "Edit",
+  "editName": "Edit {{name}}",
+  "positivePrice": "Price must be a number greater than zero.",
+  "editForbidden": "You cannot edit products.",
+  "notFound": "Product not found.",
   "add": "Add product",
   "name": "Product name",
   "description": "Description",
