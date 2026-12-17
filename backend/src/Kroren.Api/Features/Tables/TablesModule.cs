@@ -1,7 +1,7 @@
 namespace Kroren.Api.Features.Tables;
 
 /// <summary>
-/// Masa oturumu (QR + PIN), masa listesi ve garson çağrıları.
+/// Masa oturumu (QR), masa listesi ve garson çağrıları.
 /// Sahibi: B · Arka uç
 /// Uç noktalar ve kurallar: docs/CONTRACT.md Bölüm 5.1 (oturum, garson çağrısı), Bölüm 5.3 (masalar)
 /// </summary>
@@ -16,6 +16,10 @@ public static class TablesModule
     public static IEndpointRouteBuilder MapTablesEndpoints(this IEndpointRouteBuilder api)
     {
         // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+
+        // POST /api/public/sessions: QR anahtarıyla masa oturumu açar; giriş gerekmez (Bölüm 5.1).
+        api.MapPost("/public/sessions", TableSessionEndpoint.CreateAsync).AllowAnonymous();
+
         return api;
     }
 }
