@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
+import { PrintAlerts } from './PrintAlerts';
 import { TablesPanel } from './TablesPanel';
 import { usePendingOrders } from './usePendingOrders';
 import { useTables } from './useTables';
@@ -51,6 +52,7 @@ export function KasaPage() {
           {orders && <span className="pending__count">{orders.length}</span>}
         </h1>
         <ConnectionBadge online={online} />
+        <PrintAlerts />
         {failed && (
           <div className="load-error" role="alert">
             <span>{t(orders ? 'reloadFailed' : 'loadFailed')}</span>
