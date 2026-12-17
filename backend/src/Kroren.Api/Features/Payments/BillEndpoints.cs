@@ -6,6 +6,7 @@ using Kroren.Api.Features.Common;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Kroren.Api.Features.Tables;
 
 namespace Kroren.Api.Features.Payments;
 
@@ -179,6 +180,7 @@ public static class BillEndpoints
         {
             loggers.CreateLogger("Kroren.Payments").LogWarning(ex, "Ödeme {PaymentId} için olay gönderilemedi.", payment.Id);
         }
+        await TableEvents.PublishAsync(db, notifier, loggers, [bill.TableId], ct);
 
         return await CreatedAsync(db, payment.Id, id, ct);
     }
