@@ -1,6 +1,6 @@
 // Sahte API: adisyonlar ve ödeme kaydı (docs/CONTRACT.md Bölüm 5.3).
 import { http, HttpResponse } from 'msw';
-import type { Bill, Payment, PaymentItem } from '../../shared/contract';
+import type { Bill, BillItem, Payment, PaymentItem } from '../../shared/contract';
 import { openBill } from '../data';
 
 const problem = (status: number, code: string) => HttpResponse.json({ status, code }, { status });
@@ -14,6 +14,24 @@ function itemsAmount(bill: Bill, items: PaymentItem[]): number | null {
     amount += line.unitPrice * quantity;
   }
   return amount;
+}
+
+/** Sözleşmedeki örnek onay PIN'i (Bölüm 5.3); gerçek PIN değildir. */
+const APPROVAL_PIN = '1234';
+
+/** Yönetici PIN göndermez; kasiyerin gönderdiği PIN doğru olmalıdır (Bölüm 4, madde 38). */
+const approved = (request: Request, pin?: string) =>
+  request.headers.get('Authorization') === 'Bearer mock-token-1' || pin === APPROVAL_PIN;
+
+const cancelled = (payment: Payment, cancelReason: string): Payment => ({
+  ...payment, cancelReason, cancelledAt: new Date().toISOString(), cancelledBy: payment.recordedBy,
+  cancelApprovedBy: { id: 1, fullName: 'Yönetici' },
+});
+
+interface ChangeRequest {
+  reason: string;
+  approvalPin?: string;
+  payments: Pick<Payment, 'method' | 'amount'>[];
 }
 
 /** Ödemeleri aklında tutar; ödeme kaydeden her test kendi kopyasını oluşturur. */
@@ -62,6 +80,76 @@ export function createBillHandlers() {
       };
       replies.set(key, { payment, bill });
       return HttpResponse.json({ payment, bill }, { status: 201 });
+    }),
+
+    http.post('/api/bills/:id/transfer', async ({ params, request }) => {
+      const { targetTableId, items, allItems } = (await request.json()) as {
+        targetTableId: number; items?: PaymentItem[]; allItems?: boolean;
+      };
+      if (Number(params.id) !== bill.id) return problem(404, 'NOT_FOUND');
+      if (!allItems === !items?.length || targetTableId === bill.tableNo) return problem(400, 'VALIDATION_FAILED');
+      if (bill.status === 'Closed') return problem(409, 'BILL_CLOSED');
+      if (bill.pendingOrders.length > 0) return problem(409, 'BILL_HAS_PENDING_ORDERS');
+      if (bill.payments.some((p) => p.cancelledAt === null)) return problem(409, 'BILL_HAS_PAYMENTS');
+
+      const moved = (line: BillItem) =>
+        allItems ? line.quantity : (items!.find((i) => i.orderItemId === line.orderItemId)?.quantity ?? 0);
+      if (bill.items.some((line) => moved(line) > line.quantity)) return problem(409, 'ORDER_ITEM_NOT_TRANSFERABLE');
+      const take = (quantityOf: (line: BillItem) => number) => bill.items
+        .map((line) => ({ ...line, quantity: quantityOf(line), lineTotal: line.unitPrice * quantityOf(line) }))
+        .filter((line) => line.quantity > 0);
+      const totals = (lines: BillItem[]) => {
+        const total = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+        return { items: lines, total, paid: 0, remaining: total };
+      };
+
+      const targetBill: Bill = {
+        ...bill, id: 311, tableNo: targetTableId, payments: [],
+        ...totals(take(moved).map((line) => ({ ...line, transferredFromTableNo: bill.tableNo }))),
+      };
+      const left = take((line) => line.quantity - moved(line));
+      bill = {
+        ...bill, ...totals(left), status: left.length === 0 ? 'Closed' : 'Open',
+        closedAt: left.length === 0 ? new Date().toISOString() : null,
+      };
+      return HttpResponse.json({ sourceBill: bill, targetBill });
+    }),
+
+    http.post('/api/payments/:id/cancel', async ({ params, request }) => {
+      const { reason, approvalPin } = (await request.json()) as ChangeRequest;
+      if (!approved(request, approvalPin)) return problem(403, 'INVALID_APPROVAL_PIN');
+      const old = bill.payments.find((p) => p.id === Number(params.id));
+      if (!old) return problem(404, 'NOT_FOUND');
+      if (old.cancelledAt) return problem(409, 'PAYMENT_ALREADY_CANCELLED');
+
+      const payment = cancelled(old, reason);
+      bill = {
+        ...bill, payments: bill.payments.map((p) => (p === old ? payment : p)),
+        items: bill.items.map((line) => ({
+          ...line,
+          paidQuantity: line.paidQuantity - (old.items.find((i) => i.orderItemId === line.orderItemId)?.quantity ?? 0),
+        })),
+        paid: bill.paid - old.amount, remaining: bill.remaining + old.amount, status: 'Open', closedAt: null,
+      };
+      return HttpResponse.json({ payment, bill });
+    }),
+
+    http.post('/api/payments/:id/correct', async ({ params, request }) => {
+      const { reason, approvalPin, payments } = (await request.json()) as ChangeRequest;
+      if (!request.headers.get('Idempotency-Key')) return problem(400, 'VALIDATION_FAILED');
+      if (!approved(request, approvalPin)) return problem(403, 'INVALID_APPROVAL_PIN');
+      const old = bill.payments.find((p) => p.id === Number(params.id));
+      if (!old) return problem(404, 'NOT_FOUND');
+      if (old.cancelledAt) return problem(409, 'PAYMENT_ALREADY_CANCELLED');
+      if (payments.reduce((sum, p) => sum + p.amount, 0) !== old.amount) return problem(400, 'VALIDATION_FAILED');
+
+      const cancelledPayment = cancelled(old, reason);
+      const newPayments = payments.map((p, index): Payment => ({
+        ...old, ...p, id: 7001 + bill.payments.length + index, items: index === 0 ? old.items : [],
+        recordedAt: new Date().toISOString(), correctedFromPaymentId: old.id,
+      }));
+      bill = { ...bill, payments: [...bill.payments.map((p) => (p === old ? cancelledPayment : p)), ...newPayments] };
+      return HttpResponse.json({ cancelledPayment, newPayments, bill });
     }),
   ];
 }
