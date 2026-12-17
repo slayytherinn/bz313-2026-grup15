@@ -26,6 +26,11 @@ export function canAccess(area: StaffArea, role: StaffRole): boolean {
   return AREA_ROLES[area].includes(role);
 }
 
+/** Ödemeyi kasiyer ve yönetici alır; garson yalnızca görüntüler (Bölüm 6). */
+export function canTakePayment(role: StaffRole): boolean {
+  return role === StaffRole.Cashier || role === StaffRole.Manager;
+}
+
 /** Girişten sonra açılan ekran: yönetici yönetime, diğerleri kasaya. */
 export function homeArea(role: StaffRole): StaffArea {
   return role === StaffRole.Manager ? 'yonetim' : 'kasa';

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../app/AppRoutes';
 import { openBill, pendingOrder } from '../../mocks/data';
 import { server } from '../../mocks/server';
-import type { Bill } from '../../shared/contract';
+import type { Bill, Payment } from '../../shared/contract';
 import { changeLanguage } from '../../shared/i18n/setup';
 import { saveSession } from '../auth/session';
 
@@ -34,6 +34,7 @@ function serverFails() {
 }
 
 const items = () => screen.findByRole('region', { name: 'Ürünler' });
+const payments = () => screen.findByRole('region', { name: 'Ödemeler' });
 const amount = async (label: string) => within(await items()).getByText(label).nextElementSibling;
 
 describe('Kasa · adisyon ekranı (H4)', () => {
@@ -64,6 +65,53 @@ describe('Kasa · adisyon ekranı (H4)', () => {
 
     // O zaman
     expect(await amount(label)).toHaveTextContent(expected);
+  });
+
+  it('H4 · Kaydedilen ödeme yöntemi, saati, kaydedeni ve tutarıyla görünür', async () => {
+    // Verilen: Ayşe Kaya saat 20.10'da 100 TL nakit almış
+    // Ne zaman: kasiyer adisyonu açar
+    open();
+
+    // O zaman
+    expect(within(await payments()).getByRole('listitem')).toHaveTextContent('Nakit20.10 · Ayşe Kaya100,00 TL');
+  });
+
+  it('H4 · İptal edilen ödeme nedeniyle birlikte listede kalır', async () => {
+    // Verilen: 100 TL'lik ödeme iptal edilmiş
+    const manager = { id: 1, fullName: 'Yönetici' };
+    const cancelled: Payment = {
+      ...openBill.payments[0], cancelledAt: '2026-12-05T17:20:00Z', cancelledBy: manager,
+      cancelApprovedBy: manager, cancelReason: 'Yanlış masaya girildi.',
+    };
+    serverReturns({ payments: [cancelled], paid: 0, remaining: 215 });
+
+    // Ne zaman: kasiyer adisyonu açar
+    open();
+
+    // O zaman
+    expect(within(await payments()).getByRole('listitem')).toHaveTextContent('İptal edildi: Yanlış masaya girildi.');
+  });
+
+  it('H4 · Ödeme yoksa "Henüz ödeme yok" yazar', async () => {
+    // Verilen: adisyona hiç ödeme yapılmamış
+    serverReturns({ payments: [], paid: 0, remaining: 215 });
+
+    // Ne zaman: kasiyer adisyonu açar
+    open();
+
+    // O zaman
+    expect(await screen.findByText('Henüz ödeme yok.')).toBeInTheDocument();
+  });
+
+  it('H17 · Aktarılan satırda geldiği masa yazar', async () => {
+    // Verilen: Ayran, Masa 5'ten aktarılmış
+    serverReturns({ items: [{ ...openBill.items[1], transferredFromTableNo: 5 }] });
+
+    // Ne zaman: kasiyer adisyonu açar
+    open();
+
+    // O zaman
+    expect(await screen.findByText('Masa 5 adisyonundan aktarıldı')).toBeInTheDocument();
   });
 
   it('H4 · Onay bekleyen siparişin toplama girmediği belirtilir', async () => {
