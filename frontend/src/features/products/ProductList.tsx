@@ -51,7 +51,8 @@ export function ProductList() {
     <section className="product-list" aria-label={t('title')}>
       <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
       {saved && <p role="status">{t('saved')}</p>}
-      {form ? <ProductForm categories={categories} category={category} product={form === 'create' ? undefined : form}
+      {form ? <ProductForm categories={categories} category={category} products={products}
+        product={form === 'create' ? undefined : form}
         onCancel={() => setForm(undefined)} onSaved={() => {
           setForm(undefined);
           setCategory(undefined);

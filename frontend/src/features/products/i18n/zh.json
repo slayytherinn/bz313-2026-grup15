@@ -1,4 +1,6 @@
 {
+  "bundle": "套餐",
+  "bundleRule": "选择 2–10 种产品，每种填写 1–10 份，其他留空。",
   "ingredients": "配料",
   "ingredient": "配料名称",
   "newIngredient": "新配料",

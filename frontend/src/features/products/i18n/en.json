@@ -1,4 +1,6 @@
 {
+  "bundle": "Bundle",
+  "bundleRule": "Enter 1–10 units for 2–10 products. Leave the rest blank.",
   "ingredients": "Ingredients",
   "ingredient": "Ingredient",
   "newIngredient": "New ingredient",

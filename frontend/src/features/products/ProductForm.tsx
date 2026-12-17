@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { LANGUAGES } from '../../shared/i18n/setup';
 import { createProduct, updateProduct } from './productApi';
+import { BundleFields, readBundle } from './BundleFields';
 import type { EditableProduct } from './parseProductList';
 
 interface Props {
+  products: EditableProduct[];
   product?: EditableProduct;
   categories: number[];
   category?: number;
@@ -26,17 +28,20 @@ function errorKey(error: unknown, editing: boolean) {
   return 'saveError';
 }
 
-export function ProductForm({ product, categories, category, onCancel, onSaved }: Props) {
+export function ProductForm({ product, products, categories, category, onCancel, onSaved }: Props) {
   const { t } = useTranslation('products');
   const title = t(product ? 'edit' : 'add');
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [bundle, setBundle] = useState(!!product?.bundleItems);
   const [error, setError] = useState('');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current) return;
     const data = new FormData(event.currentTarget);
+    const bundleItems = bundle ? readBundle(data, products) : undefined;
+    if (bundle && !bundleItems) return setError('bundleRule');
     const read = (key: string) => String(data.get(key) ?? '').trim();
     const localized = (key: string) => ({
       tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh'),
@@ -51,6 +56,7 @@ export function ProductForm({ product, categories, category, onCancel, onSaved }
     try {
       const description = localized('description');
       const input = {
+        ...(bundle && { isBundle: true, bundleItems }),
         categoryId, price, name: localized('name'),
         description: product && !product.description && !Object.values(description).some(Boolean)
           ? undefined : description,
@@ -93,6 +99,9 @@ export function ProductForm({ product, categories, category, onCancel, onSaved }
           </label>
           <label>{t('price')}<input required inputMode="decimal" name="price" defaultValue={product?.price} /></label>
         </div>
+        {!product && <label><input type="checkbox" checked={bundle}
+          onChange={event => setBundle(event.target.checked)} />{t('bundle')}</label>}
+        {bundle && <BundleFields products={products} current={product?.bundleItems} />}
         {error && <p role="alert">{t(error)}</p>}
         <button type="submit" className="product-add">{t(saving ? 'saving' : 'save')}</button>
         <button type="button" onClick={onCancel}>{t('cancel')}</button>

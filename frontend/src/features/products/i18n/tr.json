@@ -1,4 +1,6 @@
 {
+  "bundle": "Paket menü",
+  "bundleRule": "2–10 ürün için 1–10 arası adet girin. Diğer alanları boş bırakın.",
   "ingredients": "Malzemeler",
   "ingredient": "Malzeme",
   "newIngredient": "Yeni malzeme",
