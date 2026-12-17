@@ -1,11 +1,11 @@
 // docs/CONTRACT.md Bölüm 5.5'teki yanıt nesnelerinin ön yüz karşılığı.
 // Bu dosya sözleşmedir: değişiklik yalnızca contract/ önekli ayrı bir PR ile yapılır.
-// Alan adları arka uçtaki Features/Orders/OrderContracts.cs ve Features/Payments/BillContracts.cs
-// kayıtlarıyla birebir aynıdır (JSON'da camelCase); models.test.ts bunu denetler. Diğer nesneler
-// (Table, ...) onları kullanan özellik eklenirken buraya eklenir.
+// Alan adları arka uçtaki Features/Orders/OrderContracts.cs, Features/Payments/BillContracts.cs ve
+// Features/Tables/TableMapper.cs kayıtlarıyla birebir aynıdır (JSON'da camelCase); models.test.ts bunu denetler. Diğer nesneler
+// (PrintJob, ...) onları kullanan özellik eklenirken buraya eklenir.
 
 import type { LocalizedText } from '../i18n/localized';
-import type { BillStatus, OrderStatus, PaymentMethod, PrintJobStatus } from './enums';
+import type { BillStatus, OrderStatus, PaymentMethod, PrintJobStatus, TableStatus } from './enums';
 
 /** Bir işlemi yapan personel (onaylayan, iptal eden). */
 export interface StaffRef {
@@ -109,4 +109,18 @@ export interface Bill {
   /** İptal edilmemiş ödemelerin toplamı. */
   paid: number;
   remaining: number;
+}
+
+/** Masa: GET /api/tables listesinin öğesi ve TableStatusChanged olayının verisi. Durumu ve tutarları sunucu hesaplar. */
+export interface Table {
+  id: number;
+  no: number;
+  status: TableStatus;
+  /** Açık adisyon yoksa null; o durumda tutarlar 0'dır. */
+  openBillId: number | null;
+  total: number;
+  remaining: number;
+  hasOpenWaiterCall: boolean;
+  /** Pasif masalar yalnızca yöneticinin listesine gelir (Bölüm 5.4). */
+  isActive: boolean;
 }

@@ -1,33 +1,50 @@
-// /kasa · Onay bekleyen siparişler (H5, #127).
-// Onay ve ret (H3, #142) OrderActions'ta; düzeltme H10 göreviyle aynı karta eklenir.
+// /kasa · Onay bekleyen siparişler (H5, #127) ve masalar.
+// Onay, ret (H3, #142) ve düzeltme (H10) OrderActions'ta.
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { formatMoney, formatOrderNo, formatTime } from '../../shared/api/format';
 import type { Order } from '../../shared/contract';
+import { canManageOrders } from '../auth/access';
+import { useAuth } from '../auth/AuthProvider';
 import { ConnectionBadge } from './ConnectionBadge';
 import { OrderActions } from './OrderActions';
 import { OrderItems } from './OrderItems';
+import { TablesPanel } from './TablesPanel';
 import { usePendingOrders } from './usePendingOrders';
+import { useTables } from './useTables';
 import './kasa.css';
 import './bill.css';
 import './translations';
 
 export function KasaPage() {
   const { t } = useTranslation('kasa');
-  const { orders, online, failed, reload, settle } = usePendingOrders();
+  const { user } = useAuth();
+  const tables = useTables();
+  const { orders, online, failed, reload, settle } = usePendingOrders(tables.reload);
   const [alreadyDecided, setAlreadyDecided] = useState<Order | null>(null);
   const now = useNow();
 
-  function handleAlreadyDecided(order: Order) {
+  /** Bağlantı kopuksa olay gelmez; kendi işlemimizden sonra masalar yine de yenilenir. */
+  function handleDecided(order: Order) {
     settle(order.id);
+    tables.reload();
+  }
+
+  function handleEdited() {
+    reload();
+    tables.reload();
+  }
+
+  function handleAlreadyDecided(order: Order) {
+    handleDecided(order);
     setAlreadyDecided(order);
     reload();
   }
 
   return (
-    <main className="kasa-page">
+    <main className="kasa-page kasa-page--home">
       <section className="pending">
         <h1 className="pending__title">
           {t('pendingTitle')}
@@ -53,17 +70,21 @@ export function KasaPage() {
             {orders.map((order) => (
               <li key={order.id}>
                 <OrderCard order={order} now={now}>
-                  <OrderActions
-                    order={order}
-                    onDecided={() => settle(order.id)}
-                    onAlreadyDecided={() => handleAlreadyDecided(order)}
-                  />
+                  {user && canManageOrders(user.role) && (
+                    <OrderActions
+                      order={order}
+                      onDecided={() => handleDecided(order)}
+                      onEdited={handleEdited}
+                      onAlreadyDecided={() => handleAlreadyDecided(order)}
+                    />
+                  )}
                 </OrderCard>
               </li>
             ))}
           </ul>
         )}
       </section>
+      <TablesPanel {...tables} />
     </main>
   );
 }
