@@ -14,6 +14,8 @@ namespace Kroren.Tests.Integration.Auth;
 
 public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
 {
+    private const string TestPassword = "Test1234!";
+
     private readonly KrorenApiFactory _factory;
     private readonly HttpClient _client;
 
@@ -21,6 +23,29 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
     {
         _factory = factory;
         _client = factory.CreateClient();
+    }
+
+    // Her test kendi personelini oluşturur; geliştirme seed'indeki hesaplara bağlı değildir.
+    private async Task<string> CreateStaffInDbAsync(StaffRole role, string prefix)
+    {
+        var username = $"{prefix}_{Guid.NewGuid():N}"[..15];
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Staff>>();
+
+        var staff = new Staff
+        {
+            Username = username,
+            FullName = "Deneme " + username,
+            Role = role,
+            PasswordHash = string.Empty,
+            IsActive = true
+        };
+        staff.PasswordHash = hasher.HashPassword(staff, TestPassword);
+        db.Staff.Add(staff);
+        await db.SaveChangesAsync();
+
+        return username;
     }
 
     private async Task<string> LoginAsAsync(string username, string password)
@@ -33,6 +58,13 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
 
     private void UseToken(string token) =>
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+    private async Task LoginAsNewStaffAsync(StaffRole role, string prefix)
+    {
+        var username = await CreateStaffInDbAsync(role, prefix);
+        var token = await LoginAsAsync(username, TestPassword);
+        UseToken(token);
+    }
 
     [Fact(DisplayName = "Personel · Giriş yoksa GET /api/staff 401 döner")]
     [Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
@@ -53,8 +85,7 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
     public async Task List_AsCashier_Returns403()
     {
         // Verilen
-        var token = await LoginAsAsync("kasa1", "Test1234!");
-        UseToken(token);
+        await LoginAsNewStaffAsync(StaffRole.Cashier, "kasa");
 
         // Ne zaman
         var response = await _client.GetAsync("/api/staff");
@@ -68,8 +99,7 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
     public async Task Create_AsManager_Returns201_WithoutHashes()
     {
         // Verilen
-        var token = await LoginAsAsync("yonetici", "Test1234!");
-        UseToken(token);
+        await LoginAsNewStaffAsync(StaffRole.Manager, "yon");
         var username = $"garson_{Guid.NewGuid():N}"[..16];
 
         // Ne zaman
@@ -93,13 +123,13 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
     public async Task Create_DuplicateUsername_Returns409()
     {
         // Verilen
-        var token = await LoginAsAsync("yonetici", "Test1234!");
-        UseToken(token);
+        var existingUsername = await CreateStaffInDbAsync(StaffRole.Cashier, "kasa");
+        await LoginAsNewStaffAsync(StaffRole.Manager, "yon");
 
         // Ne zaman
         var response = await _client.PostAsJsonAsync("/api/staff", new
         {
-            username = "kasa1",
+            username = existingUsername,
             fullName = "Kopya Kasa",
             role = "Cashier",
             password = "Password123!"
@@ -116,8 +146,7 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
     public async Task DeactivatedStaff_CannotLogin()
     {
         // Verilen
-        var token = await LoginAsAsync("yonetici", "Test1234!");
-        UseToken(token);
+        await LoginAsNewStaffAsync(StaffRole.Manager, "yon");
         var username = $"pasif_{Guid.NewGuid():N}"[..15];
 
         var createResp = await _client.PostAsJsonAsync("/api/staff", new
@@ -167,8 +196,7 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
             staffId = staff.Id;
         }
 
-        var token = await LoginAsAsync("yonetici", "Test1234!");
-        UseToken(token);
+        await LoginAsNewStaffAsync(StaffRole.Manager, "yon");
 
         // Ne zaman
         var patchResp = await _client.PatchAsJsonAsync($"/api/staff/{staffId}", new { role = "Cashier" });
