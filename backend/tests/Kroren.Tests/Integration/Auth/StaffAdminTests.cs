@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
-using Kroren.Api.Features.Auth;
 using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -48,12 +47,13 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
         return username;
     }
 
+    // Yanıtı DTO'ya çevirmeden JsonDocument ile okuruz; role alanı metin olarak gelir.
     private async Task<string> LoginAsAsync(string username, string password)
     {
         var response = await _client.PostAsJsonAsync("/api/auth/login", new { username, password });
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
-        return body!.AccessToken;
+        var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        return json.GetProperty("accessToken").GetString()!;
     }
 
     private void UseToken(string token) =>
@@ -157,10 +157,11 @@ public sealed class StaffAdminTests : IClassFixture<KrorenApiFactory>
             password = "Password123!"
         });
         createResp.EnsureSuccessStatusCode();
-        var created = await createResp.Content.ReadFromJsonAsync<StaffAdminDto>();
+        var createdJson = JsonDocument.Parse(await createResp.Content.ReadAsStringAsync()).RootElement;
+        var createdId = createdJson.GetProperty("id").GetInt32();
 
         // Ne zaman
-        var patchResp = await _client.PatchAsJsonAsync($"/api/staff/{created!.Id}", new { isActive = false });
+        var patchResp = await _client.PatchAsJsonAsync($"/api/staff/{createdId}", new { isActive = false });
         patchResp.EnsureSuccessStatusCode();
 
         _client.DefaultRequestHeaders.Authorization = null;
