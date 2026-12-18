@@ -3,17 +3,24 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Kroren.Api.Data;
+using Kroren.Api.Data.Seed;
 using Kroren.Api.Features.Auth;
 using Kroren.Api.Features.Tables;
 using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Logging.Abstractions;
+using static Kroren.Tests.Integration.Orders.OrderApiTestData;
 
 namespace Kroren.Tests.Integration.Tables;
 
 public sealed class WaiterCallTests : IClassFixture<KrorenApiFactory>
 {
+    private static readonly HostingEnvironment Development = new() { EnvironmentName = Environments.Development };
+
     private readonly KrorenApiFactory _factory;
 
     public WaiterCallTests(KrorenApiFactory factory)
@@ -21,8 +28,11 @@ public sealed class WaiterCallTests : IClassFixture<KrorenApiFactory>
         _factory = factory;
     }
 
-    private async Task<HttpClient> CreateStaffClientAsync(string username, string password = "password123")
+    private async Task<HttpClient> CreateStaffClientAsync(string username, string password = DevelopmentSeedData.DemoPassword)
     {
+        // Deneme verisi (garson1, yazici...) test ortamında kendiliğinden yüklenmez; zaten yüklüyse bir şey yapmaz.
+        await DevelopmentSeedExtensions.SeedIfDevelopmentAsync(_factory.Services, Development, NullLogger.Instance);
+
         var client = _factory.CreateClient();
         var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         loginResponse.EnsureSuccessStatusCode();
@@ -33,15 +43,12 @@ public sealed class WaiterCallTests : IClassFixture<KrorenApiFactory>
         return client;
     }
 
-    private async Task<HttpClient> CreateTableSessionClientAsync(string qrKey = "k7Qm2xR9vLp4Tn8wYb3Hs1", string pin = "4821")
+    /// <summary>Her çağrı yeni bir masa ve açık masa oturumu açar; testler birbirinin çağrısını görmez.</summary>
+    private async Task<HttpClient> CreateTableSessionClientAsync()
     {
+        var table = await ArrangeAsync(_factory);
         var client = _factory.CreateClient();
-        var response = await client.PostAsJsonAsync("/api/public/sessions", new { qrKey, pin });
-        response.EnsureSuccessStatusCode();
-
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var token = doc.RootElement.GetProperty("tableSessionToken").GetString();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", table.Token);
         return client;
     }
 
