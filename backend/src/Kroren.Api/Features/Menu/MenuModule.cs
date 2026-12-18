@@ -3,15 +3,12 @@ using Kroren.Api.Features.Auth;
 namespace Kroren.Api.Features.Menu;
 
 /// <summary>
-/// Müşteri menüsü ve yönetici menü işlemleri (kategori, ürün, malzeme, "tükendi" işareti, paket menü).
-/// Sahibi: B · Arka uç
-/// Uç noktalar ve kurallar: docs/CONTRACT.md Bölüm 5.1 (menü), Bölüm 5.4
+/// Müşteri menüsü ve menü yönetimi uç noktaları.
 /// </summary>
 public static class MenuModule
 {
     public static IServiceCollection AddMenuFeature(this IServiceCollection services)
     {
-        // Bu özelliğin servis kayıtları buraya eklenir.
         return services;
     }
 
