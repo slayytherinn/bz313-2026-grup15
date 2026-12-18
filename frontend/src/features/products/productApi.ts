@@ -40,6 +40,9 @@ function productBody(input: ProductInput) {
   };
 }
 
+export function setSoldOut(id: number, isSoldOut: boolean) {
+  return apiRequest<ProductResponse>(`/products/${id}/sold-out`, { method: 'PATCH', body: { isSoldOut } });
+}
 export function setOnMenu(id: number, isOnMenu: boolean) {
   return apiRequest<ProductResponse>(`/products/${id}/menu`, { method: 'PATCH', body: { isOnMenu } });
 }

@@ -1,4 +1,6 @@
 {
+  "restock": "Clear sold out",
+  "markSold": "Mark sold out",
   "hide": "Remove from menu",
   "show": "Add to menu",
   "conflict": "Product changed. Refresh the list.",

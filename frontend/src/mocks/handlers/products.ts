@@ -105,7 +105,7 @@ async function saveProduct(request: Request, id?: number) {
   return HttpResponse.json(toResponse(product), { status: current ? 200 : 201 });
 }
 
-async function changeFlag(request: Request, id: number, field: 'isOnMenu') {
+async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isSoldOut') {
   const denied = checkManager(request);
   if (denied) return denied;
   const index = records.findIndex(p => p.id === id);
@@ -118,6 +118,7 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu') {
 }
 
 export const productHandlers = [
+  http.patch('/api/products/:id/sold-out', ({ request, params }) => changeFlag(request, Number(params.id), 'isSoldOut')),
   http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
   http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records.map(toResponse))),
   http.post('/api/products', ({ request }) => saveProduct(request)),
