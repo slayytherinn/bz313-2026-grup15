@@ -1,0 +1,125 @@
+import { http, HttpResponse } from 'msw';
+import type { AdminProduct, ProductInput, ProductResponse } from '../../features/products/productApi';
+import { validateProduct } from '../../features/products/productValidation';
+import { ErrorCodes, StaffRole } from '../../shared/contract';
+import { products, staff } from '../data';
+
+type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'>;
+
+// Yönetici kayıtları müşteri menüsü ve siparişlerin ortak deneme verisini değiştirmez.
+function initialProducts(): MockProduct[] {
+  return products.map(product => ({
+    ...product,
+    description: { tr: product.id === 101 ? 'Limon ile servis edilir.' : '' },
+    imageUrl: null,
+    isOnMenu: true,
+    allergens: [],
+    bundleItems: product.isBundle ? [{ productId: 302, quantity: 1 }, { productId: 201, quantity: 1 }] : undefined,
+  }));
+}
+
+let records = initialProducts();
+
+function toResponse(product: MockProduct): ProductResponse {
+  const bundleItems = (product.bundleItems ?? []).map(({ productId, quantity }) => {
+    const part = records.find(p => p.id === productId);
+    if (!part) throw new Error('bundleItems');
+    return { productId, quantity, name: part.name };
+  });
+  return { ...product, bundleItems, ingredients: [] };
+}
+
+export function resetProducts(seed = initialProducts()) {
+  records = [...seed];
+}
+
+function problem(status: number, code?: string) {
+  return HttpResponse.json({ status, code }, { status });
+}
+
+function checkManager(request: Request) {
+  const auth = request.headers.get('Authorization');
+  const user = staff.find(person => auth === `Bearer mock-token-${person.id}`);
+  if (!user && auth !== 'Bearer mock-table-token-7') return problem(401);
+  if (user?.role !== StaffRole.Manager) return problem(403, ErrorCodes.ForbiddenRole);
+}
+
+function isText(value: unknown) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    && Object.values(value).every(part => typeof part === 'string');
+}
+
+async function saveProduct(request: Request, id?: number) {
+  const denied = checkManager(request);
+  if (denied) return denied;
+
+  const body = await request.json().catch(() => null) as ProductInput | null;
+  const index = records.findIndex(product => product.id === id);
+  if (id !== undefined && index < 0) return problem(404, ErrorCodes.NotFound);
+  const current = records[index];
+  if (!body || !isText(body.name) || typeof body.name.tr !== 'string'
+    || (body.description !== undefined && !isText(body.description))
+    || (body.isFeatured !== undefined && typeof body.isFeatured !== 'boolean')
+    || (body.isBundle !== undefined && typeof body.isBundle !== 'boolean')
+    || (body.allergens !== undefined && (!Array.isArray(body.allergens)
+      || !body.allergens.every(item => typeof item === 'string')))
+    || (body.bundleItems !== undefined && !Array.isArray(body.bundleItems))) {
+    return problem(400, ErrorCodes.ValidationFailed);
+  }
+
+  const categoryId = body.categoryId === undefined ? current?.categoryId : body.categoryId;
+  if (categoryId === undefined) return problem(400, ErrorCodes.ValidationFailed);
+  let validated;
+  try {
+    validated = validateProduct(body);
+  } catch (error) {
+    if (error instanceof RangeError) return problem(400, ErrorCodes.ValidationFailed);
+    throw error;
+  }
+
+  const isBundle = body.isBundle ?? false;
+  const items = body.bundleItems;
+  if (!isBundle && items?.length) return problem(400, ErrorCodes.ValidationFailed);
+  if (isBundle && (!items || items.length < 2 || items.length > 10
+    || new Set(items.map(item => item?.productId)).size !== items.length
+    || items.some(item => !Number.isInteger(item?.quantity) || item.quantity < 1 || item.quantity > 10
+      || item.productId === id || !records.some(p => p.id === item.productId && !p.isBundle)))) {
+    return problem(400, ErrorCodes.ValidationFailed);
+  }
+
+  const product: MockProduct = {
+    ...validated,
+    id: id ?? Math.max(0, ...records.map(item => item.id)) + 1,
+    categoryId,
+    description: body.description ?? { tr: '' },
+    isFeatured: body.isFeatured ?? false,
+    allergens: body.allergens ?? [],
+    isBundle,
+    bundleItems: isBundle ? items : undefined,
+    imageUrl: current?.imageUrl ?? null,
+    isSoldOut: current?.isSoldOut ?? false,
+    isOnMenu: current?.isOnMenu ?? true,
+  };
+  if (current) records[index] = product;
+  else records.push(product);
+  return HttpResponse.json(toResponse(product), { status: current ? 200 : 201 });
+}
+
+async function changeFlag(request: Request, id: number, field: 'isOnMenu') {
+  const denied = checkManager(request);
+  if (denied) return denied;
+  const index = records.findIndex(p => p.id === id);
+  if (index < 0) return problem(404, ErrorCodes.NotFound);
+  const body = await request.json().catch(() => null);
+  const value = body?.[field];
+  if (typeof value !== 'boolean') return problem(400, ErrorCodes.ValidationFailed);
+  records[index] = { ...records[index], [field]: value };
+  return HttpResponse.json(toResponse(records[index]));
+}
+
+export const productHandlers = [
+  http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
+  http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records.map(toResponse))),
+  http.post('/api/products', ({ request }) => saveProduct(request)),
+  http.put('/api/products/:id', ({ request, params }) => saveProduct(request, Number(params.id))),
+];

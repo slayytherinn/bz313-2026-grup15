@@ -1,0 +1,49 @@
+{
+  "title": "Staff and approval PIN",
+  "back": "Management",
+  "add": "Add staff",
+  "username": "Username",
+  "fullName": "Full name",
+  "role": "Role",
+  "password": "Password (at least 8 characters)",
+  "newPassword": "New password (leave empty to keep)",
+  "edit": "Edit",
+  "save": "Save",
+  "cancel": "Cancel",
+  "deactivate": "Close account",
+  "activate": "Reopen account",
+  "inactive": "Closed",
+  "retry": "Try again",
+  "loading": "Loading staff…",
+  "loadFailed": "Staff could not be loaded.",
+  "reloadFailed": "Staff could not be refreshed; it may be out of date.",
+  "roles": {
+    "Manager": "Manager",
+    "Cashier": "Cashier",
+    "Waiter": "Waiter",
+    "Printer": "Receipt program"
+  },
+  "invalid": {
+    "username": "The username must be 3–32 characters: only English letters, digits, dots and underscores.",
+    "fullName": "Enter the full name.",
+    "password": "The password must be at least 8 characters."
+  },
+  "pin": {
+    "title": "My approval PIN",
+    "about": "A cashier needs this PIN to cancel or correct a payment.",
+    "new": "New PIN (4 digits)",
+    "repeat": "New PIN (again)",
+    "save": "Save PIN",
+    "saved": "The PIN was saved.",
+    "format": "The PIN must be 4 digits.",
+    "mismatch": "The two PINs are not the same."
+  },
+  "error": {
+    "invalid": "The details are not valid; check them and try again.",
+    "duplicate": "This username is already in use.",
+    "notFound": "Staff member not found.",
+    "forbidden": "You are not allowed to change staff details.",
+    "network": "The server could not be reached. The change may not have been made; try again.",
+    "failed": "The change could not be confirmed; try again."
+  }
+}

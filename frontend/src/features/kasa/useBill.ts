@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isApiError } from '../../shared/api/problem';
 import {
-  HubEvents, type Bill, type Order, type PaymentCancelledPayload, type PaymentRecordedPayload,
+  HubEvents, type Bill, type Order, type PaymentCancelledPayload, type PaymentRecordedPayload, type Table,
 } from '../../shared/contract';
 import { getBill } from './api';
 import { connectLive } from './live';
@@ -54,6 +54,10 @@ export function useBill(id: string): UseBill {
         [HubEvents.ReceiveNewOrder]: (order: Order) => reloadIfMine(order),
         // Veride adisyon numarası yok; aktarılmış satır başka masanın siparişinden de olabilir: hepsinde yenilenir.
         [HubEvents.OrderStatusChanged]: reload,
+        // Başka kasada yapılan aktarma yalnızca bu olayla bildirilir. Boşalan masanın adisyonu bu olabilir.
+        [HubEvents.TableStatusChanged]: ({ openBillId }: Table) => {
+          if (openBillId === null || String(openBillId) === id) reload();
+        },
       },
       onStatus: setOnline,
       onOnline: reload,

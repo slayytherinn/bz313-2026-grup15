@@ -289,6 +289,58 @@ describe('Kasa · ürün seçerek ödeme (H4)', () => {
     expect(keys[1]).toBe(keys[0]);
   });
 
+  it('H4 · Yanıtı kaybolan ürün ödemesi, kalan adet azalsa da ikinci kez kaydedilmez', async () => {
+    // Verilen: 3 Mercimek'ten 2'sinin ödemesi sunucuda kaydedildi ama yanıtı kayboldu; adisyonda 1 Mercimek kaldı
+    const soups = { ...openBill.items[0], quantity: 3, lineTotal: 270 };
+    const payment = { ...openBill.payments[0], id: 7002, amount: 180, items: [{ orderItemId: 5001, quantity: 2 }] };
+    const before = { ...openBill, items: [soups], payments: [], total: 270, paid: 0, remaining: 270 };
+    const after = {
+      ...before, items: [{ ...soups, paidQuantity: 2 }], payments: [payment], paid: 180, remaining: 90,
+    };
+    const recorded = new Set<string | null>();
+    billReturns(before);
+    server.use(http.post('/api/bills/310/payments', ({ request }) => {
+      const key = request.headers.get('Idempotency-Key');
+      const repeated = recorded.has(key);
+      recorded.add(key);
+      billReturns(after);
+      return repeated ? HttpResponse.json({ payment, bill: after }, { status: 201 }) : HttpResponse.error();
+    }));
+    quoteReturns((items) => HttpResponse.json({ amount: items[0].quantity * 90 }));
+    await openItemPayment();
+    await click('Mercimek Çorbası artır');
+    await click('Mercimek Çorbası artır');
+    await pay();
+    await picker().findByText('1 / 1');
+
+    // Ne zaman: kasiyer yeniden kaydeder
+    await pay();
+
+    // O zaman
+    expect(await screen.findByText(/Bu ödeme daha önce kaydedilmişti/)).toBeInTheDocument();
+  });
+
+  it('H4 · Seçilenlerin bir kısmı başka kasada ödendiyse kalan adet ödenebilir', async () => {
+    // Verilen: 2 Mercimek seçili; biri başka kasada ödendiği için sunucu ödemeyi reddetti
+    const sent: unknown[] = [];
+    await openItemPayment();
+    server.use(http.post('/api/bills/310/payments', async ({ request }) => {
+      sent.push(((await request.json()) as { items: PaymentItem[] }).items);
+      billReturns({ items: oneSoupPaid });
+      return problem(409, 'ORDER_ITEM_NOT_PAYABLE');
+    }));
+    await click('Mercimek Çorbası artır');
+    await click('Mercimek Çorbası artır');
+    await pay();
+    await picker().findByText('1 / 1');
+
+    // Ne zaman: kasiyer kalan adetle yeniden kaydeder
+    await pay();
+
+    // O zaman
+    await waitFor(() => expect(sent[1]).toEqual([{ orderItemId: 5001, quantity: 1 }]));
+  });
+
   it('H4 · Ürün başka kasada ödenince seçili adet azalır', async () => {
     // Verilen: 2 Mercimek seçili
     await openItemPayment();

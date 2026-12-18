@@ -1,6 +1,9 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.8 (taslak) · **Tarih:** 14.12.2026
+> **Sürüm:** 0.11 (taslak) · **Tarih:** 17.12.2026
+> **0.11'deki değişiklikler:** Personel uç noktalarının gövdeleri ve yanıtları tanımlandı (Bölüm 5.4); ad soyad sınırı eklendi, kullanıcı adındaki harfler netleşti (Bölüm 1.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
+> **0.10'daki değişiklikler:** `Table` nesnesine `isActive` eklendi (Bölüm 5.5): yönetici listesinde pasif masa ayırt edilir. Uç noktalar, ortak değerler, hata kodları ve SignalR olaylarının adları değişmedi.
+> **0.9'daki değişiklikler:** `GET /api/public/orders` yanıtı tanımlandı (H13, #181): masanın açık adisyonundaki siparişler, eskiden yeniye `Order` listesi (Bölüm 5.1). Düzeltme ve sipariş iptalinin yanıt kodlarına 400, 401 ve 404 eklendi (Bölüm 5.3). `Order.total` tanımı düzeltildi: iptal edilmemiş satırların toplamı (Bölüm 5.5). Adisyon kilidi kararı işlendi; onay bekleyen siparişlerin iş günü sınırı açık karar olarak eklendi (Bölüm 11). Uç nokta eklenmedi, yol değişmedi.
 > **0.8'deki değişiklikler:** Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (H10, #124): onaylı siparişte sipariş iptali, onay bekleyen siparişte ret kullanılır (Bölüm 4, madde 10; Bölüm 5.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.7'deki değişiklikler:** Yönetici için iptal listesi eklendi (H16, #84): bir iş gününde iptal edilen siparişler ve ödemeler, geçmiş günler dahil (Bölüm 5.4). 1 yeni uç nokta; mevcut uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.6'daki değişiklikler:** 08.12.2026 ve 10.12.2026 veri kararları (#46): ödeme silinmez, iptal edilir ya da düzeltilir; kasiyer bunu yalnızca yönetici onay PIN'iyle ve yalnızca aynı iş günü içinde yapar (Bölüm 4, madde 36–39). Hesap bölüşme için ürün bazlı ödeme eklendi (madde 40–43). Gün sonu raporu, yönetici günü kapatınca bir kez kaydedilir (madde 44–46). Boş kalan adisyon kapanır (madde 33); düzeltme ve iptal toplamı ödenenin altına düşüremez (madde 34); sipariş iptali yalnızca kendi masasındaki satırlara uygulanır (madde 35); onay bekleyen siparişi olan adisyondan aktarma yapılmaz (madde 20). Aktarma fişi siparişe bağlanmaz. 9 yeni hata kodu, 2 yeni değişiklik kaydı türü, 5 yeni uç nokta, 1 yeni SignalR olayı.
@@ -146,7 +149,8 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Ürün ve kategori adı | `tr` zorunlu, her dil en fazla 100 karakter |
 | Ürün açıklaması | Her dil en fazla 500 karakter |
 | Ürün görseli | JPEG veya PNG, en fazla 2 MB |
-| Kullanıcı adı | 3–32 karakter; harf, rakam, nokta, alt çizgi; benzersiz |
+| Kullanıcı adı | 3–32 karakter; İngilizce harf (a–z, A–Z), rakam, nokta, alt çizgi; benzersiz |
+| Ad soyad (personel) | 1–100 karakter |
 | Parola | En az 8 karakter |
 | Yönetici onay PIN'i | Tam 4 rakam |
 
@@ -319,7 +323,7 @@ Temel adres: `/api`. Öncelik sütunu, gereksinim raporundaki MoSCoW önceliğid
 | `POST /api/public/sessions` | QR anahtarıyla masa oturumu açar | 200, 404 `TABLE_NOT_FOUND` | Must |
 | `GET /api/public/menu` | Menüdeki kategoriler ve ürünler | 200, 401 | Must |
 | `POST /api/public/orders` | Sipariş gönderir (`Idempotency-Key` zorunlu) | 201, 400 `EMPTY_CART`, 401, 409 `PRODUCT_UNAVAILABLE` / `INGREDIENT_NOT_REMOVABLE` / `BUSINESS_DAY_CLOSED` | Must |
-| `GET /api/public/orders` | Bu masanın açık adisyonundaki siparişler ve durumları | 200, 401 | Could |
+| `GET /api/public/orders` | Bu masanın açık adisyonundaki siparişler ve durumları; eskiden yeniye `Order` listesi (aşağıda) | 200, 401 | Could |
 | `POST /api/public/waiter-calls` | Garson çağırır; açık çağrı varsa onu döndürür | 201 (yeni), 200 (zaten açık), 401 | Could |
 
 Masa oturumu, yanıttaki `tableSessionToken` ile taşınır: `Authorization: Bearer <tableSessionToken>`.
@@ -376,6 +380,13 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 // 201  → Bölüm 5.5'teki Order nesnesi, "status": "PendingApproval"
 ```
 
+**`GET /api/public/orders`**
+```json
+// 200  → Bölüm 5.5'teki Order nesnelerinin listesi, eskiden yeniye
+[ { "id": 42, "status": "Approved", ... }, { "id": 43, "status": "Rejected", "rejectReason": "...", ... } ]
+```
+Liste, oturumun masasındaki **açık adisyona bağlı** siparişleri (`Order.billId`) içerir; onay bekleyen, onaylanan, reddedilen ve iptal edilen siparişlerin hepsi gelir. Masada açık adisyon yoksa boş liste (`[]`) döner. Tek siparişi reddedilen adisyon kapandığı için (Bölüm 4, madde 33) o ret bu listede görünmez; müşteri reddi `OrderStatusChanged` olayıyla öğrenir (Bölüm 7.1).
+
 ### 5.2 Kimlik doğrulama (personel)
 
 | Metot ve yol | Ne yapar | Yanıtlar | Öncelik |
@@ -400,8 +411,8 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 | `GET /api/orders/{id}` | Tek sipariş | M, C, W | 200, 404 | Must |
 | `POST /api/orders/{id}/approve` | Onaylar: satılabilirlik kontrol edilir, fiş işi oluşur | M, C | 200, 403, 409 `ORDER_NOT_PENDING` / `PRODUCT_UNAVAILABLE` | Must |
 | `POST /api/orders/{id}/reject` | Reddeder (`{ "reason": "..." }`) | M, C | 200, 403, 409 `ORDER_NOT_PENDING` | Must |
-| `PUT /api/orders/{id}/items` | Satır adetlerini düzeltir; adet `0` = satır iptali (veritabanında adet değişmez, `IsCancelled = true` olur; Bölüm 4, madde 10) | M, C | 200, 403, 409 `ORDER_NOT_EDITABLE` / `TOTAL_BELOW_PAID` | Should |
-| `POST /api/orders/{id}/cancel` | Onaylanmış siparişi iptal eder; yalnızca siparişin kendi adisyonundaki satırlar iptal edilir (Bölüm 4, madde 35) | M, C | 200, 403, 409 `ORDER_NOT_EDITABLE` / `TOTAL_BELOW_PAID` | Should |
+| `PUT /api/orders/{id}/items` | Satır adetlerini düzeltir; adet `0` = satır iptali (veritabanında adet değişmez, `IsCancelled = true` olur; Bölüm 4, madde 10) | M, C | 200, 400 `VALIDATION_FAILED`, 401, 403, 404, 409 `ORDER_NOT_EDITABLE` / `TOTAL_BELOW_PAID` | Should |
+| `POST /api/orders/{id}/cancel` | Onaylanmış siparişi iptal eder; yalnızca siparişin kendi adisyonundaki satırlar iptal edilir (Bölüm 4, madde 35) | M, C | 200, 400 `VALIDATION_FAILED`, 401, 403, 404, 409 `ORDER_NOT_EDITABLE` / `TOTAL_BELOW_PAID` | Should |
 | `GET /api/bills/{id}` | Adisyon: satırlar, ödemeler, toplam, ödenen, kalan | M, C, W | 200, 404 | Must |
 | `POST /api/bills/{id}/transfer` | Kaynak adisyondaki satırları başka masaya aktarır (Bölüm 4, madde 20–27) | M, C | 200, 400, 401, 403, 404, 409 `BILL_CLOSED` / `BILL_HAS_PAYMENTS` / `BILL_HAS_PENDING_ORDERS` / `ORDER_ITEM_NOT_TRANSFERABLE` / `TABLE_INACTIVE` | Must |
 | `POST /api/bills/{id}/payments` | Ödeme kaydeder: tutar bazlı ya da ürün bazlı (`Idempotency-Key` zorunlu; Bölüm 4, madde 40–41) | M, C | 201, 400, 403, 409 `AMOUNT_EXCEEDS_REMAINING` / `BILL_CLOSED` / `ORDER_ITEM_NOT_PAYABLE` | Must |
@@ -411,6 +422,7 @@ Yalnızca `isOnMenu = true` olan ürünler ve yalnızca `isActive = true` olan m
 | `GET /api/waiter-calls?status=Open` | Açık garson çağrıları | M, C, W | 200 | Could |
 | `POST /api/waiter-calls/{id}/close` | Çağrıyı kapatır | M, C, W | 200, 404 | Could |
 | `POST /api/print-jobs/{id}/retry` | Başarısız fişi yeniden gönderir (Bölüm 8.2) | M, C | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranında uyarı göstermek için kullanılır (Bölüm 8.2) | M, C | 200, 401, 403 | Must |
 
 `Waiter` rolüyle onay, ret, düzeltme, iptal, ödeme, ödeme iptali veya ödeme düzeltme denemesi `403 FORBIDDEN_ROLE` döner.
 
@@ -495,6 +507,12 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 Ürün ve masa silme uç noktası **yoktur** (`DELETE` yazılmaz); ikisi de pasifleştirilir.
 
 `GET /api/tables` (Bölüm 5.3) yöneticiye pasif masaları da döner; diğer rollere yalnızca aktif masaları.
+
+**`GET /api/staff`** — 200: personel listesi (kapatılmış hesaplar dahil)
+```json
+[ { "id": 2, "username": "kasa1", "fullName": "Ayşe Kaya", "role": "Cashier", "isActive": true } ]
+```
+**`POST /api/staff`** isteği `{ "username": "kasa2", "fullName": "Deniz Ak", "role": "Cashier", "password": "..." }`; dört alan da zorunludur. 201 ve `PATCH /api/staff/{id}` 200 yanıtı, listedeki personel nesnesidir. Kullanıcı adı sonradan değişmez. Parola ve onay PIN'i hiçbir yanıtta dönmez. `PUT /api/staff/me/approval-pin` 204 döner.
 
 **`GET /api/orders/{id}/history`** — 200
 ```json
@@ -621,7 +639,7 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 }
 ```
 `removedIngredients`: müşterinin çıkardığı malzemeler; her öğe malzemenin kimliği ve çok dilli adıdır.
-`billId`: satırın şu an yazıldığı adisyon. Aktarılan satır siparişte görünmeye devam eder ama `billId`'si hedef masanın adisyonudur. `total`, siparişin bütün satırlarının toplamıdır.
+`billId`: satırın şu an yazıldığı adisyon. Aktarılan satır siparişte görünmeye devam eder ama `billId`'si hedef masanın adisyonudur. `total`, siparişin **iptal edilmemiş** bütün satırlarının toplamıdır (başka masaya aktarılan satırlar dahil); iptal edilen satır listede kalır ama toplama girmez.
 `printStatus`: siparişin son fiş işinin durumu (`Pending`, `Printed`, `Failed`) ya da onaylanmadıysa `null`.
 `cancelledAt`, `cancelledBy`: yalnızca `Cancelled` siparişte doludur; `cancelledBy`, `decidedBy` ile aynı biçimdedir (Bölüm 4, madde 35).
 
@@ -646,8 +664,9 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 
 **Table** (`GET /api/tables` listesinin öğesi)
 ```json
-{ "id": 7, "no": 7, "status": "HasPendingOrder", "openBillId": 310, "total": 215.00, "remaining": 115.00, "hasOpenWaiterCall": false }
+{ "id": 7, "no": 7, "status": "HasPendingOrder", "openBillId": 310, "total": 215.00, "remaining": 115.00, "hasOpenWaiterCall": false, "isActive": true }
 ```
+`isActive`: pasif masada `false` olur (Bölüm 4, madde 18); pasif masalar listede yalnızca yöneticiye gelir (Bölüm 5.4).
 
 ---
 
@@ -738,6 +757,7 @@ Kasa bilgisayarındaki fiş programı `Printer` rolüyle giriş yapar, hub'ın `
 | `GET /api/print-jobs?status=Pending` | Program açılınca veya yeniden bağlanınca bekleyen işleri alır | Printer | 200, 401, 403 | Must |
 | `POST /api/print-jobs/{id}/result` | Sonucu bildirir: `{ "success": true }` ya da `{ "success": false, "error": "Kağıt bitti" }` | Printer | 200, 400, 401, 403, 404, 409 `PRINT_JOB_NOT_PENDING` | Must |
 | `POST /api/print-jobs/{id}/retry` | Başarısız işi yeniden gönderir (Bölüm 5.3) | Manager, Cashier | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranı bağlantısı kopukken basılamayan fişleri göstermek için kullanılır | Manager, Cashier | 200, 401, 403 | Must |
 
 Program, `Printed` olarak bildirdiği bir işi **bir daha basmaz** (iş `id`'sini hatırlar). Basılamazsa kasiyer ekranında uyarı çıkar (`PrintJobStatusChanged`), kasiyer `retry` ile yeniden gönderir (H6, KS-2 3a).
 
@@ -877,7 +897,8 @@ Gereksinim → kod → test izlenebilirlik tablosu (Ödev 3, test stratejisi) bu
 - [x] Kampanya yalnızca paket menüdür; tek ürün indirimi için fiyat değiştirilir; ayrı kampanya tablosu yok (07.12.2026 ekip kararı). Tarih aralığı gerekirse ileride eklenir.
 - [x] Malzeme silinmez, `IsActive` ile gizlenir (07.12.2026 ekip kararı)
 - [x] ~~Gün sonu raporu her istekte kayıtlardan hesaplanır, özet tablo tutulmaz~~: 10.12.2026 kararıyla değişti; rapor gün kapatılınca bir kez kaydedilir, kapatılmamış gün anlık hesaplanır (Bölüm 4, madde 44–46)
-- [ ] Ödeme ve aktarmada adisyon kilidi (`FOR UPDATE`): şimdilik yok, sorun çıkarsa eklenecek. Kilit yoksa aynı adisyona aynı anda iki ödeme girildiğinde "kalan tutardan fazla ödeme olamaz" kuralı aşılabilir.
+- [x] ~~Ödeme ve aktarmada adisyon kilidi (`FOR UPDATE`): şimdilik yok~~: adisyon kilidi eklendi. Sipariş gönderme, ret, ödeme, ürün bazlı ödeme, ödeme iptali ve düzeltmesi, aktarma, sipariş düzeltme ve iptali adisyonu `FOR UPDATE` ile kilitler; aktarmada masalar ve adisyonlar küçük id'den başlayarak kilitlenir. Sipariş düzeltme ve iptali siparişin satırını da kilitler, onay bu kilidi bekler (#121).
+- [ ] Onay bekleyen siparişler ve iş günü: `GET /api/orders?status=PendingApproval` `date` verilmeyince yalnızca bugünün iş gününü döndürdüğü için 05.00'ten önce gelip onaylanmamış sipariş 05.00'ten sonra kasa listesinde görünmez. Öneri: `status=PendingApproval` ile `date` verilmezse gün sınırı uygulanmasın.
 - [x] Aktarma fişi siparişe bağlanmaz (`PrintJob.OrderId` boş) (08.12.2026)
 - [x] Boş kalan adisyon kapanır; oturumlar iptal edilmez (08.12.2026, Bölüm 4, madde 33)
 - [x] Düzeltme ve iptal toplamı ödenenin altına düşüremez (08.12.2026, madde 34)

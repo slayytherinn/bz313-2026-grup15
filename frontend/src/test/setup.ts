@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import '../shared/i18n/setup';
 import '../app/translations';
 import { server } from '../mocks/server';
+import { resetProducts } from '../mocks/handlers/products';
 import { fakeHub } from './fakeHub';
 
 // Testler paralel çalışırken yoğun bir bilgisayarda ekranın ilk açılışı varsayılan 1 saniyeyi aşabiliyor.
@@ -26,6 +27,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  resetProducts();
   fakeHub.reset();
 });
 afterAll(() => server.close());

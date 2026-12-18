@@ -82,7 +82,7 @@ describe('Kasa · onay bekleyen siparişler (H5)', () => {
 
     // O zaman: önce gelen Masa 7 en üsttedir
     await screen.findByRole('article', { name: 'Masa 7' });
-    const tables = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    const tables = screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'));
     expect(tables).toEqual(['Masa 7', 'Masa 3']);
   });
 
