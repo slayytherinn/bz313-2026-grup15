@@ -38,6 +38,9 @@ public static class MenuModule
         products.MapPatch("/{id:int}/menu", ProductStatusEndpoints.SetMenuAsync);
         products.MapPatch("/{id:int}/sold-out", ProductStatusEndpoints.SetSoldOutAsync);
 
+        // Malzemeler: POST /api/products/{id}/ingredients, PUT /api/ingredients/{id} (yalnızca Manager).
+        api.MapIngredientEndpoints();
+
         return api;
     }
 }
