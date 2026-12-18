@@ -122,6 +122,7 @@ public class PrintJobTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFa
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var jobs = await ReadJsonAsync(response);
         Assert.True(jobs.GetArrayLength() >= 1);
+        // Payload doğrudan dönüyor; yazıcı tableNo ve lines'ı en üst düzeyde görür.
         Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("id").GetInt32() == jobId);
     }
 
