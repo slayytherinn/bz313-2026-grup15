@@ -11,8 +11,8 @@ public class MenuModuleTests
     public void MenuProductResponse_AlanlarDogruAtanir()
     {
         // Verilen
-        var ad = new LocalizedText("Adana Kebap", "Adana Kebab");
-        var aciklama = new LocalizedText("Acili kiyma kebabi", "Spicy minced meat kebab");
+        var ad = new LocalizedText { Tr = "Adana Kebap", En = "Adana Kebab" };
+        var aciklama = new LocalizedText { Tr = "Acili kiyma kebabi", En = "Spicy minced meat kebab" };
         var alerjenler = new[] { "gluten" };
 
         // Ne zaman
@@ -46,8 +46,8 @@ public class MenuModuleTests
         var urun = new MenuProductResponse(
             Id: 2,
             CategoryId: 5,
-            Name: new LocalizedText("Ayran", "Ayran"),
-            Description: new LocalizedText("Soguk icecek", "Cold drink"),
+            Name: new LocalizedText { Tr = "Ayran", En = "Ayran" },
+            Description: new LocalizedText { Tr = "Soguk icecek", En = "Cold drink" },
             Price: 40m,
             IsSoldOut: false,
             IsBundle: false,
@@ -59,7 +59,7 @@ public class MenuModuleTests
         // Ne zaman
         var kategori = new MenuCategoryResponse(
             Id: 5,
-            Name: new LocalizedText("Icecekler", "Drinks"),
+            Name: new LocalizedText { Tr = "Icecekler", En = "Drinks" },
             SortOrder: 2,
             Products: new List<MenuProductResponse> { urun }
         );
