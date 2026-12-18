@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
+using Kroren.Api.Features.Auth;
+using Kroren.Api.Features.Common;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,7 +50,7 @@ public static class WaiterCallEndpoints
                 "Masa oturumu geçersiz.");
         }
 
-        var table = await db.Tables.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tableId, ct);
+        var table = await db.DiningTables.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tableId, ct);
         if (table is null)
         {
             return ApiProblems.Create(
@@ -107,14 +109,7 @@ public static class WaiterCallEndpoints
             logger.LogError(ex, "WaiterCalled olayı gönderilemedi. CallId={CallId}", call.Id);
         }
 
-        try
-        {
-            await TableEvents.PublishAsync(db, notifier, tableId, ct);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "TableStatusChanged olayı gönderilemedi. TableId={TableId}", tableId);
-        }
+        await TableEvents.PublishAsync(db, notifier, loggerFactory, [tableId], ct);
 
         return Results.Created($"/api/waiter-calls/{call.Id}", ToDto(call, table.No));
     }
@@ -133,7 +128,7 @@ public static class WaiterCallEndpoints
         var items = await query
             .OrderBy(w => w.CreatedAt)
             .Join(
-                db.Tables.AsNoTracking(),
+                db.DiningTables.AsNoTracking(),
                 w => w.TableId,
                 t => t.Id,
                 (w, t) => new WaiterCallDto(
@@ -167,7 +162,7 @@ public static class WaiterCallEndpoints
                 "Garson çağrısı bulunamadı.");
         }
 
-        var table = await db.Tables.AsNoTracking().FirstOrDefaultAsync(t => t.Id == call.TableId, ct);
+        var table = await db.DiningTables.AsNoTracking().FirstOrDefaultAsync(t => t.Id == call.TableId, ct);
         var tableNo = table?.No ?? 0;
 
         if (call.Status == WaiterCallStatus.Open)
@@ -182,15 +177,7 @@ public static class WaiterCallEndpoints
 
             await db.SaveChangesAsync(ct);
 
-            var logger = loggerFactory.CreateLogger("WaiterCallEndpoints");
-            try
-            {
-                await TableEvents.PublishAsync(db, notifier, call.TableId, ct);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "TableStatusChanged olayı gönderilemedi. TableId={TableId}", call.TableId);
-            }
+            await TableEvents.PublishAsync(db, notifier, loggerFactory, [call.TableId], ct);
         }
 
         return Results.Ok(ToDto(call, tableNo));
