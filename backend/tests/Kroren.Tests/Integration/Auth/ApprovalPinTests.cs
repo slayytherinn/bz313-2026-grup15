@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Kroren.Api.Data;
+using Kroren.Api.Data.Seed;
 using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -20,14 +21,14 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
         _factory = factory;
     }
 
-    private async Task<HttpClient> CreateClientForUserAsync(string username, string password = "password123")
+    private async Task<HttpClient> CreateClientForUserAsync(string username, string password = DevelopmentSeedData.DemoPassword)
     {
         var client = _factory.CreateClient();
         var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         loginResponse.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await loginResponse.Content.ReadAsStringAsync());
-        var token = doc.RootElement.GetProperty("token").GetString();
+        var token = doc.RootElement.GetProperty("accessToken").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
@@ -105,4 +106,3 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
         Assert.NotEqual(newPin, manager.ApprovalPinHash);
     }
 }
-
