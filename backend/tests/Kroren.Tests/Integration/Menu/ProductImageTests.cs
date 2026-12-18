@@ -56,7 +56,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
 
         var category = new Category
         {
-            Name = new Dictionary<string, string> { ["tr"] = "Görsel test kategorisi" },
+            Name = new LocalizedText { Tr = "Görsel test kategorisi" },
             SortOrder = 1,
         };
         db.Add(category);
@@ -65,7 +65,7 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
         var product = new Product
         {
             CategoryId = category.Id,
-            Name = new Dictionary<string, string> { ["tr"] = "Görsel test ürünü" },
+            Name = new LocalizedText { Tr = "Görsel test ürünü" },
             Price = 215.00m,
             IsOnMenu = true,
         };
