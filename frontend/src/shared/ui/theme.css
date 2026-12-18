@@ -18,6 +18,8 @@
   --color-surface-muted: #f1f1ee; /* açık gri: seçili sekme, bölüm zemini */
   --color-border: #e6e6e2; /* kartları zeminden ayıran ince çizgi */
   --color-divider: #eeeeea;
+  --color-control-border: #cfcbc5; /* sade düğmelerin kenarı */
+  --color-field-border: #918b84; /* giriş alanlarının kenarı; beyaz üzerinde 3.4 */
   --color-selected-border: #e9b949; /* yalnız süs: sepete eklenmiş ürün kartının kenarı */
 
   /* Metin */
