@@ -15,7 +15,7 @@ public static class ReportsModule
 
     public static IEndpointRouteBuilder MapReportsEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        api.MapReportEndpoints();
         return api;
     }
 }
