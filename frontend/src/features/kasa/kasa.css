@@ -1,33 +1,264 @@
-/* Kasa ekranı (H5): sipariş sütunu. Masalar paneli tables.css'te. */
+/*
+ * Personel ekranlarının ortak tasarımı: sayfa düzeni, düğme, alan, kart, satır ve uyarılar.
+ * Kasa ve yönetim ekranlarının hepsi bunu kullanır; ekrana özel düzen kendi dosyasındadır.
+ * Renk, yazı ve köşe değerleri theme.css'ten gelir.
+ */
+
+/* Sayfa düzeni */
 .kasa-page {
-  max-width: 480px;
-  padding: var(--space-6);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
+.kasa-page--narrow {
+  max-width: 760px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.page-head > * {
+  margin: 0;
+}
+
+.page-head > .page-head__end {
+  margin-left: auto;
+}
+
+/* Dar ekranda alt alta; geniş ekranda iki sütun. Yan menü de yer kapladığı için 1100 pikselden önce sütunlar sıkışır. */
+.page-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  /* Solda form, sağda liste. */
+  .page-columns--form {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+
+  /* Solda içerik, sağda işlem. */
+  .page-columns--side {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+
+.kasa-page :is(h1, h2, h3) {
+  font-variant-numeric: lining-nums;
+}
+
+/* Alanlar */
+.kasa-page :is(select, textarea, input:not([type='radio'])) {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s;
+}
+
+.kasa-page :is(select, textarea, input:not([type='radio'])):hover:enabled {
+  border-color: var(--color-text-muted);
+}
+
+.kasa-page :is(select, textarea, input:not([type='radio'])):focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.kasa-page :is(textarea, input)[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.kasa-page :is(select, textarea, input):disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+.kasa-page :is(label, legend) {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+/* Düğmeler: sade (varsayılan), ana işlem (approve), geri alınamayan işlem (reject). */
+.kasa-page button,
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.kasa-page button:hover:enabled,
+.button-link:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-text-muted);
+}
+
+.kasa-page button:active:enabled {
+  background: var(--color-border);
+}
+
+.kasa-page button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kasa-page :is(.order-actions__approve, .pay-form__submit) {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.kasa-page :is(.order-actions__approve, .pay-form__submit):is(:hover, :active):enabled {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.kasa-page .order-actions__reject {
+  color: var(--color-on-primary);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.kasa-page .order-actions__reject:is(:hover, :active):enabled {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.order-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.order-actions__error {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
+/* Yan yana seçenekler (ödeme yöntemi, aktarılacak ürünler) */
+.segment {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segment legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.segment label {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  cursor: pointer;
+}
+
+.segment label:first-of-type {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.segment label:last-of-type {
+  margin-left: -1px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.segment label:hover {
+  color: var(--color-text);
+}
+
+.segment label:has(:checked) {
+  z-index: 1;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.segment label:has(:focus-visible) {
+  outline: 3px solid var(--color-primary-accent);
+  outline-offset: 2px;
+}
+
+.segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Başlık ve bağlantı durumu */
 .pending__title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--font-size-lg);
 }
 
 .pending__count {
   min-width: 1.75em;
   padding: 0 6px;
+  font-family: var(--font-body);
   font-size: var(--font-size-sm);
+  line-height: 1.6;
   text-align: center;
   color: var(--color-warning);
   background: var(--color-warning-soft);
-  border: 1px solid var(--color-warning-stripe);
   border-radius: var(--radius-pill);
+}
+
+.pending__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .connection {
   width: fit-content;
-  margin: 0 0 var(--space-4);
+  margin: 0;
   padding: 2px 10px;
-  font-size: var(--font-size-sm);
+  font-size: 0.8125rem;
   border-radius: var(--radius-pill);
 }
 
@@ -45,26 +276,19 @@
   background: var(--color-warning-soft);
 }
 
+/* Uyarılar */
 .load-error {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
   color: var(--color-danger);
   background: var(--color-danger-soft);
+  border-left: 3px solid currentcolor;
   border-radius: var(--radius-sm);
-}
-
-.load-error button {
-  flex-shrink: 0;
-  padding: var(--space-2) var(--space-3);
-  color: inherit;
-  background: var(--color-surface);
-  border: 1px solid currentcolor;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .load-error--notice {
@@ -72,10 +296,15 @@
   background: var(--color-warning-soft);
 }
 
-.pending__note {
-  color: var(--color-text-muted);
+.kasa-page .load-error button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  color: inherit;
+  border-color: currentcolor;
 }
 
+/* Sipariş kartı */
 .order-list {
   display: grid;
   gap: var(--space-4);
@@ -87,29 +316,28 @@
 .order-card {
   overflow: hidden;
   background: var(--color-surface);
-  border: 2px solid var(--color-warning-stripe);
+  border: 1px solid var(--color-warning-stripe);
   border-radius: var(--radius-md);
 }
 
 .order-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-4);
   background: var(--color-warning-soft);
 }
 
 .order-card__head h2 {
   margin: 0;
   font-size: var(--font-size-lg);
+  white-space: nowrap;
 }
 
 .order-card__no {
-  padding: 2px 8px;
   font-size: var(--font-size-sm);
   color: var(--color-warning);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
 }
 
 .order-card__ago {
@@ -120,12 +348,13 @@
 
 .order-card__time {
   margin-left: auto;
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
 .order-card__status {
   margin: 0;
-  padding: var(--space-2) var(--space-4) 0;
+  padding: var(--space-3) var(--space-4) 0;
   font-size: var(--font-size-sm);
   color: var(--color-warning);
 }
@@ -134,13 +363,38 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
 .order-card__total strong {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   color: var(--color-text);
+}
+
+.order-card__bill {
+  display: inline-block;
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.order-card .order-actions {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* Karttaki "Reddet" yalnızca formu açar; dolu kırmızı düğme formun içindedir. */
+.kasa-page .order-card .order-actions__reject[type='button'] {
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border-color: var(--color-danger);
+}
+
+.kasa-page .order-card .order-actions__reject[type='button']:hover:enabled {
+  background: var(--color-danger-soft);
+}
+
+.order-card .order-actions__row button {
+  flex: 1;
 }
 
 .order-items {
@@ -149,6 +403,15 @@
   list-style: none;
 }
 
+.order-note {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  background: var(--color-warning-soft);
+  border-radius: var(--radius-sm);
+}
+
+/* Ürün, ödeme ve kayıt satırları */
 .order-line {
   display: flex;
   align-items: baseline;
@@ -157,20 +420,30 @@
   border-bottom: 1px solid var(--color-divider);
 }
 
+.order-line > :last-child:not(.order-line__name) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .order-line__qty {
-  min-width: 1.75em;
+  min-width: 1.9em;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
   text-align: center;
   background: var(--color-surface-muted);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 .order-line__name {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .order-line__name small {
+  font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
 
@@ -179,81 +452,33 @@
   text-decoration: line-through;
 }
 
-.order-note {
-  margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-warning-soft);
-  border: 1px solid var(--color-warning-stripe);
-  border-radius: var(--radius-sm);
-}
-
-.order-actions {
-  padding: 0 var(--space-4) var(--space-4);
-}
-
-.order-actions__error {
-  margin: 0 0 var(--space-3);
-  color: var(--color-danger);
-}
-
-.order-actions__row {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.order-actions button {
-  flex: 1;
-  padding: var(--space-3);
-  font-weight: 600;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.order-actions .order-actions__approve {
-  color: #ffffff;
-  background: var(--color-success);
-  border-color: transparent;
-}
-
-.order-actions .order-actions__reject {
-  color: #ffffff;
-  background: var(--color-danger);
-  border-color: transparent;
-}
-
+/* Neden ve adet formları */
 .reason-form textarea {
   display: block;
   width: 100%;
   margin: var(--space-1) 0 var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  font-weight: 400;
   resize: vertical;
 }
 
-.reason-form textarea[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.order-actions button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .order-editor {
+  min-width: 0;
   margin: 0 0 var(--space-3);
   padding: 0;
   border: 0;
+}
+
+.order-editor legend {
+  padding: 0;
 }
 
 .quantity-row {
   align-items: center;
 }
 
-.quantity-row button,
-.order-actions .quantity-row button {
+.kasa-page .quantity-row button {
   flex: none;
-  min-width: 44px;
+  width: 40px;
+  padding: 0;
+  font-size: var(--font-size-md);
 }
