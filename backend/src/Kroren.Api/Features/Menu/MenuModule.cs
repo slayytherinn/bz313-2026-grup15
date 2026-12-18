@@ -69,7 +69,7 @@ public static class MenuModule
             return Results.Ok(categories);
         });
 
-        api.MapProductImageEndpoints();
+     
         api.MapIngredientEndpoints();
         return api;
     }
