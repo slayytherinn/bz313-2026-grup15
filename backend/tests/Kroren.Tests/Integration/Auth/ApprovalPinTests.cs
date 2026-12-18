@@ -9,11 +9,16 @@ using Kroren.Api.Shared.Contract;
 using Kroren.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kroren.Tests.Integration.Auth;
 
 public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
 {
+    private static readonly HostingEnvironment Development = new() { EnvironmentName = Environments.Development };
+
     private readonly KrorenApiFactory _factory;
 
     public ApprovalPinTests(KrorenApiFactory factory)
@@ -23,6 +28,9 @@ public sealed class ApprovalPinTests : IClassFixture<KrorenApiFactory>
 
     private async Task<HttpClient> CreateClientForUserAsync(string username, string password = DevelopmentSeedData.DemoPassword)
     {
+        // Deneme verisi (yonetici, kasa1, garson1, yazici) test ortamında kendiliğinden yüklenmez; zaten yüklüyse bir şey yapmaz.
+        await DevelopmentSeedExtensions.SeedIfDevelopmentAsync(_factory.Services, Development, NullLogger.Instance);
+
         var client = _factory.CreateClient();
         var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         loginResponse.EnsureSuccessStatusCode();
