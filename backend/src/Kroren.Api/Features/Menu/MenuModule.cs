@@ -1,43 +1,76 @@
-using Kroren.Api.Features.Auth;
+using Kroren.Api.Data;
+using Kroren.Api.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kroren.Api.Features.Menu;
 
+public sealed record MenuProductResponse(
+    int Id,
+    int CategoryId,
+    LocalizedText Name,
+    LocalizedText Description,
+    decimal Price,
+    bool IsSoldOut,
+    bool IsBundle,
+    string? ImageUrl,
+    bool IsFeatured,
+    string[] Allergens
+);
+
+public sealed record MenuCategoryResponse(
+    int Id,
+    LocalizedText Name,
+    int SortOrder,
+    List<MenuProductResponse> Products
+);
+
 /// <summary>
-/// Müşteri menüsü ve yönetici menü işlemleri (kategori, ürün, malzeme, "tükendi" işareti, paket menü).
-/// Sahibi: B · Arka uç
-/// Uç noktalar ve kurallar: docs/CONTRACT.md Bölüm 5.1 (menü), Bölüm 5.4
+/// Müşteri menüsü ve menü yönetimi uç noktaları.
 /// </summary>
 public static class MenuModule
 {
     public static IServiceCollection AddMenuFeature(this IServiceCollection services)
     {
-        // Bu özelliğin servis kayıtları buraya eklenir.
         return services;
     }
 
     public static IEndpointRouteBuilder MapMenuEndpoints(this IEndpointRouteBuilder api)
     {
-        // Bu özelliğin uç noktaları buraya eklenir. "api" grubu zaten /api önekiyle gelir.
+        // "api" grubu zaten /api önekiyle gelir, o yüzden /public/menu yazıyoruz.
+        var publicMenu = api.MapGroup("/public/menu");
 
-        // GET /api/public/menu: masa oturumuyla müşteri menüsü (H1; Bölüm 5.1).
-        api.MapGet("/public/menu", PublicMenuEndpoint.GetAsync).RequireAuthorization(AuthPolicies.TableSession);
+        publicMenu.MapGet("/", async (AppDbContext db, CancellationToken ct) =>
+        {
+            var categories = await db.Set<Category>()
+                .AsNoTracking()
+                .OrderBy(c => c.SortOrder)
+                .Select(c => new MenuCategoryResponse(
+                    c.Id,
+                    c.Name,
+                    c.SortOrder,
+                    c.Products
+                        .Where(p => p.IsOnMenu)
+                        .Select(p => new MenuProductResponse(
+                            p.Id,
+                            p.CategoryId,
+                            p.Name,
+                            p.Description,
+                            p.Price,
+                            p.IsSoldOut,
+                            p.IsBundle,
+                            p.ImageUrl,
+                            p.IsFeatured,
+                            p.Allergens
+                        ))
+                        .ToList()
+                ))
+                .ToListAsync(ct);
 
-        // Kategori yönetimi: yalnızca Manager (Bölüm 5.4).
-        var categories = api.MapGroup("/categories").RequireAuthorization(AuthPolicies.ManagerOnly);
-        categories.MapGet("", CategoryEndpoints.ListAsync);
-        categories.MapPost("", CategoryEndpoints.CreateAsync);
-        categories.MapPut("/{id:int}", CategoryEndpoints.UpdateAsync);
+            return Results.Ok(categories);
+        });
 
-        // Ürün yönetimi: yalnızca Manager (Bölüm 5.4).
-        var products = api.MapGroup("/products").RequireAuthorization(AuthPolicies.ManagerOnly);
-        products.MapGet("", ProductEndpoints.ListAsync);
-        products.MapPost("", ProductEndpoints.CreateAsync);
-        products.MapPut("/{id:int}", ProductEndpoints.UpdateAsync);
-
-        // Menüden kaldırma ve "tükendi" işareti (madde 7–8).
-        products.MapPatch("/{id:int}/menu", ProductStatusEndpoints.SetMenuAsync);
-        products.MapPatch("/{id:int}/sold-out", ProductStatusEndpoints.SetSoldOutAsync);
-
+        api.MapProductImageEndpoints();
+        api.MapIngredientEndpoints();
         return api;
     }
 }
