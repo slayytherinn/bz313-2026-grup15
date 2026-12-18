@@ -1,4 +1,3 @@
-
 using System.Net;
 using Kroren.Api.Shared.Contract;
 using System.Net.Http.Headers;
@@ -8,6 +7,7 @@ using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
 using Kroren.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kroren.Tests.Integration.Menu;
@@ -48,21 +48,54 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
         return client;
     }
 
+    // Her test kendi ürününü oluşturur; sabit id (101) kullanılmaz.
+    private async Task<int> CreateProductAsync()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var category = new Category
+        {
+            Name = new Dictionary<string, string> { ["tr"] = "Görsel test kategorisi" },
+            SortOrder = 1,
+        };
+        db.Add(category);
+        await db.SaveChangesAsync();
+
+        var product = new Product
+        {
+            CategoryId = category.Id,
+            Name = new Dictionary<string, string> { ["tr"] = "Görsel test ürünü" },
+            Price = 215.00m,
+            IsOnMenu = true,
+        };
+        db.Add(product);
+        await db.SaveChangesAsync();
+
+        return product.Id;
+    }
+
     [Fact(DisplayName = "B5.4 · Manager geçerli JPEG yüklerse 200 ve imageUrl döner")]
     [Trait("Kural", "B5.4"), Trait("Tur", "Entegrasyon")]
     public async Task UploadImage_ValidJpeg_Returns200()
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-mgr-jpeg", StaffRole.Manager);
+        var productId = await CreateProductAsync();
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ImageUrlDto>();
-        Assert.Equal("/images/products/101.jpg", body?.ImageUrl);
+        Assert.Equal($"/images/products/{productId}.jpg", body?.ImageUrl);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.Set<Product>().AsNoTracking().FirstAsync(p => p.Id == productId);
+        Assert.Equal($"/images/products/{productId}.jpg", saved.ImageUrl);
     }
 
     [Fact(DisplayName = "B5.4 · Manager geçerli PNG yüklerse 200 ve .png imageUrl döner")]
@@ -71,15 +104,16 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-mgr-png", StaffRole.Manager);
+        var productId = await CreateProductAsync();
         using var content = CreateFileContent(ValidPngBytes, "urun.png");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ImageUrlDto>();
-        Assert.Equal("/images/products/101.png", body?.ImageUrl);
+        Assert.Equal($"/images/products/{productId}.png", body?.ImageUrl);
     }
 
     [Fact(DisplayName = "B1.3 · Tam 2 MB JPEG kabul edilir (sınır değer)")]
@@ -88,12 +122,13 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-mgr-2mb", StaffRole.Manager);
+        var productId = await CreateProductAsync();
         var bytes = new byte[TwoMegabytes];
         ValidJpegBytes.CopyTo(bytes, 0);
         using var content = CreateFileContent(bytes, "sinir.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -105,12 +140,13 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-mgr-over", StaffRole.Manager);
+        var productId = await CreateProductAsync();
         var bytes = new byte[TwoMegabytes + 1];
         ValidJpegBytes.CopyTo(bytes, 0);
         using var content = CreateFileContent(bytes, "buyuk.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -122,11 +158,12 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-mgr-fake", StaffRole.Manager);
+        var productId = await CreateProductAsync();
         var fakeBytes = "bu bir gorsel degil"u8.ToArray();
         using var content = CreateFileContent(fakeBytes, "sahte.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -138,10 +175,11 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = factory.CreateClient();
+        var productId = await CreateProductAsync();
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -153,10 +191,11 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
     {
         // Verilen
         var client = await CreateClientWithRoleAsync("img-cashier", StaffRole.Cashier);
+        var productId = await CreateProductAsync();
         using var content = CreateFileContent(ValidJpegBytes, "urun.jpg");
 
         // Ne zaman
-        var response = await client.PostAsync("/api/products/101/image", content);
+        var response = await client.PostAsync($"/api/products/{productId}/image", content);
 
         // O zaman
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
