@@ -1,7 +1,9 @@
 {
   "title": "Yönetim",
+  "categories": "Kategoriler",
   "tables": "Masalar ve QR",
   "staff": "Personel ve onay PIN'i",
+  "reports": "Raporlar",
   "daily": "Gün sonu raporu",
   "cancellations": "İptaller",
   "kasa": "Kasa ve salon"

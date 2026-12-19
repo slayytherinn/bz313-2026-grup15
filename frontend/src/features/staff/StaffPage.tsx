@@ -10,6 +10,7 @@ import { staffErrorKey } from './staffError';
 import { StaffForm } from './StaffForm';
 import '../kasa/kasa.css';
 import '../kasa/bill.css';
+import '../tables/tablesAdmin.css';
 import './staff.css';
 import './translations';
 
@@ -58,54 +59,62 @@ export function StaffPage() {
 
   return (
     <div className="kasa-page">
-      <Link className="bill-back" to="/yonetim">← {t('back')}</Link>
+      <Link className="bill-back back-to-admin" to="/yonetim">← {t('back')}</Link>
       <h1 className="bill-title">{t('title')}</h1>
-      <ApprovalPinForm />
       {error && <p className="load-error" role="alert">{t(error)}</p>}
-      <section className="bill-card order-actions" aria-label={t('add')}>
-        <h2>{t('add')}</h2>
-        {/* Personel eklenince alanlar boşalır. */}
-        <StaffForm key={added} busy={busy}
-          onSubmit={(values) => change(() => createStaff(values), () => setAdded((count) => count + 1))} />
-      </section>
-      {failed && (
-        <div className="load-error" role="alert">
-          <span>{t(accounts ? 'reloadFailed' : 'loadFailed')}</span>
-          <button type="button" onClick={reload}>{t('retry')}</button>
+      <div className="page-columns page-columns--form">
+        <div>
+          <section className="bill-card" aria-label={t('add')}>
+            <h2>{t('add')}</h2>
+            {/* Personel eklenince alanlar boşalır. */}
+            <StaffForm key={added} busy={busy}
+              onSubmit={(values) => change(() => createStaff(values), () => setAdded((count) => count + 1))} />
+          </section>
+          <ApprovalPinForm />
         </div>
-      )}
-      {!accounts && !failed && <p className="pending__note">{t('loading')}</p>}
-      <ul className="staff-list">
-        {accounts?.map((account) => {
-          const isSelf = account.id === user?.id;
-          return (
-            <li key={account.id} className="bill-card order-actions" aria-label={account.username}>
-              <h2>{account.fullName}</h2>
-              <p className="pending__note">
-                {`${account.username} · ${t(`roles.${account.role}`)}${account.isActive ? '' : ` · ${t('inactive')}`}`}
-              </p>
-              {editing === account.id ? (
-                <StaffForm account={account} isSelf={isSelf} busy={busy} onCancel={() => setEditing(null)}
-                  onSubmit={({ fullName, role, password }) =>
-                    change(() => updateStaff(account.id, {
-                      fullName, ...(!isSelf && { role }), ...(password && { newPassword: password }),
-                    }), () => setEditing(null))} />
-              ) : (
-                <div className="order-actions__row">
-                  <button type="button" disabled={busy} onClick={() => setEditing(account.id)}>{t('edit')}</button>
-                  {/* Yönetici kendi hesabını kapatamaz; yoksa panele bir daha giremeyebilir. */}
-                  {!isSelf && (
-                    <button type="button" disabled={busy}
-                      onClick={() => change(() => updateStaff(account.id, { isActive: !account.isActive }), () => {})}>
-                      {t(account.isActive ? 'deactivate' : 'activate')}
-                    </button>
+        <div>
+          {failed && (
+            <div className="load-error" role="alert">
+              <span>{t(accounts ? 'reloadFailed' : 'loadFailed')}</span>
+              <button type="button" onClick={reload}>{t('retry')}</button>
+            </div>
+          )}
+          {!accounts && !failed && <p className="pending__note">{t('loading')}</p>}
+          <ul className="admin-list">
+            {accounts?.map((account) => {
+              const isSelf = account.id === user?.id;
+              return (
+                <li key={account.id} className="admin-row" aria-label={account.username}>
+                  <div className="admin-row__main">
+                    <h2>{account.fullName}</h2>
+                    <p className="pending__note">
+                      {`${account.username} · ${t(`roles.${account.role}`)}${account.isActive ? '' : ` · ${t('inactive')}`}`}
+                    </p>
+                  </div>
+                  {editing === account.id ? (
+                    <StaffForm account={account} isSelf={isSelf} busy={busy} onCancel={() => setEditing(null)}
+                      onSubmit={({ fullName, role, password }) =>
+                        change(() => updateStaff(account.id, {
+                          fullName, ...(!isSelf && { role }), ...(password && { newPassword: password }),
+                        }), () => setEditing(null))} />
+                  ) : (
+                    <div className="order-actions__row">
+                      <button type="button" disabled={busy} onClick={() => setEditing(account.id)}>{t('edit')}</button>
+                      {/* Yönetici kendi hesabını kapatamaz; yoksa panele bir daha giremeyebilir. */}
+                      {!isSelf && (
+                        <button type="button" disabled={busy}
+                          onClick={() => change(() => updateStaff(account.id, { isActive: !account.isActive }), () => {})}>
+                          {t(account.isActive ? 'deactivate' : 'activate')}
+                        </button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }
