@@ -194,6 +194,18 @@ describe('Yönetim · rapor günü seçme (Bölüm 1, iş günü)', () => {
     await waitFor(() => expect(days).toEqual(['2026-12-05', '2026-12-03']));
   });
 
+  it.each([DAILY, CANCELLED])('B5.4 · Gün değişince tek gün alanı kalır: %s', async (path) => {
+    // Verilen: bir günün raporu açık
+    open(path);
+
+    // Ne zaman: başka bir gün seçilir
+    await chooseDay('2026-12-04');
+
+    // O zaman: eski günün formu ekranda kalmaz
+    await screen.findByRole('heading', { name: formatDay('2026-12-04') });
+    expect(screen.getAllByLabelText('İş günü')).toHaveLength(1);
+  });
+
   it('B5.4 · İleri bir gün seçilemez', async () => {
     // Verilen: rapor açık
     open(DAILY);
