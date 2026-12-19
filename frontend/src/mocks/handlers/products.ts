@@ -1,11 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import type { AdminProduct, ProductInput, ProductResponse } from '../../features/products/productApi';
+import { cleanIngredientName, type Ingredient } from '../../features/products/ingredientApi';
 import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
 import { products, staff } from '../data';
 
-type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'>;
+type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'> & { ingredients?: Ingredient[] };
 
 // Yönetici kayıtları müşteri menüsü ve siparişlerin ortak deneme verisini değiştirmez.
 function initialProducts(): MockProduct[] {
@@ -13,6 +14,9 @@ function initialProducts(): MockProduct[] {
     ...product,
     description: { tr: product.id === 101 ? 'Limon ile servis edilir.' : '' },
     imageUrl: null,
+    ingredients: product.id === 101 ? [{
+      id: 1001, name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' }, isRemovable: true, isActive: true,
+    }] : [],
     isOnMenu: true,
     allergens: [],
     bundleItems: product.isBundle ? [{ productId: 302, quantity: 1 }, { productId: 201, quantity: 1 }] : undefined,
@@ -27,7 +31,7 @@ function toResponse(product: MockProduct): ProductResponse {
     if (!part) throw new Error('bundleItems');
     return { productId, quantity, name: part.name };
   });
-  return { ...product, bundleItems, ingredients: [] };
+  return { ...product, bundleItems, ingredients: product.ingredients ?? [] };
 }
 
 export function resetProducts(seed = initialProducts()) {
@@ -98,6 +102,7 @@ async function saveProduct(request: Request, id?: number) {
     isBundle,
     bundleItems: isBundle ? items : undefined,
     imageUrl: current?.imageUrl ?? null,
+    ingredients: current ? current.ingredients : [],
     isSoldOut: current?.isSoldOut ?? false,
     isOnMenu: current?.isOnMenu ?? true,
   };
@@ -118,7 +123,41 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isS
   return HttpResponse.json(toResponse(records[index]));
 }
 
+async function writeIngredient(request: Request, id: number, update: boolean) {
+  const denied = checkManager(request);
+  if (denied) return denied;
+  const body: unknown = await request.json().catch(() => null);
+  const invalid = () => problem(400, ErrorCodes.ValidationFailed);
+  if (!body || typeof body !== 'object') return invalid();
+  const raw = 'name' in body ? body.name : null;
+  const name = cleanIngredientName(raw);
+  const removable = 'isRemovable' in body ? body.isRemovable : null;
+  const active = update && 'isActive' in body ? body.isActive : null;
+  if (!name && (!update || raw != null)) return invalid();
+  if (!name && active == null && removable == null) return invalid();
+  if (active != null && typeof active !== 'boolean') return invalid();
+  if (removable != null && typeof removable !== 'boolean') return invalid();
+  const index = records.findIndex(p => update ? p.ingredients?.some(item => item.id === id) : p.id === id);
+  if (index < 0) return problem(404, ErrorCodes.NotFound);
+  const product = records[index];
+  if (!update && product.isBundle) return invalid();
+  const items = product.ingredients ?? [];
+  const previous = update ? items.find(i => i.id === id) : undefined;
+  const nextName = name ?? previous?.name;
+  if (!nextName) return invalid();
+  const nextId = update ? id : Math.max(0, ...records.flatMap(p => p.ingredients?.map(i => i.id) ?? [])) + 1;
+  const item = {
+    id: nextId, name: nextName, isActive: active ?? previous?.isActive ?? true,
+    isRemovable: removable ?? previous?.isRemovable ?? true,
+  };
+  const ingredients = update ? items.map(i => i.id === id ? item : i) : [...items, item];
+  records[index] = { ...product, ingredients };
+  return HttpResponse.json({ ...item, productId: product.id }, { status: update ? 200 : 201 });
+}
+
 export const productHandlers = [
+  http.post('/api/products/:id/ingredients', ({ request, params }) => writeIngredient(request, Number(params.id), false)),
+  http.put('/api/ingredients/:id', ({ request, params }) => writeIngredient(request, Number(params.id), true)),
   http.post('/api/products/:id/image', async ({ params, request }) => {
     const denied = checkManager(request);
     if (denied) return denied;
