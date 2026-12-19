@@ -26,13 +26,15 @@ function DayReport({ day, isToday }: { day: string; isToday: boolean }) {
       {report && (
         <>
           <Totals report={report} isToday={isToday} />
-          <Sales report={report} />
-          {report.isClosed && report.closedAt && report.closedBy && (
-            <p className="load-error load-error--notice">
-              {t('close.closed', { time: formatTime(report.closedAt), name: report.closedBy.fullName })}
-            </p>
-          )}
-          {!report.isClosed && <CloseDay day={day} isToday={isToday} onSettled={reload} />}
+          <div className="page-columns page-columns--side">
+            <Sales report={report} />
+            {report.isClosed && report.closedAt && report.closedBy && (
+              <p className="load-error load-error--notice">
+                {t('close.closed', { time: formatTime(report.closedAt), name: report.closedBy.fullName })}
+              </p>
+            )}
+            {!report.isClosed && <CloseDay day={day} isToday={isToday} onSettled={reload} />}
+          </div>
         </>
       )}
     </>

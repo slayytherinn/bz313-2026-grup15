@@ -62,12 +62,14 @@ export function KasaPage() {
   return (
     <main className="kasa-page kasa-page--home">
       <section className="pending">
-        <h1 className="pending__title">
-          {t('pendingTitle')}
-          {orders && <span className="pending__count">{orders.length}</span>}
-        </h1>
-        <Link className="bill-back" to="/kasa/gecmis">{t('past.title')}</Link>
-        <ConnectionBadge online={online} />
+        <div className="page-head">
+          <h1 className="pending__title">
+            {t('pendingTitle')}
+            {orders && <span className="pending__count">{orders.length}</span>}
+          </h1>
+          <ConnectionBadge online={online} />
+          <Link className="bill-back page-head__end" to="/kasa/gecmis">{t('past.title')}</Link>
+        </div>
         <WaiterCalls calls={waiterCalls.calls} onClosed={handleCallClosed} />
         <PrintAlerts online={online} />
         {failed && (

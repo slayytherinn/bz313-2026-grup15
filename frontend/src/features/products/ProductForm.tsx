@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError, NetworkError } from '../../shared/api/problem';
-import type { Category } from '../categories/categoryApi';
-import { pickLocalized } from '../../shared/i18n/localized';
 import { LANGUAGES } from '../../shared/i18n/setup';
+import { pickLocalized } from '../../shared/i18n/localized';
+import type { Category } from '../categories/categoryApi';
 import { createProduct, updateProduct } from './productApi';
 import { BundleFields, readBundle } from './BundleFields';
 import type { EditableProduct } from './parseProductList';
@@ -51,7 +51,8 @@ export function ProductForm({ product, products, categories, category, onCancel,
       const values = { tr: read(key + 'tr'), en: read(key + 'en'), zh: read(key + 'zh') };
       return previous && LANGUAGES.every(lang => values[lang] === (previous[lang] ?? '')) ? previous : values;
     };
-    const categoryId = categories.find(c => String(c.id) === read('category'))?.id;
+    const categoryId = bundle ? campaign?.id : categories.find(c => String(c.id) === read('category'))?.id;
+    if (bundle && !campaign) return setError('missingCampaign');
     if (categoryId === undefined) return setError('choose');
     const raw = read('price');
     const price = /^-?\d+([.,]\d{1,2})?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
@@ -101,12 +102,10 @@ export function ProductForm({ product, products, categories, category, onCancel,
         </div>
         <div className="product-fields">
           <label>{t('categoryLabel')}
-            <select required name="category" key={String(bundle)}
-              defaultValue={(bundle ? campaign?.id : undefined) ?? product?.categoryId ?? category ?? ''}>
+            <select required name="category" key={String(bundle)} disabled={bundle}
+              defaultValue={bundle ? campaign?.id ?? '' : product?.categoryId ?? category ?? ''}>
               <option value="">{t('choose')}</option>
-              {categories.filter(c => !bundle || !campaign || c.id === campaign.id).map(c => (
-                <option key={c.id} value={c.id}>{pickLocalized(c.name, i18n.language)}</option>
-              ))}
+              {categories.map(c => <option key={c.id} value={c.id}>{pickLocalized(c.name, i18n.language)}</option>)}
             </select>
           </label>
           <label>{t('price')}<input required inputMode="decimal" name="price" defaultValue={product?.price} /></label>

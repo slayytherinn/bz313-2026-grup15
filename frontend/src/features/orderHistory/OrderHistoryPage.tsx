@@ -44,7 +44,7 @@ function HistoryScreen({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="kasa-page">
+    <div className="kasa-page kasa-page--narrow">
       {billPath && <Link className="bill-back" to={billPath}>← {t('back')}</Link>}
       {reportPath && <Link className="bill-back" to={reportPath}>← {t('backToReport')}</Link>}
       <h1 className="bill-title">
