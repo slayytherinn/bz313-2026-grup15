@@ -12,12 +12,29 @@ export function useAvailability(paused: boolean) {
     if (import.meta.env.VITE_USE_MOCKS === 'true') return;
     let active = true;
     const notify = () => { if (active) setPending(true); };
-    const onStatusChange = () => {};
+    let retry: number | undefined;
+    function reconnect() {
+      if (!active || retry === undefined) return;
+      window.clearTimeout(retry);
+      retry = undefined;
+      void startRealtime(connection, status => {
+        onStatusChange(status);
+        if (status === 'online') notify();
+      });
+    }
+    function onStatusChange(status: string) {
+      if (active && status === 'offline' && retry === undefined) {
+        retry = window.setTimeout(reconnect, 30000);
+      }
+    }
     const connection = createRealtimeConnection({ getToken: getAuthToken, onStatusChange, onReconnected: notify });
     connection.on(HubEvents.ProductAvailabilityChanged, notify);
+    window.addEventListener('online', reconnect);
     void startRealtime(connection, onStatusChange);
     return () => {
       active = false;
+      window.clearTimeout(retry);
+      window.removeEventListener('online', reconnect);
       void connection.stop();
     };
   }, []);

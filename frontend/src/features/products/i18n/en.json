@@ -1,8 +1,8 @@
 {
-  "campaignMissing": "The campaign category is missing.",
   "allergens": "Allergens (comma-separated)",
   "featured": "Featured",
   "bundle": "Bundle",
+  "missingCampaign": "Create the Set Menus category (Turkish name: Kampanyalı Menüler) before saving a bundle.",
   "bundleRule": "Enter 1–10 units for 2–10 products. Leave the rest blank.",
   "ingredients": "Ingredients",
   "ingredient": "Ingredient",
@@ -11,6 +11,7 @@
   "active": "Active",
   "removable": "Removable",
   "ingredientName": "Enter the Turkish ingredient name.",
+  "noIngredientChanges": "No changes to save.",
   "image": "Image",
   "upload": "Upload",
   "invalidImage": "Choose a JPEG or PNG up to 2 MB.",

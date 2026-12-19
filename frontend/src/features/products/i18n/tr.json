@@ -1,8 +1,8 @@
 {
-  "campaignMissing": "Kampanyalı Menüler kategorisi bulunamadı.",
   "allergens": "Alerjenler (virgülle ayırın)",
   "featured": "Öne çıkar",
   "bundle": "Paket menü",
+  "missingCampaign": "Paket kaydetmek için önce Kampanyalı Menüler kategorisini oluşturun.",
   "bundleRule": "2–10 ürün için 1–10 arası adet girin. Diğer alanları boş bırakın.",
   "ingredients": "Malzemeler",
   "ingredient": "Malzeme",
@@ -11,6 +11,7 @@
   "active": "Aktif",
   "removable": "Çıkarılabilir",
   "ingredientName": "Türkçe malzeme adını girin.",
+  "noIngredientChanges": "Kaydedilecek değişiklik yok.",
   "image": "Görsel",
   "upload": "Yükle",
   "invalidImage": "En fazla 2 MB JPEG veya PNG seçin.",

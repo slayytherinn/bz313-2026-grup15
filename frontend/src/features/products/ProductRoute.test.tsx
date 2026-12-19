@@ -55,6 +55,29 @@ it.each([
   expect(await screen.findByRole('heading', { name: products })).toBeVisible();
 });
 
+it('B5.4 · yan menüde ürünler bağlantısı ürün ekranında seçilidir', async () => {
+  // Verilen
+  login('Manager');
+  // Ne zaman
+  open();
+  // O zaman
+  const link = await screen.findByRole('link', { name: 'Ürünler' });
+  expect(link).toHaveAttribute('href', '/yonetim/urunler');
+  expect(link).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('link', { name: 'Kategoriler' })).not.toHaveAttribute('aria-current');
+});
+
+it('B5.4 · ürünlerden yönetim ana sayfasına dönülür', async () => {
+  // Verilen
+  login('Manager');
+  open();
+  // Ne zaman
+  fireEvent.click(await screen.findByRole('link', { name: '← Yönetim' }));
+  // O zaman
+  expect(await screen.findByRole('heading', { name: 'Yönetim' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Ürünler' })).not.toBeInTheDocument();
+});
+
 it('B5.4 · yönetici ürünleri ve kategori adlarını görür', async () => {
   // Verilen
   login('Manager');

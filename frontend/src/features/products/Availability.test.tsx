@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it } from 'vitest';
 import { setTokenProvider } from '../../shared/api/client';
 import { HubEvents } from '../../shared/contract';
 import { fakeHub } from '../../test/fakeHub';
 import { MenuContent } from '../menu/MenuContent';
-import { setSoldOut } from './productApi';
+import { setOnMenu, setSoldOut } from './productApi';
 import { ProductList } from './ProductList';
 
 const manager = () => setTokenProvider(() => 'mock-token-1');
@@ -70,4 +70,35 @@ it('B4-M8 · tükenen ürün sepette korunur ve adedi artırılamaz', async () =
   // O zaman
   expect(await screen.findByText('Sepetinizde satılamayan ürün var.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Ayran – Artır' })).toBeDisabled();
+});
+
+it('B7.2 · bağlantı dönünce menüden kaldırılan bileşenin paketi kapanır', async () => {
+  // Verilen
+  table();
+  render(<MemoryRouter><MenuContent /></MemoryRouter>);
+  const bundle = await screen.findByRole('button', { name: 'Döner + Ayran Menü – Sepete Ekle' });
+  expect(bundle).toBeEnabled();
+  fakeHub.current.drop();
+  manager();
+  await setOnMenu(201, false);
+  table();
+  // Ne zaman
+  act(() => fakeHub.current.comeBack());
+  // O zaman
+  await waitFor(() => expect(bundle).toBeDisabled());
+  expect(screen.queryByRole('button', { name: 'Ayran – Sepete Ekle' })).toBeNull();
+});
+
+it('B7.2 · otomatik denemeler biterse ağ geri geldiğinde liste yenilenir', async () => {
+  // Verilen
+  manager();
+  render(<ProductList />);
+  await screen.findByText('Ayran');
+  fakeHub.current.giveUp();
+  await setSoldOut(201, true);
+  // Ne zaman
+  fireEvent(window, new Event('online'));
+  // O zaman
+  expect(await screen.findByText('Satışa kapalı')).toBeVisible();
+  expect(fakeHub.current.state).toBe('Connected');
 });
