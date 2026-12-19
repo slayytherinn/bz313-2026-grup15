@@ -1,4 +1,12 @@
 {
+  "ingredients": "配料",
+  "ingredient": "配料名称",
+  "newIngredient": "新配料",
+  "inactive": "已停用",
+  "active": "启用",
+  "removable": "可去除",
+  "ingredientName": "请输入土耳其语配料名称。",
+  "noIngredientChanges": "没有需要保存的更改。",
   "image": "图片",
   "upload": "上传",
   "invalidImage": "请选择不超过 2 MB 的 JPEG 或 PNG。",

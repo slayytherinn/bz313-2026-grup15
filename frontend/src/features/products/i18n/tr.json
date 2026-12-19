@@ -1,4 +1,12 @@
 {
+  "ingredients": "Malzemeler",
+  "ingredient": "Malzeme",
+  "newIngredient": "Yeni malzeme",
+  "inactive": "Pasif",
+  "active": "Aktif",
+  "removable": "Çıkarılabilir",
+  "ingredientName": "Türkçe malzeme adını girin.",
+  "noIngredientChanges": "Kaydedilecek değişiklik yok.",
   "image": "Görsel",
   "upload": "Yükle",
   "invalidImage": "En fazla 2 MB JPEG veya PNG seçin.",
