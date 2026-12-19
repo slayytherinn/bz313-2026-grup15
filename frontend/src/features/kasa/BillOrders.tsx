@@ -56,7 +56,7 @@ export function BillOrders({ bill, onChanged }: Props) {
         const own = items.some((item) => item.transferredFromTableNo === null);
         const form = open?.orderId === orderId ? open.form : null;
         return (
-          <div key={orderId} className="order-actions" role="group" aria-label={formatOrderNo(orderId)}>
+          <div key={orderId} className="bill-order" role="group" aria-label={formatOrderNo(orderId)}>
             <h3>{formatOrderNo(orderId)}</h3>
             {form === 'edit' && (
               <OrderEditor

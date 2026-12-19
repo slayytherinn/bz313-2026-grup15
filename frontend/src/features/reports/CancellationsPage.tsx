@@ -28,22 +28,24 @@ function DayCancellations({ day }: { day: string }) {
       {report && !empty && (
         <>
           <Totals totals={report.totals} />
-          {report.orders.length > 0 && (
-            <section className="bill-card" aria-label={t('cancellations.orders')}>
-              <h2>{t('cancellations.orders')}</h2>
-              <ul className="bill-lines">
-                {report.orders.map((order) => <OrderLine key={order.orderId} order={order} day={day} />)}
-              </ul>
-            </section>
-          )}
-          {report.payments.length > 0 && (
-            <section className="bill-card" aria-label={t('cancellations.payments')}>
-              <h2>{t('cancellations.payments')}</h2>
-              <ul className="bill-lines">
-                {report.payments.map((payment) => <PaymentLine key={payment.paymentId} payment={payment} />)}
-              </ul>
-            </section>
-          )}
+          <div className={`page-columns${report.orders.length === 0 || report.payments.length === 0 ? ' page-columns--single' : ''}`}>
+            {report.orders.length > 0 && (
+              <section className="bill-card" aria-label={t('cancellations.orders')}>
+                <h2>{t('cancellations.orders')}</h2>
+                <ul className="bill-lines">
+                  {report.orders.map((order) => <OrderLine key={order.orderId} order={order} day={day} />)}
+                </ul>
+              </section>
+            )}
+            {report.payments.length > 0 && (
+              <section className="bill-card" aria-label={t('cancellations.payments')}>
+                <h2>{t('cancellations.payments')}</h2>
+                <ul className="bill-lines">
+                  {report.payments.map((payment) => <PaymentLine key={payment.paymentId} payment={payment} />)}
+                </ul>
+              </section>
+            )}
+          </div>
         </>
       )}
     </>
@@ -55,7 +57,7 @@ function Totals({ totals }: { totals: Cancellations['totals'] }) {
   return (
     <section className="bill-card" aria-label={t('cancellations.totals')}>
       <h2>{t('cancellations.totals')}</h2>
-      <dl className="bill-totals">
+      <dl className="bill-totals report-totals">
         <div>
           <dt>{t('cancellations.orderTotal', { count: totals.orderCount })}</dt>
           <dd>{formatMoney(totals.orderAmount)}</dd>

@@ -34,19 +34,10 @@ public static class PrintingEndpoints
             .AsNoTracking()
             .Where(j => j.Status == PrintJobStatus.Pending)
             .OrderBy(j => j.Id)
-            .Select(j => new
-            {
-                j.Id,
-                j.OrderId,
-                type = j.Type.ToString(),
-                status = j.Status.ToString(),
-                payload = j.Payload,
-                j.CreatedAt,
-                j.Attempts,
-            })
             .ToListAsync(ct);
 
-        return Results.Ok(jobs);
+        // Payload doğrudan döner; yazıcı tableNo ve lines alanlarını en üst düzeyde bekler (CONTRACT Bölüm 8).
+        return Results.Ok(jobs.Select(j => j.Payload.RootElement));
     }
 
     /// <summary>
@@ -158,17 +149,9 @@ public static class PrintingEndpoints
         await notifier.PrintJobStatusChangedAsync(new PrintJobStatusChangedPayload(
             job.Id, job.OrderId, GetTableNo(job), job.Status, job.LastError), ct);
 
-        // PrintJobCreated: aynı nesne printer grubuna yeniden gönderilir.
-        await notifier.PrintJobCreatedAsync(new
-        {
-            job.Id,
-            job.OrderId,
-            type = job.Type.ToString(),
-            status = job.Status.ToString(),
-            payload = job.Payload,
-            job.CreatedAt,
-            job.Attempts,
-        }, ct);
+        // PrintJobCreated: Payload doğrudan gönderilir; B iş kolunun PrintJobPayloads yapısıyla uyumlu.
+        // Yazıcı tableNo ve lines alanlarını en üst düzeyde bekler (CONTRACT Bölüm 8).
+        await notifier.PrintJobCreatedAsync(job.Payload.RootElement, ct);
 
         return Results.Ok();
     }

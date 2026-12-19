@@ -65,7 +65,7 @@ function QrScreen({ tableId }: { tableId: string }) {
   }
 
   return (
-    <div className="kasa-page">
+    <div className="kasa-page table-qr-page">
       <Link className="bill-back no-print" to="/yonetim/masalar">← {t('title')}</Link>
       {error && <p className="load-error no-print" role="alert">{t(error)}</p>}
       {loadError === 'notFound' && <p className="load-error" role="alert">{t('error.notFound')}</p>}
@@ -85,7 +85,7 @@ function QrScreen({ tableId }: { tableId: string }) {
             <small className="no-print">{qr.qrUrl}</small>
           </section>
           {renewed && <p className="load-error load-error--notice no-print" role="status">{t('renewed')}</p>}
-          <div className="order-actions no-print">
+          <div className="no-print">
             {confirming ? (
               <>
                 <p>{t('renewWarning')}</p>

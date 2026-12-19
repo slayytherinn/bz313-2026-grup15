@@ -3,11 +3,10 @@ import type { OrderRequest } from './orderApi';
 import { useAvailability } from '../products/useAvailability';
 import { Cart } from './Cart';
 import { addToCart, type CartItem } from './cartUtils';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalizedText } from '../../shared/i18n/localized';
 import { isLanguage } from '../../shared/i18n/setup';
-import { ErrorCodes } from '../../shared/contract';
 import { isApiError } from '../../shared/api/problem';
 import {
   getMenu,
@@ -28,6 +27,7 @@ export function MenuContent() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [locked, setLocked] = useState(false);
   const revision = useAvailability(locked);
+  const loadedDraft = useRef<string | null>(null);
   const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
 
   function saveDraft(request: OrderRequest) {
@@ -61,13 +61,14 @@ export function MenuContent() {
         if (!active) return;
         setMenu(result);
         setError('');
-        if (revision) {
+        if (loadedDraft.current === draftKey) {
           const products = new Map(result.categories.flatMap(c => c.products).map(p => [p.id, p]));
           setCart(current => current.map(item => ({
             ...item, product: products.get(item.product.id) ?? { ...item.product, isAvailable: false },
           })));
           return;
         }
+        loadedDraft.current = draftKey;
         // 401 sonrası yalnız aynı masanın güncel menüsünden geri yükle.
         try {
           const raw = sessionStorage.getItem(draftKey);
@@ -94,7 +95,7 @@ export function MenuContent() {
       .catch((err: unknown) => {
         if (!active) return;
 
-        if (revision && !isApiError(err, ErrorCodes.TableSessionRequired)) return;
+        if (loadedDraft.current === draftKey && !(isApiError(err) && err.status === 401)) return;
         setError(
           isApiError(err) && err.status === 401
             ? 'sessionExpired'
