@@ -7,7 +7,7 @@ import { pendingOrder, staff } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import type { Order } from '../../shared/contract';
 import { saveSession } from '../auth/session';
-import { businessDay } from '../reports/day';
+import { businessDay, formatDay } from '../reports/day';
 
 const PAST = '/kasa/gecmis?gun=2026-12-05';
 const approved: Order = { ...pendingOrder, status: 'Approved', printStatus: 'Printed' };
@@ -269,6 +269,18 @@ describe('Kasa · geçmiş siparişleri süzme (Bölüm 1, 5.3)', () => {
 
     // O zaman
     expect(await screen.findByRole('alert')).toHaveTextContent('Bugün ya da geçmiş bir gün seçin.');
+  });
+
+  it('B5.3 · Gün değişince tek gün alanı kalır', async () => {
+    // Verilen: bir günün siparişleri açık
+    open(PAST);
+
+    // Ne zaman: başka bir gün seçilir
+    await filter('2026-12-04');
+
+    // O zaman: eski günün formu ekranda kalmaz
+    await screen.findByRole('heading', { name: formatDay('2026-12-04') });
+    expect(screen.getAllByLabelText('İş günü')).toHaveLength(1);
   });
 
   it('B5.3 · Yeni liste gelene kadar önceki günün siparişi görünmez', async () => {

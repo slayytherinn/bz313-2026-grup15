@@ -38,46 +38,50 @@ export function TablesPage() {
 
   return (
     <div className="kasa-page">
-      <Link className="bill-back" to="/yonetim">← {t('back')}</Link>
+      <Link className="bill-back back-to-admin" to="/yonetim">← {t('back')}</Link>
       <h1 className="bill-title">{t('title')}</h1>
       {error && <p className="load-error" role="alert">{t(error)}</p>}
-      <section className="bill-card order-actions" aria-label={t('add')}>
-        <h2>{t('add')}</h2>
-        {/* Masa eklenince alan boşalır. */}
-        <TableNumberForm key={added} label={t('number')} submitLabel={t('add')} busy={busy}
-          onSubmit={(no) => change(() => createTable(no), () => setAdded((count) => count + 1))} />
-      </section>
-      {failed && (
-        <div className="load-error" role="alert">
-          <span>{t(tables ? 'reloadFailed' : 'loadFailed')}</span>
-          <button type="button" onClick={reload}>{t('retry')}</button>
+      <div className="page-columns page-columns--form">
+        <section className="bill-card" aria-label={t('add')}>
+          <h2>{t('add')}</h2>
+          {/* Masa eklenince alan boşalır. */}
+          <TableNumberForm key={added} label={t('number')} submitLabel={t('add')} busy={busy}
+            onSubmit={(no) => change(() => createTable(no), () => setAdded((count) => count + 1))} />
+        </section>
+        <div>
+          {failed && (
+            <div className="load-error" role="alert">
+              <span>{t(tables ? 'reloadFailed' : 'loadFailed')}</span>
+              <button type="button" onClick={reload}>{t('retry')}</button>
+            </div>
+          )}
+          {!tables && !failed && <p className="pending__note">{t('loading')}</p>}
+          {tables?.length === 0 && <p className="pending__note">{t('empty')}</p>}
+          <ul className="admin-list">
+            {tables?.map((table) => (
+              <li key={table.id} className="admin-row" aria-label={t('table', { no: table.no })}>
+                <h2>
+                  {t('table', { no: table.no })} <small className="pending__note">{t(stateKey(table))}</small>
+                </h2>
+                {editing === table.id ? (
+                  <TableNumberForm label={t('newNumber')} submitLabel={t('save')} initial={table.no} busy={busy}
+                    onSubmit={(no) => change(() => updateTable(table.id, { no }), () => setEditing(null))}
+                    onCancel={() => setEditing(null)} />
+                ) : (
+                  <div className="order-actions__row">
+                    <Link className="button-link" to={`/yonetim/masalar/${table.id}/qr`}>{t('qr')}</Link>
+                    <button type="button" disabled={busy} onClick={() => setEditing(table.id)}>{t('edit')}</button>
+                    <button type="button" disabled={busy}
+                      onClick={() => change(() => updateTable(table.id, { isActive: !table.isActive }), () => {})}>
+                      {t(table.isActive ? 'deactivate' : 'activate')}
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
-      {!tables && !failed && <p className="pending__note">{t('loading')}</p>}
-      {tables?.length === 0 && <p className="pending__note">{t('empty')}</p>}
-      <ul className="table-admin-list">
-        {tables?.map((table) => (
-          <li key={table.id} className="bill-card order-actions" aria-label={t('table', { no: table.no })}>
-            <h2>
-              {t('table', { no: table.no })} <small className="pending__note">{t(stateKey(table))}</small>
-            </h2>
-            {editing === table.id ? (
-              <TableNumberForm label={t('newNumber')} submitLabel={t('save')} initial={table.no} busy={busy}
-                onSubmit={(no) => change(() => updateTable(table.id, { no }), () => setEditing(null))}
-                onCancel={() => setEditing(null)} />
-            ) : (
-              <div className="order-actions__row table-admin__actions">
-                <Link to={`/yonetim/masalar/${table.id}/qr`}>{t('qr')}</Link>
-                <button type="button" disabled={busy} onClick={() => setEditing(table.id)}>{t('edit')}</button>
-                <button type="button" disabled={busy}
-                  onClick={() => change(() => updateTable(table.id, { isActive: !table.isActive }), () => {})}>
-                  {t(table.isActive ? 'deactivate' : 'activate')}
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      </div>
     </div>
   );
 }

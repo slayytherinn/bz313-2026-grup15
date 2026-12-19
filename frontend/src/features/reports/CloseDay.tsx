@@ -47,7 +47,7 @@ export function CloseDay({ day, isToday, onSettled }: Props) {
   }
 
   return (
-    <section className="bill-card order-actions" aria-label={t('close.title')}>
+    <section className="bill-card" aria-label={t('close.title')}>
       <h2>{t('close.title')}</h2>
       {error && <p className="order-actions__error" role="alert">{t(error)}</p>}
       {confirming ? (
