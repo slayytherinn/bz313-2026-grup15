@@ -6,6 +6,7 @@
   "active": "Active",
   "removable": "Removable",
   "ingredientName": "Enter the Turkish ingredient name.",
+  "noIngredientChanges": "No changes to save.",
   "image": "Image",
   "upload": "Upload",
   "invalidImage": "Choose a JPEG or PNG up to 2 MB.",
