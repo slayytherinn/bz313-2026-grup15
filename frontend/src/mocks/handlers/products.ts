@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { AdminProduct, ProductInput, ProductResponse } from '../../features/products/productApi';
+import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
 import { products, staff } from '../data';
@@ -118,6 +119,21 @@ async function changeFlag(request: Request, id: number, field: 'isOnMenu' | 'isS
 }
 
 export const productHandlers = [
+  http.post('/api/products/:id/image', async ({ params, request }) => {
+    const denied = checkManager(request);
+    if (denied) return denied;
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    if (!file || typeof file === 'string' || !validImage(file)) return problem(400, ErrorCodes.ValidationFailed);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const imageUrl = `data:${file.type};base64,${btoa(binary)}`;
+    const index = records.findIndex(p => p.id === Number(params.id));
+    if (index < 0) return problem(404, ErrorCodes.NotFound);
+    records[index] = { ...records[index], imageUrl };
+    return HttpResponse.json({ imageUrl });
+  }),
   http.patch('/api/products/:id/sold-out', ({ request, params }) => changeFlag(request, Number(params.id), 'isSoldOut')),
   http.patch('/api/products/:id/menu', ({ request, params }) => changeFlag(request, Number(params.id), 'isOnMenu')),
   http.get('/api/products', ({ request }) => checkManager(request) ?? HttpResponse.json(records.map(toResponse))),

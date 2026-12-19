@@ -26,12 +26,13 @@ function parseRow(value: unknown) {
   const { description } = value;
   if (description !== undefined && !localized(description)) throw new Error('description');
   const fields = validateProduct({ name, description, price });
+  const imageUrl = typeof value.imageUrl === 'string' ? value.imageUrl : null;
   const { isFeatured, allergens } = value;
   if (isFeatured !== undefined && typeof isFeatured !== 'boolean') throw new Error('isFeatured');
   if (allergens !== undefined && (!Array.isArray(allergens) || !allergens.every(a => typeof a === 'string'))) {
     throw new Error('allergens');
   }
-  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, isFeatured, allergens, isBundle };
+  const row = { id, categoryId, ...fields, description, isSoldOut, isOnMenu, imageUrl, isFeatured, allergens, isBundle };
   if (!isBundle) return { ...row, parts: [], bundleItems: undefined };
   if (!Array.isArray(bundleItems) || bundleItems.length < 2 || bundleItems.length > 10) throw new Error('bundleItems');
   const items = bundleItems.map((item: unknown) => {
