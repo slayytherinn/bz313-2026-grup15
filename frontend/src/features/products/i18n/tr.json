@@ -1,4 +1,7 @@
 {
+  "bundle": "Paket menü",
+  "missingCampaign": "Paket kaydetmek için önce Kampanyalı Menüler kategorisini oluşturun.",
+  "bundleRule": "2–10 ürün için 1–10 arası adet girin. Diğer alanları boş bırakın.",
   "ingredients": "Malzemeler",
   "ingredient": "Malzeme",
   "newIngredient": "Yeni malzeme",

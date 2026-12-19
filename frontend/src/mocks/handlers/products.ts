@@ -30,7 +30,7 @@ function toResponse(product: MockProduct): ProductResponse {
     const part = records.find(p => p.id === productId);
     if (!part) throw new Error('bundleItems');
     return { productId, quantity, name: part.name };
-  });
+  }).sort((a, b) => a.productId - b.productId);
   return { ...product, bundleItems, ingredients: product.ingredients ?? [] };
 }
 
@@ -83,6 +83,10 @@ async function saveProduct(request: Request, id?: number) {
   }
 
   const isBundle = body.isBundle ?? false;
+  if (isBundle && current && !current.isBundle
+    && records.some(p => p.bundleItems?.some(item => item.productId === current.id))) {
+    return problem(400, ErrorCodes.ValidationFailed);
+  }
   const items = body.bundleItems;
   if (!isBundle && items?.length) return problem(400, ErrorCodes.ValidationFailed);
   if (isBundle && (!items || items.length < 2 || items.length > 10
