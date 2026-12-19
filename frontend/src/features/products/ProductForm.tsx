@@ -61,8 +61,11 @@ export function ProductForm({ product, products, categories, category, onCancel,
     setError('');
     try {
       const description = localized('description');
+      const allergenText = read('allergens');
       const input = {
-        ...(bundle && { isBundle: true, bundleItems }),
+        isBundle: bundle, bundleItems, isFeatured: data.has('featured'),
+        allergens: product?.allergens && allergenText === product.allergens.join(', ')
+          ? product.allergens : allergenText.split(/[,，\n]/).map(value => value.trim()).filter(Boolean),
         categoryId, price, name: localized('name'),
         description: product && !product.description && !Object.values(description).some(Boolean)
           ? undefined : description,
@@ -106,7 +109,9 @@ export function ProductForm({ product, products, categories, category, onCancel,
             </select>
           </label>
           <label>{t('price')}<input required inputMode="decimal" name="price" defaultValue={product?.price} /></label>
+          <label>{t('allergens')}<input name="allergens" defaultValue={product?.allergens?.join(', ')} /></label>
         </div>
+        <label><input type="checkbox" name="featured" defaultChecked={product?.isFeatured} />{t('featured')}</label>
         {!product && <label><input type="checkbox" checked={bundle}
           onChange={event => setBundle(event.target.checked)} />{t('bundle')}</label>}
         {bundle && <BundleFields products={products} current={product?.bundleItems} />}

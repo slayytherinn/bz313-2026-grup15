@@ -18,7 +18,7 @@ import './ProductList.css';
 
 registerTranslations('products', { tr, en, zh });
 
-export function ProductList() {
+export function ProductList({ staff = false }: { staff?: boolean }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const { t, i18n } = useTranslation('products');
   const [rows, setRows] = useState<ReturnType<typeof parseProductList> | 'error'>();
@@ -48,12 +48,15 @@ export function ProductList() {
   }, [attempt]);
 
   const products = Array.isArray(rows) ? rows : [];
-  const ids = [...new Set(products.map(p => p.categoryId))].sort((a, b) => a - b);
+  const ids = categories.map(c => c.id);
   const visible = products.filter(p => category === undefined || p.categoryId === category);
-  const label = (id: number) => t('category', { id });
+  const label = (id: number) => {
+    const option = categories.find(c => c.id === id);
+    return option ? pickLocalized(option.name, i18n.language) : t('category', { id });
+  };
   return (
     <section className="product-list" aria-label={t('title')}>
-      <header><h1>{t('title')}</h1><LanguageSwitcher /></header>
+      <header><h1>{t('title')}</h1>{!staff && <LanguageSwitcher />}</header>
       {saved && <p role="status">{t('saved')}</p>}
       {form ? <ProductForm categories={categories} category={category} products={products}
         product={form === 'create' ? undefined : form}

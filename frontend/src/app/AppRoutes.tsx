@@ -15,6 +15,7 @@ import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
 import { PastOrdersPage } from '../features/kasa/PastOrdersPage';
 import '../features/auth/translations';
+import { ProductList } from '../features/products/ProductList';
 import { MenuPage } from '../features/menu/MenuPage';
 import { CategoryPage } from '../features/categories/CategoryPage';
 import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
@@ -87,6 +88,15 @@ export function AppRoutes() {
           element={
             <RequireRole area="yonetim">
               <OrderHistoryPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/urunler"
+          element={
+            <RequireRole area="yonetim">
+              <BackToAdmin />
+              <ProductList staff />
             </RequireRole>
           }
         />

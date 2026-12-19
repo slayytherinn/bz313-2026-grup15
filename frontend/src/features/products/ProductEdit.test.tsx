@@ -33,7 +33,7 @@ it('H8 AC1 · yalnız fiyat değiştiğinde paket ve diğer ürün bilgileri kor
   const bundle = products.find(p => p.id === 501);
   if (!bundle) throw new Error('Paket bulunamadı');
   const original = { ...bundle, description: { tr: 'Menü', en: 'Meal', zh: '套餐' },
-    isFeatured: true, allergens: ['süt', 'gluten'] };
+    isFeatured: true, allergens: ['süt', 'gluten, buğday'] };
   resetProducts(products.map(p => p.id === original.id ? original : p));
   render(<ProductList />);
   fireEvent.click(await screen.findByRole('button', { name: /Döner \+ Ayran Menü ürününü düzenle/ }));

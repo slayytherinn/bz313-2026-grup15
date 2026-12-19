@@ -9,6 +9,7 @@ import './translations';
 const LINKS = [
   { to: '/yonetim/kategoriler', label: 'categories' },
   { to: '/yonetim/masalar', label: 'tables' },
+  { to: '/yonetim/urunler', label: 'products' },
   { to: '/yonetim/personel', label: 'staff' },
   { to: '/yonetim/rapor', label: 'daily' },
   { to: '/yonetim/iptaller', label: 'cancellations' },
