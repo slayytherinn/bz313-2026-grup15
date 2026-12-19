@@ -65,6 +65,27 @@ public class PrintServerClientTests
         Assert.Equal(expectedLogins, server.Count("POST /api/auth/login"));
     }
 
+    [Fact(DisplayName = "B8-3 · Servis, token'ın yenilenmesi gerektiğini 10 dakika sınırında anlar")]
+    [Trait("Kural", "B8-3"), Trait("Tur", "Birim")]
+    public async Task TokenNeedsRenewal_TurnsTrueTenMinutesBeforeExpiry()
+    {
+        // Verilen: giriş yapılmamış program; sonra giriş yapılır
+        var (client, _, time) = Create();
+        var beforeLogin = client.TokenNeedsRenewal;
+        await client.GetTokenAsync();
+
+        // Ne zaman: saat bitişe 10 dk 1 sn kalaya, sonra tam 10 dk kalaya gelir
+        time.Now = TokenExpiresAt.AddSeconds(-601);
+        var justBefore = client.TokenNeedsRenewal;
+        time.Now = TokenExpiresAt.AddSeconds(-600);
+        var atLimit = client.TokenNeedsRenewal;
+
+        // O zaman: token yokken ve sınırda true, sınırdan önce false
+        Assert.True(beforeLogin, "Giriş yokken yenileme gerekmeli");
+        Assert.False(justBefore, "10 dk 1 sn kala yenileme gerekmemeli");
+        Assert.True(atLimit, "Tam 10 dk kala yenileme gerekmeli");
+    }
+
     [Fact(DisplayName = "B8-3 · Sunucu 401 dönerse yeniden giriş yapılır ve istek bir kez tekrarlanır")]
     [Trait("Kural", "B8-3"), Trait("Tur", "Birim")]
     public async Task Request_WhenUnauthorized_LogsInAgainAndRetriesOnce()
