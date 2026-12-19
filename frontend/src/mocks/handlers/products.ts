@@ -5,10 +5,11 @@ import { validImage } from '../../features/products/imageApi';
 import { validateProduct } from '../../features/products/productValidation';
 import { ErrorCodes, StaffRole } from '../../shared/contract';
 import { products, staff } from '../data';
+import { listCategories } from './categories';
 
 type MockProduct = AdminProduct & Pick<ProductInput, 'bundleItems'> & { ingredients?: Ingredient[] };
 
-// Yönetici kayıtları müşteri menüsü ve siparişlerin ortak deneme verisini değiştirmez.
+// Sipariş geçmişini ve sabit deneme verisini değiştirmeden iki ekranı aynı kayıtlardan besle.
 function initialProducts(): MockProduct[] {
   return products.map(product => ({
     ...product,
@@ -32,6 +33,21 @@ function toResponse(product: MockProduct): ProductResponse {
     return { productId, quantity, name: part.name };
   }).sort((a, b) => a.productId - b.productId);
   return { ...product, bundleItems, ingredients: product.ingredients ?? [] };
+}
+
+export function menuProducts() {
+  const byId = new Map(records.map(p => [p.id, p]));
+  return records.filter(p => p.isOnMenu).map(p => {
+    const parts = p.bundleItems ?? [];
+    const { bundleItems } = toResponse(p);
+    const isAvailable = !p.isSoldOut && parts.every(item => {
+      const part = byId.get(item.productId);
+      return part?.isOnMenu && !part.isSoldOut && !part.isBundle;
+    });
+    const ingredients = p.isBundle ? [] : (p.ingredients ?? []).filter(i => i.isActive)
+      .map(({ id, name, isRemovable }) => ({ id, name, isRemovable }));
+    return { ...p, bundleItems, isAvailable, ingredients };
+  });
 }
 
 export function resetProducts(seed = initialProducts()) {
@@ -73,7 +89,7 @@ async function saveProduct(request: Request, id?: number) {
   }
 
   const categoryId = body.categoryId === undefined ? current?.categoryId : body.categoryId;
-  if (categoryId === undefined) return problem(400, ErrorCodes.ValidationFailed);
+  if (!listCategories().some(c => c.id === categoryId)) return problem(400, ErrorCodes.ValidationFailed);
   let validated;
   try {
     validated = validateProduct(body);
