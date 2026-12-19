@@ -1,5 +1,5 @@
 // Korunan ekran bölümleri (H14 AC3, #87).
-// - Giriş yoksa: giriş ekranına gönderir, girişten sonra aynı adrese dönülür.
+// - Giriş yoksa: giriş ekranına gönderir, girişten sonra aynı adrese (seçili gün gibi seçimlerle) dönülür.
 // - Rol yetmiyorsa: aynı adreste "Erişim yok" gösterir (giriş ekranına dönmez,
 //   çünkü kullanıcı zaten giriş yapmıştır).
 
@@ -25,7 +25,7 @@ export function RequireRole({ area, children }: { area: StaffArea; children: Rea
   }
 
   if (status === 'signedOut' || !user) {
-    return <Navigate to="/giris" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/giris" replace state={{ from: location.pathname + location.search }} />;
   }
 
   if (!canAccess(area, user.role)) {

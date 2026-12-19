@@ -21,14 +21,17 @@ export function ReportLayout({ page, children }: { page: (typeof PAGES)[number][
   const { day, isToday } = useSelectedDay();
   return (
     <div className="kasa-page">
-      <Link className="bill-back" to="/yonetim">← {t('back')}</Link>
+      <Link className="bill-back back-to-admin" to="/yonetim">← {t('back')}</Link>
       <h1 className="bill-title">{t(page)}</h1>
-      <nav className="report-nav" aria-label={t('pages')}>
-        {PAGES.map(({ to, label }) => (
-          <Link key={to} to={`${to}?gun=${day}`} aria-current={label === page ? 'page' : undefined}>{t(label)}</Link>
-        ))}
-      </nav>
-      <DayForm key={day} day={day} />
+      <div className="report-toolbar">
+        <nav className="report-nav" aria-label={t('pages')}>
+          {PAGES.map(({ to, label }) => (
+            <Link key={to} to={`${to}?gun=${day}`} aria-current={label === page ? 'page' : undefined}>{t(label)}</Link>
+          ))}
+        </nav>
+        {/* Anahtarı children'ınkinden (gün) farklı olmalı; aynı olursa gün değişince eski form ekranda kalır. */}
+        <DayForm key={`form ${day}`} day={day} />
+      </div>
       <h2 className="report-day">{formatDay(day)}{isToday && ` · ${t('today')}`}</h2>
       {children}
     </div>

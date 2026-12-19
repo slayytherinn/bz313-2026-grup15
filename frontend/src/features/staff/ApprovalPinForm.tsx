@@ -35,7 +35,7 @@ export function ApprovalPinForm() {
   }
 
   return (
-    <section className="bill-card order-actions" aria-label={t('pin.title')}>
+    <section className="bill-card" aria-label={t('pin.title')}>
       <h2>{t('pin.title')}</h2>
       <p className="pending__note">{t('pin.about')}</p>
       <form className="staff-form" onSubmit={handleSubmit} noValidate>

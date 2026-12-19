@@ -5,11 +5,15 @@
   gap: var(--space-6);
 }
 
+.tables .pending__title {
+  margin-bottom: var(--space-4);
+}
+
 @media (min-width: 900px) {
   .kasa-page--home {
-    grid-template-columns: 432px minmax(0, 1fr);
+    grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr);
     align-items: start;
-    max-width: 1280px;
+    max-width: 1400px;
   }
 }
 
@@ -25,20 +29,27 @@
 .table-tile {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  box-sizing: border-box;
+  gap: 2px;
   height: 100%;
-  min-height: 96px;
+  min-height: 104px;
   padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
   color: var(--color-text);
   text-decoration: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+a.table-tile:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .table-tile strong {
-  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-md);
 }
 
 .table-tile--empty {
@@ -48,10 +59,12 @@
 .table-tile--inactive {
   color: var(--color-text-muted);
   background: var(--color-surface-muted);
+  border-style: dashed;
 }
 
 .table-tile--occupied {
-  background: var(--color-success-soft);
+  background: var(--color-primary-soft);
+  border-color: transparent;
 }
 
 .table-tile--haspendingorder {

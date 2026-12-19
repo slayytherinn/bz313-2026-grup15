@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { AdminIcon } from './AdminIcon';
 import './admin.css';
 import './translations';
 
@@ -21,7 +22,9 @@ export function AdminHomePage() {
     <nav className="admin-home" aria-label={t('title')}>
       <h1>{t('title')}</h1>
       <ul>
-        {LINKS.map(({ to, label }) => <li key={to}><Link to={to}>{t(label)}</Link></li>)}
+        {LINKS.map(({ to, label }) => (
+          <li key={to}><Link to={to}><AdminIcon name={label} />{t(label)}</Link></li>
+        ))}
       </ul>
     </nav>
   );

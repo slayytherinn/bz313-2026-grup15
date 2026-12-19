@@ -106,3 +106,35 @@ it('B4-M31 · yeni ürünün alerjenleri ve öne çıkarma işareti menüye yans
   // O zaman
   expect(await menu()).toContainEqual(expect.objectContaining({ name: data.name, allergens: ['süt'], isFeatured: true }));
 });
+
+it('B4-M7 · menüden kaldırılan bileşen paketi kullanılamaz yapar', async () => {
+  // Verilen
+  expect((await menu()).find(p => p.id === 501)?.isAvailable).toBe(true);
+  manager();
+  // Ne zaman
+  await setOnMenu(201, false);
+  // O zaman
+  expect((await menu()).find(p => p.id === 501)?.isAvailable).toBe(false);
+});
+
+it('B4-M7 · menüden kaldırılan ürün eski sepetten sipariş edilemez', async () => {
+  // Verilen
+  manager();
+  await setOnMenu(201, false);
+  // Ne zaman
+  const result = order(201);
+  // O zaman
+  await expect(result).rejects.toMatchObject({ status: 409, code: 'PRODUCT_UNAVAILABLE' });
+});
+
+it('B4-M8 · bileşen tekrar satışa açıldığında paket yeniden sipariş edilebilir', async () => {
+  // Verilen
+  manager();
+  await setSoldOut(201, true);
+  expect((await menu()).find(p => p.id === 501)?.isAvailable).toBe(false);
+  manager();
+  // Ne zaman
+  await setSoldOut(201, false);
+  // O zaman
+  expect((await order(501)).items[0].productId).toBe(501);
+});

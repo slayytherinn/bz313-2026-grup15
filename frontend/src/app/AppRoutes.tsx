@@ -7,6 +7,7 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AdminHomePage } from '../features/admin/AdminHomePage';
+import { BackToAdmin } from '../features/admin/BackToAdmin';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
@@ -77,6 +78,7 @@ export function AppRoutes() {
           path="/yonetim/kategoriler"
           element={
             <RequireRole area="yonetim">
+              <BackToAdmin />
               <CategoryPage />
             </RequireRole>
           }
@@ -93,6 +95,7 @@ export function AppRoutes() {
           path="/yonetim/urunler"
           element={
             <RequireRole area="yonetim">
+              <BackToAdmin />
               <ProductList staff />
             </RequireRole>
           }
