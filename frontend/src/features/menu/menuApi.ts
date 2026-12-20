@@ -9,6 +9,8 @@ export interface MenuProduct {
   imageUrl: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
+  allergens?: string[];
+  ingredients?: { id: number; name: LocalizedText; isRemovable: boolean }[];
   isBundle: boolean;
   bundleItems: {
     productId: number;

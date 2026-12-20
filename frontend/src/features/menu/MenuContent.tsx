@@ -126,6 +126,7 @@ export function MenuContent() {
           <p>{localized(product.description)}</p>
         )}
 
+        {!!product.allergens?.length && <p>{t('allergens')} · {product.allergens.join(', ')}</p>}
         {product.isBundle && (
           <ul>
             {product.bundleItems.map((item) => (
