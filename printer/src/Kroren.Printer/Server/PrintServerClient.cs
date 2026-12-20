@@ -55,13 +55,19 @@ public sealed class PrintServerClient : IPrintServer
         _http.BaseAddress ??= new Uri(settings.ServerUrl);
     }
 
-    /// <summary>Geçerli token'ı verir; gerekirse önce giriş yapar. SignalR bağlantısı da bunu kullanır (S4c).</summary>
+    /// <summary>
+    /// Token yoksa ya da bitmesine 10 dakikadan az kaldıysa true. Fiş servisi buna bakıp
+    /// SignalR bağlantısını yeni token'la yeniden kurar (CONTRACT 8.3).
+    /// </summary>
+    public bool TokenNeedsRenewal => _token is null || _time.GetUtcNow() >= _expiresAt - RenewBefore;
+
+    /// <summary>Geçerli token'ı verir; gerekirse önce giriş yapar. SignalR bağlantısı da bunu kullanır.</summary>
     public async Task<string> GetTokenAsync(CancellationToken cancellationToken = default)
     {
         await _loginLock.WaitAsync(cancellationToken);
         try
         {
-            if (_token is null || _time.GetUtcNow() >= _expiresAt - RenewBefore)
+            if (TokenNeedsRenewal)
             {
                 await LoginAsync(cancellationToken);
             }

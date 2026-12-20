@@ -6,8 +6,15 @@ namespace Kroren.Printer.Server;
 /// Fiş programının sunucu ayarları. Kasa bilgisayarında git'e girmeyen
 /// <c>printer/appsettings.local.json</c> dosyasında durur (CONTRACT Bölüm 8.3); repoya parola girmez.
 /// Örnek biçim: <c>printer/appsettings.local.example.json</c>.
+/// <c>PrinterHost</c> boşsa fişler konsola basılır (yazıcısız deneme). 80 mm kağıda satırda 48 karakter sığar.
 /// </summary>
-public sealed record PrinterSettings(string ServerUrl, string Username, string Password)
+public sealed record PrinterSettings(
+    string ServerUrl,
+    string Username,
+    string Password,
+    string? PrinterHost = null,
+    int PrinterPort = 9100,
+    int LineWidth = 48)
 {
     public const string FileName = "appsettings.local.json";
 
