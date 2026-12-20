@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Cart } from './Cart';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -24,6 +26,38 @@ async function renderMenu() {
 }
 
 describe('Sipariş gönderme (H2)', () => {
+  it('H2 AC2 · sonradan tükenen ürün aynı anahtarla tekrar gönderilir ve 409 sepeti açar', async () => {
+    // Verilen
+    const keys: (string | null)[] = [];
+    server.use(http.post(endpoint, ({ request }) => {
+      keys.push(request.headers.get('Idempotency-Key'));
+      return keys.length === 1 ? HttpResponse.error()
+        : HttpResponse.json({ code: 'PRODUCT_UNAVAILABLE' }, { status: 409 });
+    }));
+    function Basket({ available }: { available: boolean }) {
+      const [locked, setLocked] = useState(false);
+      const product = {
+        id: 201, name: { tr: 'Ayran' }, description: { tr: '' }, price: 35, imageUrl: null,
+        isAvailable: available, isFeatured: false, isBundle: false, bundleItems: [],
+      };
+      return <Cart cart={[{ product, quantity: 1 }]} setCart={vi.fn()} locked={locked}
+        setLocked={setLocked} initialNote="" onSessionExpired={vi.fn()} />;
+    }
+    const view = render(<Basket available />);
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bağlantı hatası');
+    expect(note()).toBeDisabled();
+    // Ne zaman
+    view.rerender(<Basket available={false} />);
+    submit();
+    // O zaman
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sepetinizde satılamayan ürün var.');
+    expect(keys[0]).toBeTruthy();
+    expect(keys).toEqual([keys[0], keys[0]]);
+    expect(note()).toBeEnabled();
+    expect(screen.getByLabelText('Ayran – Kaldır')).toBeEnabled();
+  });
+
   beforeEach(() => changeLanguage('tr'));
   afterEach(() => {
     sessionStorage.clear();

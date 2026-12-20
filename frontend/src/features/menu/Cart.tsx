@@ -62,7 +62,7 @@ export function Cart({
       return;
     }
 
-    if (cart.some(item => !item.product.isAvailable)) {
+    if (!keyRef.current && cart.some(item => !item.product.isAvailable)) {
       setError('productUnavailable');
       return;
     }
