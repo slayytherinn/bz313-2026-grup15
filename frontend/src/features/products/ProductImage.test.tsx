@@ -25,6 +25,18 @@ afterEach(() => {
   setTokenProvider(() => null);
 });
 
+it('B1.3 · file alanı olmayan görsel isteği reddedilir', async () => {
+  // Verilen
+  const body = new FormData();
+  body.append('other', 'invalid');
+  // Ne zaman
+  const result = await fetch('/api/products/201/image', {
+    method: 'POST', headers: { Authorization: 'Bearer mock-token-1' }, body,
+  });
+  // O zaman
+  expect(result.status).toBe(400);
+});
+
 it('B5.4 · multipart file alanıyla yüklenen görsel ürün listesine yansır', async () => {
   // Verilen
   const id = 201;

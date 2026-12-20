@@ -9,6 +9,7 @@ import { resetProducts } from './products';
 
 const input: ProductInput = {
   categoryId: 3,
+  isBundle: false,
   name: { tr: 'Çay', en: 'Tea', zh: '茶' },
   description: { tr: 'Sıcak', en: 'Hot', zh: '热' },
   price: 25.75,

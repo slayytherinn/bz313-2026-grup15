@@ -9,9 +9,10 @@ interface Props {
   imageUrl: string | null;
   disabled: boolean;
   refresh: () => void;
+  onBusy?: (value: boolean) => void;
 }
 
-export function ProductImage({ id, name, imageUrl, disabled, refresh }: Props) {
+export function ProductImage({ id, name, imageUrl, disabled, refresh, onBusy }: Props) {
   const { t } = useTranslation('products');
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState('');
@@ -38,6 +39,8 @@ export function ProductImage({ id, name, imageUrl, disabled, refresh }: Props) {
     if (!file || busy.current) return;
     busy.current = true;
     setSaving(true);
+    onBusy?.(true);
+    setError('');
     try {
       await uploadImage(id, file);
       refresh();
@@ -45,6 +48,7 @@ export function ProductImage({ id, name, imageUrl, disabled, refresh }: Props) {
       setError(actionError(err));
       busy.current = false;
       setSaving(false);
+      onBusy?.(false);
     }
   }
 

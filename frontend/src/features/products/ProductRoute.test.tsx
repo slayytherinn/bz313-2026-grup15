@@ -10,6 +10,17 @@ import { staff } from '../../mocks/data';
 import { resetProducts } from '../../mocks/handlers/products';
 import { StaffRole } from '../../shared/contract';
 
+it('B5.4 · ürünsüz kategori filtrelenebilir', async () => {
+  // Verilen
+  login('Manager');
+  server.use(http.get('/api/categories', () => HttpResponse.json([{ id: 12, name: { tr: 'Salatalar' }, sortOrder: 1 }])));
+  open();
+  // Ne zaman
+  fireEvent.click(await screen.findByRole('button', { name: /Salatalar/ }));
+  // O zaman
+  expect(screen.getByText('Henüz ürün yok.')).toBeVisible();
+});
+
 afterEach(async () => {
   clearSession();
   await changeLanguage('tr');
