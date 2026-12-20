@@ -7,6 +7,7 @@ import { newIdempotencyKey } from '../../shared/api/client';
 import { formatMoney } from '../../shared/api/format';
 import { isApiError, NetworkError } from '../../shared/api/problem';
 import { BillStatus, ErrorCodes, PaymentMethod, type Bill } from '../../shared/contract';
+import { amountText, parseAmount } from './amount';
 import { recordPayment, type PaymentRequest } from './api';
 import { ItemPicker, unpaidQuantity, type Selection } from './ItemPicker';
 import { useQuote } from './useQuote';
@@ -14,6 +15,13 @@ import { useQuote } from './useQuote';
 type Message =
   | 'invalid' | 'exceeds' | 'closed' | 'notPayable' | 'forbidden' | 'network' | 'failed' | 'alreadyRecorded';
 type Mode = 'byAmount' | 'byItems';
+
+/** Sonucu bilinmeyen son ödeme. */
+interface Attempt {
+  request: PaymentRequest;
+  key: string;
+  selection: Selection;
+}
 
 interface Props {
   bill: Bill;
@@ -31,7 +39,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   // Yanıtı alınamayan ödeme aynı anahtarla yeniden gönderilir; sunucu iki kez kaydetmez (Bölüm 4, madde 12).
-  const attempt = useRef({ payment: '', key: '' });
+  const attempt = useRef<Attempt | null>(null);
 
   const unpaid = bill.items.filter((item) => unpaidQuantity(item) > 0);
   // Adisyon bu arada yenilenip ödenmemiş adet azaldıysa seçim de azalır.
@@ -48,20 +56,26 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
     const amount = parseAmount(text);
     if (mode === 'byAmount' && amount === null) return setMessage('invalid');
 
-    const request: PaymentRequest = mode === 'byItems' ? { method, items } : { method, amount: amount! };
-    const payment = JSON.stringify(request);
-    if (attempt.current.payment !== payment) attempt.current = { payment, key: newIdempotencyKey() };
+    let request: PaymentRequest = mode === 'byItems' ? { method, items } : { method, amount: amount! };
+    const last = attempt.current;
+    // Yanıtı kaybolan ödeme kaydedilmiş ve seçim bu yüzden azalmış olabilir: kasiyer seçime dokunmadıysa ilk istek gider.
+    const untouched = mode === 'byItems' && last?.selection === selection && last.request.method === method;
+    if (untouched && 'items' in last.request) request = last.request;
+    const same = JSON.stringify(last?.request) === JSON.stringify(request);
+    const { key } = (attempt.current = { request, selection, key: last && same ? last.key : newIdempotencyKey() });
     setBusy(true);
     setMessage(null);
     try {
-      const result = await recordPayment(bill.id, request, attempt.current.key);
+      const result = await recordPayment(bill.id, request, key);
       // Yanıtı kaybolan ödeme bu arada listeye geldiyse sunucu yeni kayıt açmamış, eskisini dönmüştür.
       if (bill.payments.some((p) => p.id === result.payment.id)) setMessage('alreadyRecorded');
-      attempt.current = { payment: '', key: '' };
+      attempt.current = null;
       setText('');
       setSelection({});
       onRecorded(result.bill);
     } catch (error) {
+      // 409: ödeme kesin kaydedilmedi; sonraki deneme yeni bir ödemedir.
+      if (isApiError(error) && error.status === 409) attempt.current = null;
       setMessage(messageFor(error));
       onStale();
     } finally {
@@ -78,7 +92,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
       {message && <p className="order-actions__error" role="alert">{t(`bill.pay.${message}`)}</p>}
       {payable && (
         <form className="pay-form" onSubmit={submit} noValidate>
-          <fieldset disabled={busy}>
+          <fieldset className="segment" disabled={busy}>
             <legend>{t('bill.pay.mode')}</legend>
             {(['byAmount', 'byItems'] as const).map((value) => (
               <label key={value}>
@@ -87,7 +101,7 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
               </label>
             ))}
           </fieldset>
-          <fieldset disabled={busy}>
+          <fieldset className="segment" disabled={busy}>
             <legend>{t('bill.pay.method')}</legend>
             {Object.values(PaymentMethod).map((value) => (
               <label key={value}>
@@ -97,16 +111,16 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
             ))}
           </fieldset>
           {mode === 'byAmount' ? (
-            <>
+            <div className="pay-form__amount">
               <label>
                 {t('bill.pay.amount')}
                 <input inputMode="decimal" autoComplete="off" value={text} disabled={busy}
                   onChange={(event) => setText(event.target.value)} />
               </label>
-              <button type="button" disabled={busy} onClick={() => setText(String(bill.remaining).replace('.', ','))}>
+              <button type="button" disabled={busy} onClick={() => setText(amountText(bill.remaining))}>
                 {t('bill.pay.all')}
               </button>
-            </>
+            </div>
           ) : (
             <fieldset className="pay-form__items" disabled={busy}>
               <legend>{t('bill.pay.items')}</legend>
@@ -130,12 +144,6 @@ export function PaymentPanel({ bill, onRecorded, onStale }: Props) {
       )}
     </section>
   );
-}
-
-/** "100", "100,5" ve "100.50" geçerlidir. "1.150" belirsiz olduğu için (1150 mi, 1,15 mi) kabul edilmez. */
-function parseAmount(text: string): number | null {
-  if (!/^\d+([.,]\d{1,2})?$/.test(text.trim())) return null;
-  return Number(text.trim().replace(',', '.')) || null;
 }
 
 function messageFor(error: unknown): Message {

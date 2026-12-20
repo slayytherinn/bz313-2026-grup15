@@ -6,13 +6,24 @@
 
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AdminHomePage } from '../features/admin/AdminHomePage';
+import { BackToAdmin } from '../features/admin/BackToAdmin';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireRole } from '../features/auth/RequireRole';
 import { BillPage } from '../features/kasa/BillPage';
 import { KasaPage } from '../features/kasa/KasaPage';
+import { PastOrdersPage } from '../features/kasa/PastOrdersPage';
 import '../features/auth/translations';
+import { ProductList } from '../features/products/ProductList';
 import { MenuPage } from '../features/menu/MenuPage';
+import { CategoryPage } from '../features/categories/CategoryPage';
+import { OrderHistoryPage } from '../features/orderHistory/OrderHistoryPage';
+import { CancellationsPage } from '../features/reports/CancellationsPage';
+import { DailyReportPage } from '../features/reports/DailyReportPage';
+import { StaffPage } from '../features/staff/StaffPage';
+import { TableQrPage } from '../features/tables/TableQrPage';
+import { TablesPage } from '../features/tables/TablesPage';
 
 function Message({ textKey }: { textKey: 'notReady' | 'notFound' }) {
   const { t } = useTranslation('app');
@@ -48,10 +59,92 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/kasa/gecmis"
+          element={
+            <RequireRole area="kasa">
+              <PastOrdersPage />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/kasa/*"
           element={
             <RequireRole area="kasa">
               <KasaPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/kategoriler"
+          element={
+            <RequireRole area="yonetim">
+              <BackToAdmin />
+              <CategoryPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/siparis/:orderId/gecmis"
+          element={
+            <RequireRole area="yonetim">
+              <OrderHistoryPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/urunler"
+          element={
+            <RequireRole area="yonetim">
+              <BackToAdmin />
+              <ProductList staff />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim"
+          element={
+            <RequireRole area="yonetim">
+              <AdminHomePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/masalar"
+          element={
+            <RequireRole area="yonetim">
+              <TablesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/masalar/:tableId/qr"
+          element={
+            <RequireRole area="yonetim">
+              <TableQrPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/personel"
+          element={
+            <RequireRole area="yonetim">
+              <StaffPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/rapor"
+          element={
+            <RequireRole area="yonetim">
+              <DailyReportPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/yonetim/iptaller"
+          element={
+            <RequireRole area="yonetim">
+              <CancellationsPage />
             </RequireRole>
           }
         />

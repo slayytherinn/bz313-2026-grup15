@@ -1,12 +1,10 @@
 import { http, HttpResponse } from 'msw';
-import { TABLE_7_QR_KEY, categories, products } from '../data';
+import { TABLE_7_QR_KEY } from '../data';
+import { listCategories } from './categories';
+import { menuProducts } from './products';
 import type { OrderRequest } from '../../features/menu/orderApi';
 import { OrderStatus, type Order } from '../../shared/contract';
 
-const lemon = {
-  id: 1001,
-  name: { tr: 'Limon', en: 'Lemon', zh: '柠檬' },
-};
 const sentOrders = new Map<string, Order>();
 let nextItemId = 5003;
 let nextOrderId = 43;
@@ -52,8 +50,9 @@ export const menuHandlers = [
       );
     }
 
+    const products = menuProducts();
     return HttpResponse.json({
-      categories: categories.map((category) => ({
+      categories: listCategories().map((category) => ({
         ...category,
         products: products
           .filter((product) => product.categoryId === category.id)
@@ -61,28 +60,14 @@ export const menuHandlers = [
             id: product.id,
             name: product.name,
             price: product.price,
-            description: {
-              tr: product.id === 101 ? 'Limon ile servis edilir.' : '',
-              en: '',
-              zh: '',
-            },
-            imageUrl: null,
-            isAvailable: !product.isSoldOut,
+            description: product.description,
+            imageUrl: product.imageUrl,
+            isAvailable: product.isAvailable,
             isFeatured: product.isFeatured,
             isBundle: product.isBundle,
-            bundleItems: product.isBundle
-              ? products
-                  .filter((p) => p.id === 302 || p.id === 201)
-                  .map((p) => ({
-                    productId: p.id,
-                    name: p.name,
-                    quantity: 1,
-                  }))
-              : [],
-            allergens: [],
-            ingredients: product.id === 101
-              ? [{ ...lemon, isRemovable: true }]
-              : [],
+            bundleItems: product.bundleItems,
+            allergens: product.allergens,
+            ingredients: product.ingredients,
           })),
       })),
     });
@@ -142,21 +127,23 @@ export const menuHandlers = [
     const items: Order['items'] = [];
     let totalCents = 0;
 
+    const products = menuProducts();
     for (const item of body.items) {
       const product = products.find(
         (p) => p.id === item.productId
       );
 
-      if (!product || product.isSoldOut) {
+      if (!product?.isAvailable) {
         return HttpResponse.json(
           { code: 'PRODUCT_UNAVAILABLE' },
           { status: 409 }
         );
       }
 
-      if (item.removedIngredientIds.some(
-        (id) => product.id !== 101 || id !== lemon.id
-      )) {
+      const removedIngredients = product.ingredients
+        .filter(i => i.isRemovable && item.removedIngredientIds.includes(i.id))
+        .map(({ id, name }) => ({ id, name }));
+      if (removedIngredients.length !== item.removedIngredientIds.length) {
         return HttpResponse.json(
           { code: 'INGREDIENT_NOT_REMOVABLE' },
           { status: 409 }
@@ -174,7 +161,7 @@ export const menuHandlers = [
         quantity: item.quantity,
         lineTotal: lineCents / 100,
         isCancelled: false,
-        removedIngredients: item.removedIngredientIds.length ? [lemon] : [],
+        removedIngredients,
       });
     }
 

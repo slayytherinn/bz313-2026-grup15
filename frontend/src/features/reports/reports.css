@@ -1,0 +1,180 @@
+/* Yönetim: gün sonu raporu ve iptaller (H15, H16); geçmiş siparişler. Kart ve satırlar ortaktır. */
+.report-nav {
+  display: inline-flex;
+  max-width: 100%;
+  margin-bottom: var(--space-4);
+  padding: 3px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.report-nav a {
+  padding: 6px var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.report-nav a:hover {
+  color: var(--color-text);
+}
+
+.report-nav a[aria-current] {
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(43 36 32 / 0.12);
+}
+
+.report-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.report-form input {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.report-form small,
+.report-form p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.report-form small {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.report-day {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-lg);
+}
+
+@media (min-width: 900px) {
+  .report-toolbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .report-toolbar .report-form {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
+  .report-toolbar .report-form :is(small, p) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Toplamlar yan yana kutular hâlinde. */
+.report-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  padding-top: var(--space-3);
+}
+
+.report-totals div {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.report-totals dd {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.page-columns--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-link {
+  display: inline-block;
+  width: fit-content;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-primary-text);
+  text-underline-offset: 3px;
+}
+
+/* Geçmiş siparişler: dar ekranda durum ve bağlantılar alt satıra iner. */
+.past-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.past-order__links {
+  grid-row: 2;
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-3);
+}
+
+.past-order > :last-child {
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 600;
+  text-align: right;
+}
+
+.past-order__status {
+  grid-row: 2;
+  justify-self: start;
+  padding: 2px 10px;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-pill);
+}
+
+.past-order__status--approved {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.past-order__status--pendingapproval {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.past-order__status--rejected,
+.past-order__status--cancelled {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+@media (min-width: 900px) {
+  .past-order {
+    grid-template-columns: minmax(0, 1fr) 170px 220px 110px;
+    align-items: center;
+  }
+
+  .past-order__status {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .past-order__links {
+    grid-row: 1;
+    grid-column: 3;
+    justify-content: flex-start;
+  }
+
+  .past-order > :last-child {
+    grid-column: 4;
+  }
+}

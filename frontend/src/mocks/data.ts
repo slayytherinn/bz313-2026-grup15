@@ -2,7 +2,9 @@
 // değerleri kullanır; böylece herkesin örneği arka uçla aynı olur.
 // Bu dosyadaki değerler sözleşmeden kopyalanır, yeni değer uydurulmaz.
 
-import type { Bill, Order } from '../shared/contract';
+import type { OrderHistory } from '../features/orderHistory/api';
+import type { Cancellations, DailyReport } from '../features/reports/api';
+import type { Bill, Order, Table } from '../shared/contract';
 
 /** Sözleşme yalnızca Masa 7'nin QR anahtarını verir; diğerleri tanımlı değildir. */
 export const TABLE_7_QR_KEY = 'k7Qm2xR9vLp4Tn8wYb3Hs1';
@@ -51,6 +53,16 @@ export const pendingOrder = {
   ],
 } satisfies Order;
 
+/** Sözleşmedeki sipariş geçmişi örneği (Bölüm 5.4): kasa1 Ayranı çıkarmış. */
+export const orderHistory = {
+  orderId: 42,
+  entries: [
+    { at: '2026-12-05T16:45:00Z', staff: { id: 2, username: 'kasa1', fullName: 'Ayşe Kaya' },
+      action: 'OrderItemsChanged', description: '1 × Ayran çıkarıldı', amountChange: -35.0,
+      reason: 'Müşteri ayranı istemedi.' },
+  ],
+} satisfies OrderHistory;
+
 /** Aynı siparişin onaylanmış hâliyle adisyon (Bölüm 5.5 ve 9): 100,00 TL nakit sonrası kalan 115,00 TL. */
 export const openBill = {
   id: 310, tableNo: 7, status: 'Open', openedAt: '2026-12-05T16:42:00Z', closedAt: null,
@@ -66,3 +78,44 @@ export const openBill = {
   ],
   total: 215.0, paid: 100.0, remaining: 115.0,
 } satisfies Bill;
+
+/** Masalar (Bölüm 5.5): Masa 7'nin adisyonu açık, Masa 3 boş. */
+export const tableSummaries = [
+  { id: 3, no: 3, status: 'Empty', openBillId: null, total: 0, remaining: 0, hasOpenWaiterCall: false, isActive: true },
+  { id: 7, no: 7, status: 'HasPendingOrder', openBillId: 310, total: 215.0, remaining: 115.0, hasOpenWaiterCall: false, isActive: true },
+] satisfies Table[];
+
+/** Sözleşmedeki gün sonu raporu örneği (Bölüm 5.4, H15 AC1): 600 TL nakit, 350 TL kart. */
+export const dailyReport = {
+  date: '2026-12-05', businessDay: { start: '2026-12-05T02:00:00Z', end: '2026-12-06T02:00:00Z' },
+  isClosed: false, closedAt: null, closedBy: null,
+  cashTotal: 600.0, cardTotal: 350.0, grandTotal: 950.0,
+  orderCounts: { approved: 14, rejected: 1, cancelled: 0 },
+  topProduct: { productId: 101, name: 'Mercimek Çorbası', quantity: 12 },
+  products: [
+    { productId: 101, name: 'Mercimek Çorbası', quantity: 12, revenue: 1080.0 },
+    { productId: 201, name: 'Ayran', quantity: 8, revenue: 280.0 },
+  ],
+} satisfies DailyReport;
+
+/** Sözleşmedeki iptal listesi örneği (Bölüm 5.4, H16 AC1): 15 Aralık'ta bir sipariş ve bir ödeme. */
+export const cancellations = {
+  date: '2026-12-15', businessDay: { start: '2026-12-15T02:00:00Z', end: '2026-12-16T02:00:00Z' },
+  orders: [
+    { orderId: 42, billId: 310, tableNo: 7, amount: 215.0, createdAt: '2026-12-15T10:30:00Z',
+      cancelledAt: '2026-12-15T11:05:00Z', cancelledBy: { id: 2, fullName: 'Ayşe Kaya' }, reason: 'Müşteri vazgeçti',
+      items: [
+        { name: 'Mercimek Çorbası', quantity: 2, unitPrice: 90.0 },
+        { name: 'Ayran', quantity: 1, unitPrice: 35.0 },
+      ] },
+  ],
+  payments: [
+    { paymentId: 77, billId: 305, tableNo: 3, method: 'Cash', amount: 100.0, recordedAt: '2026-12-15T11:20:00Z',
+      recordedBy: { id: 2, fullName: 'Ayşe Kaya' }, cancelledAt: '2026-12-15T11:25:00Z',
+      cancelledBy: { id: 2, fullName: 'Ayşe Kaya' }, cancelApprovedBy: { id: 1, fullName: 'Deneme Yönetici' },
+      cancelReason: 'Yanlışlıkla nakit girildi', correctedByPaymentIds: [] },
+  ],
+  totals: {
+    orderCount: 1, orderAmount: 215.0, paymentCount: 1, paymentAmount: 100.0, correctionCount: 0, correctionAmount: 0,
+  },
+} satisfies Cancellations;

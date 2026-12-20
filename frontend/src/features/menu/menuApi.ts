@@ -1,10 +1,5 @@
 import { apiRequest } from '../../shared/api/client';
-
-export interface LocalizedText {
-  tr: string;
-  en?: string;
-  zh?: string;
-}
+import type { LocalizedText } from '../../shared/i18n/localized';
 
 export interface MenuProduct {
   id: number;
@@ -14,6 +9,8 @@ export interface MenuProduct {
   imageUrl: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
+  allergens?: string[];
+  ingredients?: { id: number; name: LocalizedText; isRemovable: boolean }[];
   isBundle: boolean;
   bundleItems: {
     productId: number;

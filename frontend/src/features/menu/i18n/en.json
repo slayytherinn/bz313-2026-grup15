@@ -1,4 +1,5 @@
 {
+  "allergens": "Allergens",
   "table": "Table",
   "loading": "Loading menu...",
   "tableNotFound": "Table not found.",
@@ -6,5 +7,25 @@
   "sessionExpired": "Your table session has expired. Please scan the QR code again.",
   "featured": "Featured",
   "soldOut": "Sold out",
-  "emptyMenu": "No products available."
+  "emptyMenu": "No products available.",
+  "cart": "My Cart",
+  "addToCart": "Add to Cart",
+  "addProduct": "{{name}} – Add to Cart",
+  "increase": "{{name}} – Increase",
+  "decrease": "{{name}} – Decrease",
+  "remove": "{{name}} – Remove",
+  "removeButton": "Remove",
+  "cartEmpty": "Your cart is empty.",
+  "emptyCart": "Your cart is empty. Please add products.",
+  "customerNote": "Order note",
+  "estimatedTotal": "Estimated total",
+  "sendOrder": "Send Order",
+  "sending": "Sending order...",
+  "pendingApproval": "Awaiting approval",
+  "productUnavailable": "Your cart contains an unavailable product.",
+  "ingredientError": "The selected ingredient cannot be removed.",
+  "businessClosed": "The restaurant is not accepting orders.",
+  "validationError": "Please check your order details.",
+  "orderError": "Order could not be sent.",
+  "retryOrder": "Connection error. Please retry the same order."
 }

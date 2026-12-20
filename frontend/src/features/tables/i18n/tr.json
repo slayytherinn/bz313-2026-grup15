@@ -1,0 +1,42 @@
+{
+  "title": "Masalar ve QR",
+  "back": "Yönetim",
+  "table": "Masa {{no}}",
+  "add": "Masa ekle",
+  "number": "Masa numarası",
+  "newNumber": "Yeni masa numarası",
+  "edit": "Numarayı değiştir",
+  "save": "Kaydet",
+  "cancel": "Vazgeç",
+  "deactivate": "Pasifleştir",
+  "activate": "Yeniden aç",
+  "retry": "Tekrar dene",
+  "loading": "Masalar yükleniyor…",
+  "empty": "Henüz masa yok.",
+  "loadFailed": "Masalar yüklenemedi.",
+  "reloadFailed": "Masalar yenilenemedi; güncel olmayabilir.",
+  "state": {
+    "empty": "Boş",
+    "openBill": "Açık adisyon var",
+    "inactive": "Pasif"
+  },
+  "qr": "QR kodu",
+  "qrTitle": "Masa {{no}} QR kodu",
+  "qrLoading": "QR kodu yükleniyor…",
+  "qrFailed": "QR kodu yüklenemedi.",
+  "scan": "Menüyü açmak için okutun",
+  "print": "Yazdır",
+  "renew": "QR'ı yenile",
+  "renewWarning": "Masadaki eski QR artık çalışmaz ve bu masadan açılmış menüler kapanır. Adisyon ve siparişler etkilenmez. Yenisini yazdırıp masaya koyun.",
+  "renewConfirm": "Evet, yenile",
+  "renewed": "QR yenilendi. Yenisini yazdırıp masaya koyun; eskisi artık çalışmaz.",
+  "error": {
+    "number": "Masa numarası 1 ile 999 arasında olmalı.",
+    "duplicate": "Bu masa numarası kullanılıyor.",
+    "openBill": "Açık adisyonu olan masa pasifleştirilemez; önce hesap kapatılmalı.",
+    "notFound": "Masa bulunamadı.",
+    "forbidden": "Masaları değiştirme yetkiniz yok.",
+    "network": "Sunucuya ulaşılamadı. Değişiklik görünmüyorsa tekrar deneyin.",
+    "failed": "Değişiklik doğrulanamadı. Görünmüyorsa tekrar deneyin."
+  }
+}

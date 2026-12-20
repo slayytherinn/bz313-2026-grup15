@@ -1,4 +1,5 @@
 {
+  "allergens": "Alerjenler",
   "table": "Masa",
   "loading": "Menü yükleniyor...",
   "tableNotFound": "Masa bulunamadı.",
@@ -6,5 +7,25 @@
   "sessionExpired": "Masa oturumunuz sona erdi. Lütfen QR kodunu tekrar okutun.",
   "featured": "Öne Çıkanlar",
   "soldOut": "Tükendi",
-  "emptyMenu": "Menüde ürün bulunmamaktadır."
+  "emptyMenu": "Menüde ürün bulunmamaktadır.",
+  "cart": "Sepetim",
+  "addToCart": "Sepete Ekle",
+  "addProduct": "{{name}} – Sepete Ekle",
+  "increase": "{{name}} – Artır",
+  "decrease": "{{name}} – Azalt",
+  "remove": "{{name}} – Kaldır",
+  "removeButton": "Sil",
+  "cartEmpty": "Sepetiniz boş.",
+  "emptyCart": "Sepetiniz boş. Lütfen ürün ekleyin.",
+  "customerNote": "Sipariş notu",
+  "estimatedTotal": "Tahmini toplam",
+  "sendOrder": "Siparişi Gönder",
+  "sending": "Sipariş gönderiliyor...",
+  "pendingApproval": "Onay bekleniyor",
+  "productUnavailable": "Sepetinizde satılamayan ürün var.",
+  "ingredientError": "Seçilen malzeme çıkarılamaz.",
+  "businessClosed": "Restoran şu anda sipariş almıyor.",
+  "validationError": "Sipariş bilgilerini kontrol edin.",
+  "orderError": "Sipariş gönderilemedi.",
+  "retryOrder": "Bağlantı hatası. Aynı siparişi tekrar gönderin."
 }

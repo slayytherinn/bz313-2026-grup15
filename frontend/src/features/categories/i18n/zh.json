@@ -1,0 +1,19 @@
+{
+  "title": "分类管理",
+  "loading": "正在加载分类...",
+  "empty": "没有找到分类。",
+  "sortOrder": "排序",
+  "turkish": "土耳其语",
+  "english": "英语",
+  "chinese": "中文",
+  "forbidden": "您没有操作权限。",
+  "unauthorized": "请登录。",
+  "connectionError": "无法加载分类。",
+  "add": "新建分类",
+  "edit": "编辑",
+  "actions": "操作",
+  "save": "保存",
+  "cancel": "取消",
+  "invalidCategory": "请检查分类信息。",
+  "saveError": "无法保存分类。"
+}
