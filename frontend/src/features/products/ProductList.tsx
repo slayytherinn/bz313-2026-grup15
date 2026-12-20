@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { pickLocalized } from '../../shared/i18n/localized';
 import { registerTranslations } from '../../shared/i18n/setup';
 import { getCategories, type Category } from '../categories/categoryApi';
+import { useAvailability } from './useAvailability';
 import { getProducts } from './productApi';
 import { IngredientPanel } from './IngredientPanel';
 import { ProductImage } from './ProductImage';
@@ -28,6 +29,7 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
   const [saved, setSaved] = useState(false);
   const [ingredientId, setIngredientId] = useState<number>();
   const editing = !!form || ingredientId !== undefined;
+  const revision = useAvailability(editing);
 
   function refresh() {
     setRows(undefined);
@@ -45,7 +47,7 @@ export function ProductList({ staff = false }: { staff?: boolean }) {
       if (!signal.aborted) setRows('error');
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, revision]);
 
   const products = Array.isArray(rows) ? rows : [];
   const ids = categories.map(c => c.id);

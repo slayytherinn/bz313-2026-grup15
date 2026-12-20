@@ -1,8 +1,9 @@
 import { useParams } from 'react-router-dom';
 import type { OrderRequest } from './orderApi';
+import { useAvailability } from '../products/useAvailability';
 import { Cart } from './Cart';
 import { addToCart, type CartItem } from './cartUtils';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalizedText } from '../../shared/i18n/localized';
 import { isLanguage } from '../../shared/i18n/setup';
@@ -25,6 +26,8 @@ export function MenuContent() {
   const [error, setError] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [locked, setLocked] = useState(false);
+  const revision = useAvailability(locked);
+  const loadedDraft = useRef<string | null>(null);
   const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
 
   function saveDraft(request: OrderRequest) {
@@ -57,6 +60,15 @@ export function MenuContent() {
       .then((result) => {
         if (!active) return;
         setMenu(result);
+        setError('');
+        if (loadedDraft.current === draftKey) {
+          const products = new Map(result.categories.flatMap(c => c.products).map(p => [p.id, p]));
+          setCart(current => current.map(item => ({
+            ...item, product: products.get(item.product.id) ?? { ...item.product, isAvailable: false },
+          })));
+          return;
+        }
+        loadedDraft.current = draftKey;
         // 401 sonrası yalnız aynı masanın güncel menüsünden geri yükle.
         try {
           const raw = sessionStorage.getItem(draftKey);
@@ -83,6 +95,7 @@ export function MenuContent() {
       .catch((err: unknown) => {
         if (!active) return;
 
+        if (loadedDraft.current === draftKey && !(isApiError(err) && err.status === 401)) return;
         setError(
           isApiError(err) && err.status === 401
             ? 'sessionExpired'
@@ -94,7 +107,7 @@ export function MenuContent() {
       active = false;
       controller.abort();
     };
-  }, [draftKey]);
+  }, [draftKey, revision]);
 
   if (error) return <p role="alert">{t(error)}</p>;
   if (!menu) return <p role="status">{t('loading')}</p>;
@@ -159,7 +172,7 @@ export function MenuContent() {
     );
   }
 
-  if (!categories.some((category) => category.products.length)) {
+  if (!cart.length && !categories.some((category) => category.products.length)) {
     return <p>{t('emptyMenu')}</p>;
   }
 
