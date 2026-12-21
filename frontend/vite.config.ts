@@ -2,8 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Ön yüz API'yi göreli adresle çağırır (/api, /hubs). Geliştirmede bu istekler
-// arka uca yönlendirilir; arka uç CORS açmaz (docs/CONTRACT.md Bölüm 1).
+// Geliştirmede API, SignalR ve ürün görselleri aynı kökenden arka uca yönlendirilir.
 const backend = 'http://localhost:5000';
 
 export default defineConfig({
@@ -12,6 +11,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': { target: backend, changeOrigin: true },
+      '/images': { target: backend, changeOrigin: true },
       '/hubs': { target: backend, changeOrigin: true, ws: true },
     },
   },
