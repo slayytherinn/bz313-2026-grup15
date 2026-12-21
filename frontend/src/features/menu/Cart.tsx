@@ -25,6 +25,8 @@ const messages: Record<string, string> = {
 };
 
 interface CartProps {
+  order?: Order;
+  onOrderChange?: (order?: Order) => void;
   initialNote: string;
   onSessionExpired: (request: OrderRequest) => void;
   cart: CartItem[];
@@ -34,6 +36,8 @@ interface CartProps {
 }
 
 export function Cart({
+  order,
+  onOrderChange,
   cart,
   setCart,
   locked,
@@ -46,7 +50,6 @@ export function Cart({
   const [note, setNote] = useState(initialNote);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const [order, setOrder] = useState<Order | null>(null);
 
   const keyRef = useRef<string | null>(null);
   const sendingRef = useRef(false);
@@ -54,7 +57,6 @@ export function Cart({
   async function submitOrder() {
     if (sendingRef.current) return;
 
-    setOrder(null);
     setError('');
 
     if (cart.length === 0) {
@@ -67,6 +69,7 @@ export function Cart({
       return;
     }
 
+    onOrderChange?.();
     const key = keyRef.current ?? newIdempotencyKey();
     keyRef.current = key;
 
@@ -85,7 +88,7 @@ export function Cart({
 
     try {
       const result = await sendOrder(request, key);
-      setOrder(result);
+      onOrderChange?.(result);
       setCart([]);
       setNote('');
       keyRef.current = null;
@@ -184,9 +187,9 @@ export function Cart({
 
       {error && <p role="alert">{t(error)}</p>}
 
-      {order?.status === OrderStatus.PendingApproval && (
-        <div className="cart-success" role="status">
-          <strong>{t('pendingApproval')}</strong>
+      {order && (
+        <div className="cart-success" role={order.status === OrderStatus.Rejected ? 'alert' : 'status'}>
+          <strong>{t(order.status === OrderStatus.PendingApproval ? 'pendingApproval' : order.status)}</strong>
           <p>{formatOrderNo(order.id)}</p>
           <p>{formatMoney(order.total)}</p>
         </div>

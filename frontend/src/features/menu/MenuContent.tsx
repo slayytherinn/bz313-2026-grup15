@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom';
 import type { OrderRequest } from './orderApi';
+import { useCustomerOrder } from './useCustomerOrder';
 import { useAvailability } from '../products/useAvailability';
 import { Cart } from './Cart';
 import { addToCart, type CartItem } from './cartUtils';
@@ -26,7 +27,8 @@ export function MenuContent() {
   const [error, setError] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [locked, setLocked] = useState(false);
-  const revision = useAvailability(locked);
+  const { order, onOrderChange, changed, reconnect } = useCustomerOrder(locked);
+  const revision = useAvailability(locked, { changed, reconnect });
   const loadedDraft = useRef<string | null>(null);
   const lang = isLanguage(i18n.language) ? i18n.language : 'tr';
 
@@ -172,7 +174,7 @@ export function MenuContent() {
     );
   }
 
-  if (!cart.length && !categories.some((category) => category.products.length)) {
+  if (!order && !cart.length && !categories.some((category) => category.products.length)) {
     return <p>{t('emptyMenu')}</p>;
   }
 
@@ -196,6 +198,8 @@ export function MenuContent() {
         </section>
       ))}
       <Cart
+        order={order}
+        onOrderChange={onOrderChange}
         initialNote={initialNote}
         onSessionExpired={saveDraft}
         cart={cart}
