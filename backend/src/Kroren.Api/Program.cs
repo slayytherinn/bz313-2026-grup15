@@ -49,6 +49,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// Yüklenen ürün görselleri /images/products/... adresinden sunulur.
+app.UseStaticFiles();
+
 // Sağlık kontrolü: uygulamanın ayakta olduğunu ve veritabanına bağlanıp bağlanamadığını gösterir.
 app.MapGet("/api/health", async (AppDbContext db, CancellationToken ct) =>
 {
