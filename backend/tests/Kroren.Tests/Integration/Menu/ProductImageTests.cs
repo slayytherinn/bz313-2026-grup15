@@ -216,6 +216,26 @@ public sealed class ProductImageTests(KrorenApiFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact(DisplayName = "B5.4 · Yüklenen görsel imageUrl adresinden aynen indirilebilir")]
+    [Trait("Kural", "B5.4"), Trait("Tur", "Entegrasyon")]
+    public async Task UploadImage_ThenGetImageUrl_ServesSameBytes()
+    {
+        // Verilen
+        var client = await CreateClientWithRoleAsync("img-mgr-serve", StaffRole.Manager);
+        var productId = await CreateProductAsync();
+        using var content = CreateFileContent(ValidPngBytes, "urun.png");
+        var upload = await client.PostAsync($"/api/products/{productId}/image", content);
+        var body = await upload.Content.ReadFromJsonAsync<ImageUrlDto>();
+
+        // Ne zaman
+        var response = await factory.CreateClient().GetAsync(body!.ImageUrl);
+
+        // O zaman
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(ValidPngBytes, await response.Content.ReadAsByteArrayAsync());
+    }
+
     private static MultipartFormDataContent CreateFileContent(byte[] bytes, string fileName)
     {
         var form = new MultipartFormDataContent();
