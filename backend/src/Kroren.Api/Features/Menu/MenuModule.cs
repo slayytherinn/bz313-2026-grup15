@@ -34,6 +34,8 @@ public static class MenuModule
         // Menüden kaldırma ve "tükendi" işareti (madde 7–8).
         products.MapPatch("/{id:int}/menu", ProductStatusEndpoints.SetMenuAsync);
         products.MapPatch("/{id:int}/sold-out", ProductStatusEndpoints.SetSoldOutAsync);
+        
+        api.MapProductImageEndpoints();
 
         // Malzemeler: POST /api/products/{id}/ingredients, PUT /api/ingredients/{id} (yalnızca Manager).
         api.MapIngredientEndpoints();
