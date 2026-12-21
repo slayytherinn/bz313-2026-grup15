@@ -1,6 +1,8 @@
 # Kroren POS · Ortak Sözleşme
 
-> **Sürüm:** 0.10 (taslak) · **Tarih:** 17.12.2026
+> **Sürüm:** 0.12 (taslak) · **Tarih:** 18.12.2026
+> **0.12'deki değişiklikler:** Bölüm 5.4'te yanıt biçimi yazılmamış yönetim uç noktalarının (`CategoryDto`, `AdminProductDto`, `TableDto`, `TableQrDto`) gerçek DTO biçimleri sözleşmeye eklendi (#266).
+> **0.11'deki değişiklikler:** Personel uç noktalarının gövdeleri ve yanıtları tanımlandı (Bölüm 5.4); ad soyad sınırı eklendi, kullanıcı adındaki harfler netleşti (Bölüm 1.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
 > **0.10'daki değişiklikler:** `Table` nesnesine `isActive` eklendi (Bölüm 5.5): yönetici listesinde pasif masa ayırt edilir. Uç noktalar, ortak değerler, hata kodları ve SignalR olaylarının adları değişmedi.
 > **0.9'daki değişiklikler:** `GET /api/public/orders` yanıtı tanımlandı (H13, #181): masanın açık adisyonundaki siparişler, eskiden yeniye `Order` listesi (Bölüm 5.1). Düzeltme ve sipariş iptalinin yanıt kodlarına 400, 401 ve 404 eklendi (Bölüm 5.3). `Order.total` tanımı düzeltildi: iptal edilmemiş satırların toplamı (Bölüm 5.5). Adisyon kilidi kararı işlendi; onay bekleyen siparişlerin iş günü sınırı açık karar olarak eklendi (Bölüm 11). Uç nokta eklenmedi, yol değişmedi.
 > **0.8'deki değişiklikler:** Siparişin iptal edilmemiş bütün satırları düzeltmeyle iptal edilemez (H10, #124): onaylı siparişte sipariş iptali, onay bekleyen siparişte ret kullanılır (Bölüm 4, madde 10; Bölüm 5.3). Uç noktalar, ortak değerler, hata kodları ve SignalR olayları değişmedi.
@@ -51,7 +53,7 @@ Kaynaklar: Fizibilite raporu, Gereksinim ve Risk Raporu (H1–H15, KS-1–KS-3, 
 | İş günü | Bir iş günü Europe/Istanbul saatiyle **05.00'te başlar, ertesi gün 05.00'te biter**. "6 Aralık" iş günü, 6 Aralık 05.00 – 7 Aralık 05.00 arasıdır. Raporlar ve tarih filtreleri iş gününe göre çalışır. Restoran 11.00'de açılır ve 05.00'te her zaman kapalıdır. |
 | Kimlik doğrulama | **[KARAR]** JWT: `Authorization: Bearer <token>`. SignalR'da `?access_token=<token>`. Token içeriği Bölüm 1.4'te. |
 | Ön yüz–arka uç bağlantısı | **[KARAR]** Ön yüz API'yi göreli adresle çağırır (`/api/...`, `/hubs/...`). Geliştirmede Vite proxy bu istekleri `http://localhost:5000`'e yönlendirir; arka uç CORS açmaz. Canlıda ön yüz ve arka uç aynı alan adından sunulur. |
-| QR adresi | **[KARAR]** Masadaki QR kodun içindeki adres: `<ön yüz adresi>/masa/<qrKey>` (ör. `https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1`). Ön yüz bu sayfa açılınca `POST /api/public/sessions`'ı çağırır ve menüyü gösterir. QR görseli ön yüzde bu adresten üretilir. Arka uç ön yüz adresini `appsettings` içindeki `App:PublicBaseUrl` ayarından okur. |
+| QR adresi | **[KARAR]** Masadaki QR kodun içindeki adres: `<ön yüz adresi>/masa/<qrKey>` (ör. `[https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1](https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1)`). Ön yüz bu sayfa açılınca `POST /api/public/sessions`'ı çağırır ve menüyü gösterir. QR görseli ön yüzde bu adresten üretilir. Arka uç ön yüz adresini `appsettings` içindeki `App:PublicBaseUrl` ayarından okur. |
 | Tekrarlanan istek koruması | Sipariş gönderme, ödeme kaydı ve ödeme düzeltmede `Idempotency-Key` başlığı zorunlu (ön yüz her işlem için bir UUID üretir). Aynı anahtarla gelen ikinci istek yeni kayıt oluşturmaz, ilk yanıtı döndürür. |
 
 ### 1.1 Hata yanıtı
@@ -148,7 +150,8 @@ Bazı hatalar ek bilgiyi `details` alanında taşır:
 | Ürün ve kategori adı | `tr` zorunlu, her dil en fazla 100 karakter |
 | Ürün açıklaması | Her dil en fazla 500 karakter |
 | Ürün görseli | JPEG veya PNG, en fazla 2 MB |
-| Kullanıcı adı | 3–32 karakter; harf, rakam, nokta, alt çizgi; benzersiz |
+| Kullanıcı adı | 3–32 karakter; İngilizce harf (a–z, A–Z), rakam, nokta, alt çizgi; benzersiz |
+| Ad soyad (personel) | 1–100 karakter |
 | Parola | En az 8 karakter |
 | Yönetici onay PIN'i | Tam 4 rakam |
 
@@ -260,9 +263,9 @@ Approved        → Cancelled   (kasiyer iptal eder)
 17. **QR yenileme:** Yeni QR anahtarı üretildiğinde eski anahtar geçersiz olur; eski QR ile açılmış masa oturumları da sona erer. Açık adisyon ve siparişler etkilenmez.
 18. **Masa kaldırma:** Masa silinmez, `IsActive = false` yapılır. Açık adisyonu olan masa pasifleştirilemez; bu durumda `409 TABLE_HAS_OPEN_BILL` döner.
 19. **Oturum iptali:** Adisyon kapanınca, QR yenilenince veya masa pasifleşince o masanın açık bütün `TableSession` kayıtları `RevokedAt` ve `RevokeReason` alır. Ardından:
-    - O oturumların REST istekleri `401 TABLE_SESSION_REQUIRED` döner.
-    - `table-{tableId}` grubuna `SessionEnded` olayı gönderilir (Bölüm 7). İstemci bağlantıyı kapatır ve "Oturumunuz sona erdi, lütfen QR kodu tekrar okutun" gösterir.
-    - Hub, iptal edilmiş oturumla gelen yeni bağlantıyı reddeder.
+  - O oturumların REST istekleri `401 TABLE_SESSION_REQUIRED` döner.
+  - `table-{tableId}` grubuna `SessionEnded` olayı gönderilir (Bölüm 7). İstemci bağlantıyı kapatır ve "Oturumunuz sona erdi, lütfen QR kodu tekrar okutun" gösterir.
+  - Hub, iptal edilmiş oturumla gelen yeni bağlantıyı reddeder.
 
     Madde 33'e göre boş kaldığı için kapanan adisyonda oturumlar iptal edilmez.
 
@@ -420,6 +423,7 @@ Liste, oturumun masasındaki **açık adisyona bağlı** siparişleri (`Order.bi
 | `GET /api/waiter-calls?status=Open` | Açık garson çağrıları | M, C, W | 200 | Could |
 | `POST /api/waiter-calls/{id}/close` | Çağrıyı kapatır | M, C, W | 200, 404 | Could |
 | `POST /api/print-jobs/{id}/retry` | Başarısız fişi yeniden gönderir (Bölüm 8.2) | M, C | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranında uyarı göstermek için kullanılır (Bölüm 8.2) | M, C | 200, 401, 403 | Must |
 
 `Waiter` rolüyle onay, ret, düzeltme, iptal, ödeme, ödeme iptali veya ödeme düzeltme denemesi `403 FORBIDDEN_ROLE` döner.
 
@@ -492,7 +496,7 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 | `POST /api/tables` | Masa ekler (`{ "no": 11 }`); QR anahtarı sunucuda üretilir. 409 `DUPLICATE_VALUE` | Must |
 | `PUT /api/tables/{id}` | Masa numarasını veya aktifliğini değiştirir (`{ "no": 11, "isActive": true }`; alanlar isteğe bağlı). 409 `DUPLICATE_VALUE` / `TABLE_HAS_OPEN_BILL` | Must |
 | `POST /api/tables/{id}/qr` | Yeni QR anahtarı üretir, eskisini geçersiz kılar (Bölüm 4, madde 17) | Must |
-| `GET /api/tables/{id}/qr` | Masanın QR adresini döner: `{ "tableNo": 7, "qrUrl": "https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1" }` | Must |
+| `GET /api/tables/{id}/qr` | Masanın QR adresini döner: `{ "tableNo": 7, "qrUrl": "[https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1](https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1)" }` | Must |
 | `POST /api/products/{id}/image` | Ürün görseli yükler (`multipart/form-data`, alan adı `file`); `{ "imageUrl": "/images/products/101.jpg" }` döner | Must |
 | `GET /api/staff`, `POST /api/staff`, `PATCH /api/staff/{id}` | Personel hesapları. `PATCH` gövdesi: `{ "fullName": "...", "role": "Cashier", "isActive": true, "newPassword": "..." }`; alanlar isteğe bağlı, `newPassword` parola sıfırlamadır. 409 `DUPLICATE_VALUE` | Must |
 | `GET /api/orders/{id}/history` | Siparişin değişiklik geçmişi | Should |
@@ -504,6 +508,12 @@ Düzeltmede yeni ödemelerin toplamı eski ödemenin tutarına eşit olmalıdır
 Ürün ve masa silme uç noktası **yoktur** (`DELETE` yazılmaz); ikisi de pasifleştirilir.
 
 `GET /api/tables` (Bölüm 5.3) yöneticiye pasif masaları da döner; diğer rollere yalnızca aktif masaları.
+
+**`GET /api/staff`** — 200: personel listesi (kapatılmış hesaplar dahil)
+```json
+[ { "id": 2, "username": "kasa1", "fullName": "Ayşe Kaya", "role": "Cashier", "isActive": true } ]
+```
+**`POST /api/staff`** isteği `{ "username": "kasa2", "fullName": "Deniz Ak", "role": "Cashier", "password": "..." }`; dört alan da zorunludur. 201 ve `PATCH /api/staff/{id}` 200 yanıtı, listedeki personel nesnesidir. Kullanıcı adı sonradan değişmez. Parola ve onay PIN'i hiçbir yanıtta dönmez. `PUT /api/staff/me/approval-pin` 204 döner.
 
 **`GET /api/orders/{id}/history`** — 200
 ```json
@@ -600,6 +610,48 @@ Değişiklik yoksa `entries` boş listedir; ön yüz "Bu siparişte değişiklik
 - İptal olmayan günde `orders` ve `payments` boş liste, `totals` içindeki sayılar ve tutarlar sıfırdır; ön yüz "Bu gün iptal yok" yazar (H16 AC2).
 - `date` geçersizse ya da bugünün iş gününden ilerideyse `400 VALIDATION_FAILED` döner (gün sonu raporuyla aynı).
 - Liste yalnızca yöneticiye açıktır (giriş yoksa 401, başka rolde 403).
+
+**`CategoryDto`** (`GET /api/categories` öğesi; `POST /api/categories` 201 ve `PUT /api/categories/{id}` 200 yanıtı)
+```json
+{
+  "id": 1,
+  "name": { "tr": "Çorbalar", "en": "Soups", "zh": "汤" },
+  "sortOrder": 1
+}
+```
+İstek gövdesi (`POST`, `PUT`): `{ "name": { "tr": "...", "en": "...", "zh": "..." }, "sortOrder": 1 }`. `tr` zorunlu, her dil en fazla 100 karakter; `sortOrder` zorunlu.
+
+**`AdminProductDto`** (`GET /api/products` öğesi; `POST /api/products` 201 ve `PUT /api/products/{id}` 200 yanıtı)
+Menüde olmayan ürünler ve pasif malzemeler dahil döner.
+```json
+{
+  "id": 101,
+  "categoryId": 1,
+  "name": { "tr": "Mercimek Çorbası", "en": "Lentil Soup", "zh": "扁豆汤" },
+  "description": { "tr": "Limon ile servis edilir.", "en": "", "zh": "" },
+  "price": 90.00,
+  "imageUrl": "/images/products/101.jpg",
+  "isOnMenu": true,
+  "isSoldOut": false,
+  "isFeatured": true,
+  "isBundle": false,
+  "bundleItems": [],
+  "allergens": [],
+  "ingredients": [
+    { "id": 1001, "name": { "tr": "Limon", "en": "Lemon", "zh": "柠檬" }, "isRemovable": true, "isActive": true }
+  ]
+}
+```
+Paket menülerde `bundleItems` öğeleri `{ "productId", "name" (çok dilli), "quantity" }` biçimindedir. `POST` ve `PUT` gövdesi: `{ "categoryId", "name", "description", "price", "isFeatured", "allergens", "isBundle", "bundleItems": [ { "productId", "quantity" } ] }`.
+
+**Masa yönetimi**
+- `POST /api/tables` (istek: `{ "no": 11 }`) → **201**, `TableDto` döner.
+- `PUT /api/tables/{id}` (istek: `{ "no": 11, "isActive": true }`; iki alan da isteğe bağlı) → **200**, `TableDto` döner.
+- `TableDto`: Bölüm 5.5'teki `Table` nesnesiyle aynıdır (`isActive` dahil).
+- **`TableQrDto`** (`GET /api/tables/{id}/qr` ve `POST /api/tables/{id}/qr` 200 yanıtı):
+  ```json
+  { "tableNo": 7, "qrUrl": "https://kroren.example/masa/k7Qm2xR9vLp4Tn8wYb3Hs1" }
+  ```
 
 ### 5.5 Ortak yanıt nesneleri
 
@@ -748,6 +800,7 @@ Kasa bilgisayarındaki fiş programı `Printer` rolüyle giriş yapar, hub'ın `
 | `GET /api/print-jobs?status=Pending` | Program açılınca veya yeniden bağlanınca bekleyen işleri alır | Printer | 200, 401, 403 | Must |
 | `POST /api/print-jobs/{id}/result` | Sonucu bildirir: `{ "success": true }` ya da `{ "success": false, "error": "Kağıt bitti" }` | Printer | 200, 400, 401, 403, 404, 409 `PRINT_JOB_NOT_PENDING` | Must |
 | `POST /api/print-jobs/{id}/retry` | Başarısız işi yeniden gönderir (Bölüm 5.3) | Manager, Cashier | 200, 401, 403, 404, 409 `PRINT_JOB_NOT_FAILED` | Must |
+| `GET /api/print-jobs/failed` | Durumu `Failed` olan fiş işlerini listeler; kasiyer ekranı bağlantısı kopukken basılamayan fişleri göstermek için kullanılır | Manager, Cashier | 200, 401, 403 | Must |
 
 Program, `Printed` olarak bildirdiği bir işi **bir daha basmaz** (iş `id`'sini hatırlar). Basılamazsa kasiyer ekranında uyarı çıkar (`PrintJobStatusChanged`), kasiyer `retry` ile yeniden gönderir (H6, KS-2 3a).
 

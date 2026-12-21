@@ -40,18 +40,20 @@ export function TransferForm({ bill, busy, onSubmit, onCancel }: Props) {
           <button type="button" onClick={reload}>{t('retry')}</button>
         </div>
       )}
-      <fieldset className="transfer__options" disabled={busy}>
+      <fieldset className="segment" disabled={busy}>
         <legend>{t('transfer.what')}</legend>
         <label><input type="radio" name="transfer-what" checked={all} onChange={() => setAll(true)} /> {t('transfer.all')}</label>
         <label>
           <input type="radio" name="transfer-what" checked={!all} onChange={() => setAll(false)} /> {t('transfer.some')}
         </label>
+      </fieldset>
+      <fieldset className="transfer__options" disabled={busy}>
         {!all && <ItemPicker items={bill.items} selection={selection} onChange={setSelection} />}
         <label className="transfer__target">
           {t('transfer.target')}
           <select value={targetTableId} onChange={(event) => setTargetTableId(event.target.value)}>
             <option value="">{t('transfer.choose')}</option>
-            {tables?.filter((table) => table.no !== bill.tableNo).map((table) => (
+            {tables?.filter((table) => table.isActive && table.no !== bill.tableNo).map((table) => (
               <option key={table.id} value={table.id}>
                 {t('table', { no: table.no })} · {t(`tables.status.${table.status}`)}
               </option>

@@ -26,7 +26,19 @@
   "rejectError": "订单拒绝失败，请重试。",
   "alreadyDecided": "{{no}} 号桌的订单已处理，列表已刷新。",
   "dismiss": "知道了",
-  "status": { "PendingApproval": "待确认" },
+  "status": { "PendingApproval": "待确认", "Approved": "已确认", "Rejected": "已拒绝", "Cancelled": "已取消" },
+  "past": {
+    "title": "历史订单",
+    "day": "营业日",
+    "tableNo": "桌号（可选）",
+    "show": "显示",
+    "note": "营业日从 05:00 开始，到次日 05:00 结束。",
+    "today": "今天",
+    "empty": "没有找到订单。",
+    "invalidDay": "请选择今天或过去的日期。",
+    "invalidTable": "桌号必须在 1–999 之间。",
+    "transferredBill": "打开转入的账单"
+  },
   "openBill": "打开账单",
   "quantity": { "less": "减少 {{name}}", "more": "增加 {{name}}" },
   "change": {
@@ -56,6 +68,7 @@
     "reloadFailed": "无法刷新餐桌，信息可能已过时。",
     "remaining": "待付 {{amount}}",
     "waiterCall": "正在呼叫服务员",
+    "inactive": "已停用",
     "status": {
       "Empty": "空闲",
       "Occupied": "使用中",
@@ -151,5 +164,20 @@
       "notPayable": "部分所选菜品已无法付款，账单已刷新。",
       "quoteFailed": "无法获取所选菜品的金额。"
     }
+  },
+  "call": {
+    "text": "{{no}} 号桌呼叫服务员",
+    "done": "已处理",
+    "network": "无法连接服务器，请重试。",
+    "failed": "无法关闭呼叫，请重试。"
+  },
+  "print": {
+    "failed": "小票打印失败，请检查打印机。",
+    "waiting": "小票已重新发送，等待打印。",
+    "retry": "重新打印",
+    "transfer": "转桌小票",
+    "network": "无法连接服务器，请重试。",
+    "forbidden": "您没有重新打印小票的权限。",
+    "retryFailed": "无法重新发送小票，请重试。"
   }
 }

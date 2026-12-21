@@ -18,7 +18,8 @@ export function OrderHistoryPage() {
 
 function HistoryScreen({ orderId }: { orderId: string }) {
   const { t } = useTranslation('orderHistory');
-  const billPath = (useLocation().state as { billPath?: string } | null)?.billPath;
+  // Geçmiş, adisyondan ya da iptal listesinden açılır; geri bağlantısı geldiği yere döner.
+  const { billPath, reportPath } = (useLocation().state ?? {}) as { billPath?: string; reportPath?: string };
   const [history, setHistory] = useState<OrderHistory | null>(null);
   const [error, setError] = useState<'notFound' | 'failed' | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -43,8 +44,9 @@ function HistoryScreen({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="kasa-page">
+    <div className="kasa-page kasa-page--narrow">
       {billPath && <Link className="bill-back" to={billPath}>← {t('back')}</Link>}
+      {reportPath && <Link className="bill-back" to={reportPath}>← {t('backToReport')}</Link>}
       <h1 className="bill-title">
         {history ? t('pageTitle', { no: formatOrderNo(history.orderId) }) : t('title')}
       </h1>

@@ -2,7 +2,7 @@
 // Tutarların hepsi sunucudan gelir; ön yüz hesaplamaz (docs/CONTRACT.md Bölüm 1).
 
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { formatMoney } from '../../shared/api/format';
 import type { Bill, BillItem } from '../../shared/contract';
 import { pickLocalized } from '../../shared/i18n/localized';
@@ -13,6 +13,7 @@ import { BillOrders } from './BillOrders';
 import { BillPayments } from './BillPayments';
 import { ConnectionBadge } from './ConnectionBadge';
 import { PaymentPanel } from './PaymentPanel';
+import { PrintAlerts } from './PrintAlerts';
 import { TransferPanel } from './TransferPanel';
 import { useBill } from './useBill';
 import './kasa.css';
@@ -29,11 +30,16 @@ function BillScreen({ billId }: { billId: string }) {
   const { t } = useTranslation('kasa');
   const { user } = useAuth();
   const { bill, error, online, reload, show } = useBill(billId);
+  // Geçmiş siparişlerden açıldıysa aynı listeye dönülür.
+  const { listPath } = (useLocation().state ?? {}) as { listPath?: string };
 
   return (
     <div className="kasa-page">
-      <Link className="bill-back" to="/kasa">← {t('bill.back')}</Link>
-      <ConnectionBadge online={online} />
+      <div className="page-head">
+        <Link className="bill-back" to={listPath ?? '/kasa'}>← {t(listPath ? 'past.title' : 'bill.back')}</Link>
+        <span className="page-head__end"><ConnectionBadge online={online} /></span>
+      </div>
+      <PrintAlerts online={online} />
       {error === 'notFound' && <p className="load-error" role="alert">{t('bill.notFound')}</p>}
       {error === 'failed' && (
         <div className="load-error" role="alert">
@@ -42,17 +48,26 @@ function BillScreen({ billId }: { billId: string }) {
         </div>
       )}
       {!bill && !error && <p className="pending__note">{t('bill.loading')}</p>}
-      {bill && <BillDetails bill={bill} />}
-      {bill && user && <BillPayments bill={bill} role={user.role} onChanged={show} onStale={reload} />}
-      {bill && user && canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
-      {bill && user && canManageOrders(user.role) && <BillOrders bill={bill} onChanged={reload} />}
-      {bill && user && canTransfer(user.role) && <TransferPanel bill={bill} onTransferred={show} onStale={reload} />}
-      {bill && user && canAccess('yonetim', user.role) && <OrderHistoryLinks bill={bill} />}
+      {bill && <BillHeader bill={bill} />}
+      {bill && user && (
+        <div className="bill-layout">
+          <BillDetails bill={bill} />
+          <div className="bill-layout__side">
+            {canTakePayment(user.role) && <PaymentPanel bill={bill} onRecorded={show} onStale={reload} />}
+            <BillPayments bill={bill} role={user.role} onChanged={show} onStale={reload} />
+            {canTransfer(user.role) && <TransferPanel bill={bill} onTransferred={show} onStale={reload} />}
+          </div>
+          <div>
+            {canManageOrders(user.role) && <BillOrders bill={bill} onChanged={reload} />}
+            {canAccess('yonetim', user.role) && <OrderHistoryLinks bill={bill} />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function BillDetails({ bill }: { bill: Bill }) {
+function BillHeader({ bill }: { bill: Bill }) {
   const { t } = useTranslation('kasa');
   return (
     <>
@@ -63,21 +78,27 @@ function BillDetails({ bill }: { bill: Bill }) {
       {bill.pendingOrders.length > 0 && (
         <p className="load-error load-error--notice">{t('bill.pending', { count: bill.pendingOrders.length })}</p>
       )}
-      <section className="bill-card" aria-label={t('bill.items')}>
-        <h2>{t('bill.items')}</h2>
-        {bill.items.length === 0 && <p className="pending__note">{t('bill.noItems')}</p>}
-        <ul className="bill-lines">
-          {bill.items.map((item) => <ItemLine key={item.orderItemId} item={item} />)}
-        </ul>
-        <dl className="bill-totals">
-          <div><dt>{t('bill.total')}</dt><dd>{formatMoney(bill.total)}</dd></div>
-          <div><dt>{t('bill.paid')}</dt><dd>{formatMoney(bill.paid)}</dd></div>
-          <div className="bill-totals__remaining">
-            <dt>{t('bill.remaining')}</dt><dd>{formatMoney(bill.remaining)}</dd>
-          </div>
-        </dl>
-      </section>
     </>
+  );
+}
+
+function BillDetails({ bill }: { bill: Bill }) {
+  const { t } = useTranslation('kasa');
+  return (
+    <section className="bill-card" aria-label={t('bill.items')}>
+      <h2>{t('bill.items')}</h2>
+      {bill.items.length === 0 && <p className="pending__note">{t('bill.noItems')}</p>}
+      <ul className="bill-lines">
+        {bill.items.map((item) => <ItemLine key={item.orderItemId} item={item} />)}
+      </ul>
+      <dl className="bill-totals">
+        <div><dt>{t('bill.total')}</dt><dd>{formatMoney(bill.total)}</dd></div>
+        <div><dt>{t('bill.paid')}</dt><dd>{formatMoney(bill.paid)}</dd></div>
+        <div className="bill-totals__remaining">
+          <dt>{t('bill.remaining')}</dt><dd>{formatMoney(bill.remaining)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 

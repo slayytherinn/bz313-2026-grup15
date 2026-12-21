@@ -1,0 +1,49 @@
+{
+  "title": "Personel ve onay PIN'i",
+  "back": "Yönetim",
+  "add": "Personel ekle",
+  "username": "Kullanıcı adı",
+  "fullName": "Ad soyad",
+  "role": "Rol",
+  "password": "Parola (en az 8 karakter)",
+  "newPassword": "Yeni parola (değişmeyecekse boş bırakın)",
+  "edit": "Düzenle",
+  "save": "Kaydet",
+  "cancel": "Vazgeç",
+  "deactivate": "Hesabı kapat",
+  "activate": "Hesabı aç",
+  "inactive": "Kapalı",
+  "retry": "Tekrar dene",
+  "loading": "Personel yükleniyor…",
+  "loadFailed": "Personel yüklenemedi.",
+  "reloadFailed": "Personel yenilenemedi; güncel olmayabilir.",
+  "roles": {
+    "Manager": "Yönetici",
+    "Cashier": "Kasiyer",
+    "Waiter": "Garson",
+    "Printer": "Fiş programı"
+  },
+  "invalid": {
+    "username": "Kullanıcı adı 3–32 karakter olmalı; Türkçe karakter ve boşluk olmadan harf, rakam, nokta ve alt çizgi.",
+    "fullName": "Ad soyad yazın.",
+    "password": "Parola en az 8 karakter olmalı."
+  },
+  "pin": {
+    "title": "Onay PIN'im",
+    "about": "Kasiyer ödeme iptal ederken ya da düzeltirken bu PIN'i ister.",
+    "new": "Yeni PIN (4 rakam)",
+    "repeat": "Yeni PIN (tekrar)",
+    "save": "PIN'i kaydet",
+    "saved": "PIN kaydedildi.",
+    "format": "PIN 4 rakam olmalı.",
+    "mismatch": "İki PIN aynı değil."
+  },
+  "error": {
+    "invalid": "Bilgiler geçersiz; kontrol edip tekrar deneyin.",
+    "duplicate": "Bu kullanıcı adı kullanılıyor.",
+    "notFound": "Personel bulunamadı.",
+    "forbidden": "Personel bilgilerini değiştirme yetkiniz yok.",
+    "network": "Sunucuya ulaşılamadı. Değişiklik yapılmamış olabilir; tekrar deneyin.",
+    "failed": "Değişiklik doğrulanamadı; tekrar deneyin."
+  }
+}

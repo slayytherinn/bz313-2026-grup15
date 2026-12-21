@@ -1,4 +1,5 @@
 {
+  "allergens": "Allergens",
   "table": "Table",
   "loading": "Loading menu...",
   "tableNotFound": "Table not found.",
