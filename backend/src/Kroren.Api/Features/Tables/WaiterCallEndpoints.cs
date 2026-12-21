@@ -5,11 +5,12 @@ using Kroren.Api.Features.Auth;
 using Kroren.Api.Features.Common;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Kroren.Api.Features.Tables;
 
 public sealed record WaiterCallDto(
-    int Id,
+    int CallId,
     int TableId,
     int TableNo,
     WaiterCallStatus Status,
@@ -83,7 +84,7 @@ public static class WaiterCallEndpoints
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // Eşzamanlı ikinci istek: kısmi benzersiz indeks yakalandı, açık olanı 200 ile döndür
             db.Entry(call).State = EntityState.Detached;
