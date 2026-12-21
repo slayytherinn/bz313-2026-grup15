@@ -711,6 +711,12 @@ Paket menülerde `bundleItems` öğeleri `{ "productId", "name" (çok dilli), "q
 ```
 `isActive`: pasif masada `false` olur (Bölüm 4, madde 18); pasif masalar listede yalnızca yöneticiye gelir (Bölüm 5.4).
 
+**WaiterCall** (`POST /api/public/waiter-calls` yanıtı, `GET /api/waiter-calls` öğesi ve `POST /api/waiter-calls/{id}/close` yanıtı)
+```json
+{ "callId": 12, "tableId": 7, "tableNo": 7, "status": "Open", "createdAt": "2026-12-18T10:15:00+00:00", "closedAt": null, "closedByStaffId": null }
+```
+`callId`, `WaiterCalled` olayındaki alanla aynı adı taşır; kasa ekranı liste yanıtını ve canlı olayı aynı biçimde okur. `status`: `Open` ya da `Closed` (Bölüm 2). Kapatma uç noktasının yolundaki `{id}` bu çağrının `callId` değeridir.
+
 ---
 
 ## 6. Yetki özeti

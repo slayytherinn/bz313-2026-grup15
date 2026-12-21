@@ -30,7 +30,7 @@ public static class TablesModule
         api.MapPut("/tables/{id:int}", TableAdminEndpoints.UpdateAsync).RequireAuthorization(AuthPolicies.ManagerOnly);
         api.MapPost("/tables/{id:int}/qr", TableAdminEndpoints.RenewQrAsync).RequireAuthorization(AuthPolicies.ManagerOnly);
         api.MapGet("/tables/{id:int}/qr", TableAdminEndpoints.GetQrAsync).RequireAuthorization(AuthPolicies.ManagerOnly);
-
+        api.MapWaiterCallEndpoints();
         return api;
     }
 }
