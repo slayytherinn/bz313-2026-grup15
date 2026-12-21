@@ -431,3 +431,6 @@ FodyWeavers.xsd
 .env
 *.local.json
 frontend/dist/
+# Yüklenen ürün görselleri (klasör .gitkeep ile korunur)
+backend/src/Kroren.Api/wwwroot/images/products/*
+!backend/src/Kroren.Api/wwwroot/images/products/.gitkeep
