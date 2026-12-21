@@ -78,6 +78,10 @@
   color: var(--color-success);
 }
 
+.cart-success[role='alert'] {
+  background: var(--color-danger-soft);
+}
+
 .cart-panel [role='alert'] {
   color: var(--color-danger);
 }
