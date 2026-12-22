@@ -9,13 +9,15 @@ import { LanguageSwitcher } from '../../shared/i18n/LanguageSwitcher';
 import { AdminNav } from '../admin/AdminNav';
 import { AREA_PATHS, canAccess, type StaffArea } from './access';
 import { useAuth } from './AuthProvider';
+import { PageErrorBoundary } from './PageErrorBoundary';
 import './auth.css';
 
 export function StaffLayout({ area, children }: { area: StaffArea | null; children: ReactNode }) {
   const { t } = useTranslation('auth');
   const { user, logout } = useAuth();
   // Yönetim ana sayfası zaten bağlantı listesidir; menü diğer sayfalarda çıkar.
-  const showNav = useLocation().pathname !== AREA_PATHS.yonetim && area === 'yonetim';
+  const { pathname, search } = useLocation();
+  const showNav = pathname !== AREA_PATHS.yonetim && area === 'yonetim';
 
   return (
     <div className="staff-layout">
@@ -43,7 +45,9 @@ export function StaffLayout({ area, children }: { area: StaffArea | null; childr
       </header>
       <div className="staff-body">
         {showNav && <AdminNav />}
-        <main className="staff-main">{children}</main>
+        <main className="staff-main">
+          <PageErrorBoundary area={area} address={pathname + search}>{children}</PageErrorBoundary>
+        </main>
       </div>
     </div>
   );
