@@ -64,11 +64,10 @@
   --color-info: #1d4f91;
   --color-info-soft: #e8f0fb; /* üzerinde bilgi metni 7.1 */
 
-  /* Yazı tipleri (fonts.ts yükler). Çince karakterler bu yazı tiplerinde yok;
+  /* Yazı tipi (fonts.ts yükler). Başlık ve metin aynıdır. Çince karakterler bu yazı tipinde yok;
      cihazın kendi Çince yazı tipine (Noto Sans SC vb.) düşer. */
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', 'Noto Serif SC', serif;
-  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
-  --font-mono: 'Spline Sans Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-body: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --font-display: var(--font-body);
 
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
@@ -128,7 +127,6 @@ textarea {
 
 /* Fiyat ve sayılar: hizalı rakamlar */
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
