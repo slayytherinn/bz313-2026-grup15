@@ -17,9 +17,7 @@
     ]
   },
   "dependencies": {
-    "@fontsource/playfair-display": "^5.3.1",
-    "@fontsource/poppins": "^5.3.1",
-    "@fontsource/spline-sans-mono": "^5.3.1",
+    "@fontsource/roboto": "^5.3.1",
     "@microsoft/signalr": "^11.0.0",
     "i18next": "^27.2.11",
     "qrcode.react": "^4.2.0",
