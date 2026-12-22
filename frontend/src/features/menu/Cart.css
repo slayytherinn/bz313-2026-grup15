@@ -63,6 +63,22 @@
   margin-top: var(--space-3);
 }
 
+/* Sepete eklendiği anlaşılsın: basılınca yeşile döner. Küçülme ve parıltı theme.css'tedir. */
+.menu-add {
+  --press-color: var(--color-success);
+  transition: background-color 0.5s ease-out, var(--press-transition);
+}
+
+.menu-add:active:not(:disabled) {
+  background: var(--color-success);
+}
+
+@media (hover: hover) {
+  .menu-add:hover:not(:disabled, :active) {
+    background: var(--color-cta-hover);
+  }
+}
+
 .cart-submit:disabled,
 .menu-add:disabled,
 .cart-controls button:disabled {

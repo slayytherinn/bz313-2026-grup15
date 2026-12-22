@@ -88,6 +88,10 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgb(43 36 32 / 0.06), 0 4px 12px rgb(43 36 32 / 0.05);
+
+  /* Basılan düğmenin parıltısı ve bırakınca sönmesi. Rengi değişen düğme kendi --press-color değerini verir. */
+  --press-color: var(--color-primary);
+  --press-transition: box-shadow 0.5s ease-out, scale 0.2s ease-out;
 }
 
 *,
@@ -124,6 +128,23 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+/* Basıldığı hissedilsin: düğme hemen küçülür ve çevresi parlar, bırakınca yavaşça eski hâline gelir. */
+button {
+  transition: var(--press-transition);
+}
+
+:is(button, .button-link):active:not(:disabled) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--press-color) 35%, transparent);
+  scale: 0.96;
+  transition-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .button-link):active:not(:disabled) {
+    scale: none;
+  }
 }
 
 /* Fiyat ve sayılar: hizalı rakamlar */
