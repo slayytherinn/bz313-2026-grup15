@@ -3,7 +3,7 @@ import type { OrderRequest } from './orderApi';
 import { useCustomerOrder } from './useCustomerOrder';
 import { useAvailability } from '../products/useAvailability';
 import { Cart } from './Cart';
-import { addToCart, type CartItem } from './cartUtils';
+import { addToCart, cartKey, lineKey, removableIngredients, validRemoval, type CartItem } from './cartUtils';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalizedText } from '../../shared/i18n/localized';
@@ -26,6 +26,8 @@ export function MenuContent() {
   const [menu, setMenu] = useState<MenuResponse | null>(null);
   const [error, setError] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [choices, setChoices] = useState<Record<number, number[]>>({});
+  const [draftWarning, setDraftWarning] = useState(false);
   const [locked, setLocked] = useState(false);
   const { order, onOrderChange, changed, reconnect } = useCustomerOrder(locked);
   const revision = useAvailability(locked, { changed, reconnect });
@@ -82,8 +84,12 @@ export function MenuContent() {
           for (const item of draft.items) {
             const product = products.find((p) => p.id === item.productId);
             if (!product?.isAvailable || !Number.isInteger(item.quantity)) continue;
+            if (!validRemoval(product, item.removedIngredientIds)) {
+              setDraftWarning(true);
+              continue;
+            }
             for (let i = 0; i < Math.min(item.quantity, 20); i++) {
-              restored = addToCart(restored, product);
+              restored = addToCart(restored, product, item.removedIngredientIds);
             }
           }
           setCart(restored);
@@ -123,7 +129,10 @@ export function MenuContent() {
     .filter((product) => product.isFeatured);
 
   function renderProduct(product: MenuProduct) {
-    const item = cart.find((row) => row.product.id === product.id);
+    const ingredients = removableIngredients(product);
+    const ids = ingredients.filter(i => choices[product.id]?.includes(i.id)).map(i => i.id);
+    const key = lineKey(product.id, ids);
+    const item = cart.find(row => cartKey(row) === key);
     const atLimit = item ? item.quantity >= 20 : cart.length >= 30;
     return (
       <article key={product.id} className="menu-card">
@@ -161,12 +170,29 @@ export function MenuContent() {
             {t('soldOut')}
           </span>
         )}
+        {ingredients.length > 0 && (
+          <fieldset className="menu-ingredients" disabled={locked || !product.isAvailable}>
+            <legend>{t('omitIngredients')}</legend>
+            {ingredients.map(i => (
+              <label key={i.id}>
+                <input type="checkbox" checked={ids.includes(i.id)} onChange={event => {
+                  const next = event.target.checked ? [...ids, i.id] : ids.filter(id => id !== i.id);
+                  setChoices(prev => ({ ...prev, [product.id]: next }));
+                }} />
+                {localized(i.name)}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <button
           type="button"
           className="menu-add"
           disabled={!product.isAvailable || locked || atLimit}
           aria-label={t('addProduct', { name: localized(product.name) })}
-          onClick={() => setCart((prev) => addToCart(prev, product))}
+          onClick={() => {
+            setCart(prev => addToCart(prev, product, ids));
+            setChoices(prev => ({ ...prev, [product.id]: [] }));
+          }}
         >
           {t('addToCart')}
         </button>
@@ -197,6 +223,7 @@ export function MenuContent() {
           </div>
         </section>
       ))}
+      {draftWarning && !order && <p role="alert">{t('draftIngredientError')}</p>}
       <Cart
         order={order}
         onOrderChange={onOrderChange}

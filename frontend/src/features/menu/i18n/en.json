@@ -1,5 +1,8 @@
 {
   "allergens": "Allergens",
+  "omitIngredients": "Ingredients to leave out",
+  "omitted": "Without: {{names}}",
+  "draftIngredientError": "Some items could not be restored because their ingredients changed. Please select them again.",
   "table": "Table",
   "loading": "Loading menu...",
   "tableNotFound": "Table not found.",
