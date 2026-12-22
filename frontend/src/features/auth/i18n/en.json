@@ -26,6 +26,11 @@
     "Waiter": "Waiter",
     "Printer": "Receipt printer"
   },
+  "pageError": {
+    "title": "This page could not be shown.",
+    "message": "Something went wrong. Try again or go to another page.",
+    "retry": "Try again"
+  },
   "denied": {
     "title": "No access",
     "message": "You don't have permission to open this screen.",

@@ -26,6 +26,11 @@
     "Waiter": "Garson",
     "Printer": "Fiş programı"
   },
+  "pageError": {
+    "title": "Bu sayfa gösterilemedi.",
+    "message": "Beklenmeyen bir hata oluştu. Tekrar deneyin ya da başka bir sayfaya geçin.",
+    "retry": "Tekrar dene"
+  },
   "denied": {
     "title": "Erişim yok",
     "message": "Bu ekrana erişim yetkiniz yok.",

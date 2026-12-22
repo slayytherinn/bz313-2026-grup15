@@ -26,6 +26,11 @@
     "Waiter": "服务员",
     "Printer": "小票打印程序"
   },
+  "pageError": {
+    "title": "无法显示此页面。",
+    "message": "发生意外错误。请重试或前往其他页面。",
+    "retry": "重试"
+  },
   "denied": {
     "title": "无权访问",
     "message": "您无权访问此页面。",
