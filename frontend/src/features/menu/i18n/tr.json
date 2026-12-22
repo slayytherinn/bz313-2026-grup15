@@ -1,5 +1,8 @@
 {
   "allergens": "Alerjenler",
+  "omitIngredients": "Çıkarmak istediğiniz malzemeler",
+  "omitted": "Çıkarılacaklar: {{names}}",
+  "draftIngredientError": "Malzeme seçenekleri değişen ürünler geri yüklenemedi. Lütfen yeniden seçin.",
   "table": "Masa",
   "loading": "Menü yükleniyor...",
   "tableNotFound": "Masa bulunamadı.",

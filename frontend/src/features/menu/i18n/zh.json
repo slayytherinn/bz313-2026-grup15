@@ -1,5 +1,8 @@
 {
   "allergens": "过敏原",
+  "omitIngredients": "请选择不需要的配料",
+  "omitted": "不要：{{names}}",
+  "draftIngredientError": "部分商品的配料已更改，无法恢复。请重新选择。",
   "table": "餐桌",
   "loading": "菜单加载中...",
   "tableNotFound": "未找到餐桌。",

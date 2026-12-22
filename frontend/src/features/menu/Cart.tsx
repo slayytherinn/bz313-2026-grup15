@@ -7,6 +7,9 @@ import { formatMoney, formatOrderNo } from '../../shared/api/format';
 import { pickLocalized } from '../../shared/i18n/localized';
 import {
   addToCart,
+  cartKey,
+  removableIngredients,
+  validRemoval,
   decreaseQuantity,
   removeFromCart,
   cartTotal,
@@ -69,6 +72,11 @@ export function Cart({
       return;
     }
 
+    if (!keyRef.current && cart.some(item => !validRemoval(item.product, item.removedIngredientIds))) {
+      setError('ingredientError');
+      return;
+    }
+
     onOrderChange?.();
     const key = keyRef.current ?? newIdempotencyKey();
     keyRef.current = key;
@@ -78,10 +86,10 @@ export function Cart({
     setLocked(true);
 
     const request: OrderRequest = {
-      items: cart.map(({ product, quantity }) => ({
+      items: cart.map(({ product, quantity, removedIngredientIds = [] }) => ({
         productId: product.id,
         quantity,
-        removedIngredientIds: [],
+        removedIngredientIds,
       })),
       customerNote: note.trim(),
     };
@@ -116,11 +124,19 @@ export function Cart({
       <h2>{t('cart')}</h2>
 
       {cart.map((item) => {
-        const name = pickLocalized(item.product.name, i18n.language);
+        const { product, removedIngredientIds: ids } = item;
+        const title = pickLocalized(product.name, i18n.language);
+        const removed = removableIngredients(product).filter(i => ids?.includes(i.id))
+          .map(i => pickLocalized(i.name, i18n.language));
+        const invalid = !validRemoval(product, ids);
+        const detail = invalid ? t('ingredientError') : removed.length
+          ? t('omitted', { names: removed.join(', ') }) : '';
+        const name = detail ? title + ' · ' + detail : title;
         return (
-          <div className="cart-item" key={item.product.id}>
+          <div className="cart-item" key={cartKey(item)}>
             <div>
-              <strong>{name}</strong>
+              <strong>{title}</strong>
+              {detail && <p>{detail}</p>}
               {!item.product.isAvailable && <p>{t('productUnavailable')}</p>}
               <p>{formatMoney(item.product.price * item.quantity)}</p>
             </div>
@@ -129,16 +145,16 @@ export function Cart({
                 type="button"
                 disabled={locked}
                 aria-label={t('decrease', { name })}
-                onClick={() => setCart((prev) => decreaseQuantity(prev, item.product.id))}
+                onClick={() => setCart(prev => decreaseQuantity(prev, product.id, ids))}
               >
                 −
               </button>
               <span>{item.quantity}</span>
               <button
                 type="button"
-                disabled={locked || !item.product.isAvailable || item.quantity >= 20}
+                disabled={locked || invalid || !product.isAvailable || item.quantity >= 20}
                 aria-label={t('increase', { name })}
-                onClick={() => setCart((prev) => addToCart(prev, item.product))}
+                onClick={() => setCart(prev => addToCart(prev, product, ids))}
               >
                 +
               </button>
@@ -146,7 +162,7 @@ export function Cart({
                 type="button"
                 disabled={locked}
                 aria-label={t('remove', { name })}
-                onClick={() => setCart((prev) => removeFromCart(prev, item.product.id))}
+                onClick={() => setCart(prev => removeFromCart(prev, product.id, ids))}
               >
                 {t('removeButton')}
               </button>

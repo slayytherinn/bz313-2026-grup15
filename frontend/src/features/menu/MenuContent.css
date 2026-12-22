@@ -36,6 +36,24 @@
   box-shadow: var(--shadow-card);
 }
 
+.menu-ingredients {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.menu-ingredients label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.menu-ingredients input { width: 18px; height: 18px; accent-color: var(--color-primary); }
+.menu-ingredients, .cart-item { overflow-wrap: anywhere; }
+
 .menu-card img {
   width: 100%;
   aspect-ratio: 4 / 3;
