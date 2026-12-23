@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
 using Kroren.Api.Features.Auth;
@@ -25,7 +26,12 @@ public sealed record DailyReportDto(
     decimal GrandTotal,
     OrderCountsDto OrderCounts,
     ProductSaleDto? TopProduct,
-    List<ProductSaleDto> Products);
+    List<ProductSaleDto> Products)
+{
+    public bool IsClosed { get; init; }
+    public DateTime? ClosedAt { get; init; }
+    public StaffRefDto? ClosedBy { get; init; }
+}
 
 public sealed record CancelledItemDto(string Name, int Quantity, decimal UnitPrice);
 public sealed record CancelledOrderDto(
@@ -60,14 +66,19 @@ public static class ReportEndpoints
 
     private static async Task<IResult> GetDailyAsync(string? date, AppDbContext db, TimeProvider time, CancellationToken ct)
     {
-        var day = BusinessDay.Of(time.GetUtcNow());
+        var today = BusinessDay.Of(time.GetUtcNow());
+        var day = today;
         if (!string.IsNullOrWhiteSpace(date) && !TryParseDate(date, out day))
             return InvalidDate();
+        if (day > today)
+            return FutureDate();
 
         // Kapatılmış günün raporu değişmez: kayıtlı hâli döner.
-        var closed = await db.Set<DailyReport>().AsNoTracking().FirstOrDefaultAsync(r => r.BusinessDate == day, ct);
+        var closed = await db.Set<DailyReport>().AsNoTracking()
+            .Include(r => r.ClosedBy)
+            .FirstOrDefaultAsync(r => r.BusinessDate == day, ct);
         if (closed is not null)
-            return Results.Ok(closed.Payload.RootElement.Clone());
+            return Results.Ok(ClosedReport(closed, closed.ClosedBy));
 
         return Results.Ok(await BuildDailyAsync(db, day, ct));
     }
@@ -199,9 +210,19 @@ public static class ReportEndpoints
     {
         if (!TryParseDate(date, out var day))
             return InvalidDate();
+        var today = BusinessDay.Of(time.GetUtcNow());
+        if (day > today)
+            return FutureDate();
 
         if (await db.Set<DailyReport>().AnyAsync(r => r.BusinessDate == day, ct))
             return AlreadyClosed(day);
+
+        // Bugün, iş günü bitmeden kapatılıyor: açık iş kalmamalı (madde 44).
+        if (day == today
+            && (await db.Set<Bill>().AnyAsync(b => b.Status == BillStatus.Open, ct)
+                || await db.Set<Order>().AnyAsync(o => o.Status == OrderStatus.PendingApproval, ct)))
+            return ApiProblems.Create(409, ErrorCodes.DayHasOpenBills, "Gün kapatılamadı.",
+                detail: "Açık adisyon ya da onay bekleyen sipariş var.");
 
         var report = await BuildDailyAsync(db, day, ct);
         var entity = new DailyReport
@@ -223,7 +244,18 @@ public static class ReportEndpoints
             return AlreadyClosed(day);
         }
 
-        return Results.Created($"/api/reports/daily?date={day:yyyy-MM-dd}", entity.Payload.RootElement.Clone());
+        var closedBy = await db.Set<Staff>().AsNoTracking().SingleAsync(s => s.Id == entity.ClosedByStaffId, ct);
+        return Results.Created($"/api/reports/daily?date={day:yyyy-MM-dd}", ClosedReport(entity, closedBy));
+    }
+
+    /// <summary>Kayıtlı rapora kapatma bilgilerini ekler; eski kayıtlarda da bu alanlar gelir.</summary>
+    private static JsonObject ClosedReport(DailyReport entity, Staff closedBy)
+    {
+        var report = JsonObject.Create(entity.Payload.RootElement.Clone())!;
+        report["isClosed"] = true;
+        report["closedAt"] = entity.ClosedAt.UtcDateTime;
+        report["closedBy"] = JsonSerializer.SerializeToNode(new StaffRefDto(closedBy.Id, closedBy.FullName), JsonOptions);
+        return report;
     }
 
     /// <summary>Raporu canlı veriden hesaplar (madde 44–46).</summary>

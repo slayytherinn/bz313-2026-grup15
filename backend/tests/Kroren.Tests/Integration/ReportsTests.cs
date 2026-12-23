@@ -84,7 +84,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     [Trait("Hikaye", "H15"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
     public async Task Daily_WithoutToken_Returns401()
     {
-        var response = await factory.CreateClient().GetAsync("/api/reports/daily?date=2031-03-10");
+        var response = await factory.CreateClient().GetAsync("/api/reports/daily?date=2020-03-10");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -95,7 +95,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     {
         var cashier = await StaffAsync(StaffRole.Cashier);
 
-        var response = await cashier.GetAsync("/api/reports/daily?date=2031-03-10");
+        var response = await cashier.GetAsync("/api/reports/daily?date=2020-03-10");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -123,17 +123,17 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
         var manager = await StaffAsync(StaffRole.Manager);
 
         // Ne zaman
-        var report = await GetJsonOkAsync(manager, "/api/reports/daily?date=2031-03-10");
+        var report = await GetJsonOkAsync(manager, "/api/reports/daily?date=2020-03-10");
 
         // O zaman
-        Assert.Equal("2031-03-10", report.GetProperty("date").GetString());
+        Assert.Equal("2020-03-10", report.GetProperty("date").GetString());
         Assert.Equal(0.00m, report.GetProperty("cashTotal").GetDecimal());
         Assert.Equal(0.00m, report.GetProperty("cardTotal").GetDecimal());
         Assert.Equal(0.00m, report.GetProperty("grandTotal").GetDecimal());
         Assert.Equal(JsonValueKind.Null, report.GetProperty("topProduct").ValueKind);
         Assert.Equal(0, report.GetProperty("products").GetArrayLength());
-        Assert.Equal(new DateTimeOffset(2031, 3, 10, 2, 0, 0, TimeSpan.Zero), report.GetProperty("businessDay").GetProperty("start").GetDateTimeOffset());
-        Assert.Equal(new DateTimeOffset(2031, 3, 11, 2, 0, 0, TimeSpan.Zero), report.GetProperty("businessDay").GetProperty("end").GetDateTimeOffset());
+        Assert.Equal(new DateTimeOffset(2020, 3, 10, 2, 0, 0, TimeSpan.Zero), report.GetProperty("businessDay").GetProperty("start").GetDateTimeOffset());
+        Assert.Equal(new DateTimeOffset(2020, 3, 11, 2, 0, 0, TimeSpan.Zero), report.GetProperty("businessDay").GetProperty("end").GetDateTimeOffset());
     }
 
     [Fact(DisplayName = "H15 · Onaylanan sipariş ve kaydedilen ödemeler rapora girer (nakit + kart = genel toplam)")]
@@ -166,18 +166,35 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     [Trait("Hikaye", "H15"), Trait("Kural", "B4-M44"), Trait("Tur", "Entegrasyon")]
     public async Task Daily_PaymentsAtBoundary_FallOnCorrectDay()
     {
-        // Verilen: 11 Mayıs 2032 04.59 İstanbul = 01.59Z, 05.00 İstanbul = 02.00Z
+        // Verilen: 11 Mayıs 2020 04.59 İstanbul = 01.59Z, 05.00 İstanbul = 02.00Z
         var manager = await StaffAsync(StaffRole.Manager);
-        await AddCashPaymentAsync(new DateTimeOffset(2032, 5, 11, 1, 59, 0, TimeSpan.Zero), 10.00m);
-        await AddCashPaymentAsync(new DateTimeOffset(2032, 5, 11, 2, 0, 0, TimeSpan.Zero), 20.00m);
+        await AddCashPaymentAsync(new DateTimeOffset(2020, 5, 11, 1, 59, 0, TimeSpan.Zero), 10.00m);
+        await AddCashPaymentAsync(new DateTimeOffset(2020, 5, 11, 2, 0, 0, TimeSpan.Zero), 20.00m);
 
         // Ne zaman
-        var previous = await GetJsonOkAsync(manager, "/api/reports/daily?date=2032-05-10");
-        var next = await GetJsonOkAsync(manager, "/api/reports/daily?date=2032-05-11");
+        var previous = await GetJsonOkAsync(manager, "/api/reports/daily?date=2020-05-10");
+        var next = await GetJsonOkAsync(manager, "/api/reports/daily?date=2020-05-11");
 
         // O zaman
         Assert.Equal(10.00m, previous.GetProperty("cashTotal").GetDecimal());
         Assert.Equal(20.00m, next.GetProperty("cashTotal").GetDecimal());
+    }
+
+    [Fact(DisplayName = "H15 · Gün sonu raporu ve günü kapatma: ileri tarih 400 VALIDATION_FAILED")]
+    [Trait("Hikaye", "H15"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
+    public async Task DailyAndClose_FutureDate_Returns400()
+    {
+        var manager = await StaffAsync(StaffRole.Manager);
+        var tomorrow = $"{Today().AddDays(1):yyyy-MM-dd}";
+
+        var get = await manager.GetAsync($"/api/reports/daily?date={tomorrow}");
+        var close = await manager.PostAsync($"/api/reports/daily/{tomorrow}/close", null);
+
+        foreach (var response in new[] { get, close })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+        }
     }
 
     // ---- GET /api/reports/cancellations ----
@@ -186,7 +203,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     [Trait("Hikaye", "H15"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
     public async Task Cancellations_WithoutToken_Returns401()
     {
-        var response = await factory.CreateClient().GetAsync("/api/reports/cancellations?date=2031-03-10");
+        var response = await factory.CreateClient().GetAsync("/api/reports/cancellations?date=2020-03-10");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -197,7 +214,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     {
         var cashier = await StaffAsync(StaffRole.Cashier);
 
-        var response = await cashier.GetAsync("/api/reports/cancellations?date=2031-03-10");
+        var response = await cashier.GetAsync("/api/reports/cancellations?date=2020-03-10");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -356,7 +373,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     [Trait("Hikaye", "H15"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
     public async Task Close_WithoutToken_Returns401()
     {
-        var response = await factory.CreateClient().PostAsync("/api/reports/daily/2031-04-01/close", null);
+        var response = await factory.CreateClient().PostAsync("/api/reports/daily/2020-04-01/close", null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -367,7 +384,7 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     {
         var cashier = await StaffAsync(StaffRole.Cashier);
 
-        var response = await cashier.PostAsync("/api/reports/daily/2031-04-01/close", null);
+        var response = await cashier.PostAsync("/api/reports/daily/2020-04-01/close", null);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -392,19 +409,19 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
         var manager = await StaffAsync(StaffRole.Manager);
 
         // Ne zaman
-        var response = await manager.PostAsync("/api/reports/daily/2031-04-02/close", null);
+        var response = await manager.PostAsync("/api/reports/daily/2020-04-02/close", null);
 
         // O zaman
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await ReadJsonAsync(response);
-        Assert.Equal("2031-04-02", created.GetProperty("date").GetString());
+        Assert.Equal("2020-04-02", created.GetProperty("date").GetString());
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var saved = await db.Set<DailyReport>().AsNoTracking().SingleAsync(r => r.BusinessDate == new DateOnly(2031, 4, 2));
+        var saved = await db.Set<DailyReport>().AsNoTracking().SingleAsync(r => r.BusinessDate == new DateOnly(2020, 4, 2));
         Assert.Equal(created.GetProperty("grandTotal").GetDecimal(), saved.Payload.RootElement.GetProperty("grandTotal").GetDecimal());
 
-        var get = await GetJsonOkAsync(manager, "/api/reports/daily?date=2031-04-02");
+        var get = await GetJsonOkAsync(manager, "/api/reports/daily?date=2020-04-02");
         Assert.Equal(created.GetProperty("grandTotal").GetDecimal(), get.GetProperty("grandTotal").GetDecimal());
     }
 
@@ -414,10 +431,10 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
     {
         // Verilen
         var manager = await StaffAsync(StaffRole.Manager);
-        Assert.Equal(HttpStatusCode.Created, (await manager.PostAsync("/api/reports/daily/2031-04-03/close", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await manager.PostAsync("/api/reports/daily/2020-04-03/close", null)).StatusCode);
 
         // Ne zaman
-        var second = await manager.PostAsync("/api/reports/daily/2031-04-03/close", null);
+        var second = await manager.PostAsync("/api/reports/daily/2020-04-03/close", null);
 
         // O zaman
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
@@ -425,6 +442,6 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Equal(1, await db.Set<DailyReport>().CountAsync(r => r.BusinessDate == new DateOnly(2031, 4, 3)));
+        Assert.Equal(1, await db.Set<DailyReport>().CountAsync(r => r.BusinessDate == new DateOnly(2020, 4, 3)));
     }
 }
