@@ -120,9 +120,10 @@ export function MenuContent() {
   if (error) return <p role="alert">{t(error)}</p>;
   if (!menu) return <p role="status">{t('loading')}</p>;
 
-  const categories = [...menu.categories].sort(
-    (a, b) => a.sortOrder - b.sortOrder
-  );
+  // Ürünü olmayan kategori gösterilmez; tükenen ürünler listede kalır, kategorileri görünür.
+  const categories = menu.categories
+    .filter((category) => category.products.length > 0)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const featured = categories
     .flatMap((category) => category.products)
