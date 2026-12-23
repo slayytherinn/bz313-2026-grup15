@@ -214,13 +214,25 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
         Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact(DisplayName = "H16 · İptal raporu: ileri tarih 400 VALIDATION_FAILED")]
+    [Trait("Hikaye", "H16"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
+    public async Task Cancellations_FutureDate_Returns400()
+    {
+        var manager = await StaffAsync(StaffRole.Manager);
+
+        var response = await manager.GetAsync($"/api/reports/cancellations?date={Today().AddDays(1):yyyy-MM-dd}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
     [Fact(DisplayName = "H15 · İptal edilen sipariş yoksa iptal raporu boş listeler döner")]
     [Trait("Hikaye", "H15"), Trait("Kural", "B4-M45"), Trait("Tur", "Entegrasyon")]
     public async Task Cancellations_EmptyDay_ReturnsEmptyLists()
     {
         var manager = await StaffAsync(StaffRole.Manager);
 
-        var report = await GetJsonOkAsync(manager, "/api/reports/cancellations?date=2031-03-10");
+        var report = await GetJsonOkAsync(manager, "/api/reports/cancellations?date=2020-03-10");
 
         Assert.Equal(0, report.GetProperty("orders").GetArrayLength());
         Assert.Equal(0, report.GetProperty("payments").GetArrayLength());
@@ -242,6 +254,100 @@ public class ReportsTests(KrorenApiFactory factory) : IClassFixture<KrorenApiFac
         // O zaman
         var ids = report.GetProperty("orders").EnumerateArray().Select(o => o.GetProperty("orderId").GetInt32());
         Assert.Contains(orderId, ids);
+    }
+
+    private static string[] Names(JsonElement element) =>
+        element.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+
+    private static string[] Sorted(params string[] names) => names.Order(StringComparer.Ordinal).ToArray();
+
+    [Fact(DisplayName = "H16 · İptal raporu: bütün alanlar sözleşmedeki adlarla gelir")]
+    [Trait("Hikaye", "H16"), Trait("Kural", "B5-4"), Trait("Tur", "Entegrasyon")]
+    public async Task Cancellations_ReturnsContractShape()
+    {
+        // Verilen: biri iptal edilen sipariş, biri iptal edilen ödeme
+        var manager = await StaffAsync(StaffRole.Manager);
+        var (orderId, _) = await SubmitAndApproveAsync(manager);
+        var cancelOrder = await manager.PostAsJsonAsync($"/api/orders/{orderId}/cancel", new { reason = "Müşteri vazgeçti." });
+        Assert.Equal(HttpStatusCode.OK, cancelOrder.StatusCode);
+        var (_, billId) = await SubmitAndApproveAsync(manager);
+        await PayAsync(manager, billId, "Cash", 10.00m);
+        var paymentId = await LastPaymentIdAsync(billId);
+        var cancelPayment = await manager.PostAsJsonAsync($"/api/payments/{paymentId}/cancel", new { reason = "Yanlışlıkla girildi." });
+        Assert.Equal(HttpStatusCode.OK, cancelPayment.StatusCode);
+
+        // Ne zaman
+        var report = await GetJsonOkAsync(manager, $"/api/reports/cancellations?date={Today():yyyy-MM-dd}");
+
+        // O zaman
+        Assert.Equal(Sorted("date", "businessDay", "orders", "payments", "totals"), Names(report));
+        Assert.Equal(
+            Sorted("orderCount", "orderAmount", "paymentCount", "paymentAmount", "correctionCount", "correctionAmount"),
+            Names(report.GetProperty("totals")));
+
+        var order = report.GetProperty("orders").EnumerateArray().Single(o => o.GetProperty("orderId").GetInt32() == orderId);
+        Assert.Equal(
+            Sorted("orderId", "billId", "tableNo", "amount", "createdAt", "cancelledAt", "cancelledBy", "reason", "items"),
+            Names(order));
+        Assert.Equal(Sorted("id", "fullName"), Names(order.GetProperty("cancelledBy")));
+        Assert.Equal(215.00m, order.GetProperty("amount").GetDecimal());
+        Assert.Equal("Müşteri vazgeçti.", order.GetProperty("reason").GetString());
+        var items = order.GetProperty("items").EnumerateArray().ToList();
+        Assert.All(items, i => Assert.Equal(Sorted("name", "quantity", "unitPrice"), Names(i)));
+        Assert.Equal(215.00m, items.Sum(i => i.GetProperty("quantity").GetInt32() * i.GetProperty("unitPrice").GetDecimal()));
+
+        var payment = report.GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("paymentId").GetInt32() == paymentId);
+        Assert.Equal(
+            Sorted("paymentId", "billId", "tableNo", "method", "amount", "recordedAt", "recordedBy", "cancelledAt",
+                "cancelledBy", "cancelApprovedBy", "cancelReason", "correctedByPaymentIds"),
+            Names(payment));
+        foreach (var name in new[] { "recordedBy", "cancelledBy", "cancelApprovedBy" })
+            Assert.Equal(Sorted("id", "fullName"), Names(payment.GetProperty(name)));
+        Assert.Equal(0, payment.GetProperty("correctedByPaymentIds").GetArrayLength());
+    }
+
+    [Fact(DisplayName = "H16 · İptal raporu: düz iptal ve düzeltme toplamlara ayrı girer")]
+    [Trait("Hikaye", "H16"), Trait("Kural", "B4-M37"), Trait("Tur", "Entegrasyon")]
+    public async Task Cancellations_TotalsSeparateCorrections()
+    {
+        // Verilen
+        var manager = await StaffAsync(StaffRole.Manager);
+        var url = $"/api/reports/cancellations?date={Today():yyyy-MM-dd}";
+        var before = (await GetJsonOkAsync(manager, url)).GetProperty("totals");
+        var (_, billId) = await SubmitAndApproveAsync(manager);
+        await PayAsync(manager, billId, "Cash", 10.00m);
+        var cancelledId = await LastPaymentIdAsync(billId);
+        await PayAsync(manager, billId, "Cash", 100.00m);
+        var correctedId = await LastPaymentIdAsync(billId);
+
+        // Ne zaman: biri düz iptal edilir, diğeri karta düzeltilir
+        var cancel = await manager.PostAsJsonAsync($"/api/payments/{cancelledId}/cancel", new { reason = "Yanlışlıkla girildi." });
+        Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/payments/{correctedId}/correct")
+        {
+            Content = JsonContent.Create(new { reason = "Kartla ödendi.", payments = new[] { new { method = "Card", amount = 100.00m } } }),
+        };
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.OK, (await manager.SendAsync(request)).StatusCode);
+        var newId = await LastPaymentIdAsync(billId);
+        var report = await GetJsonOkAsync(manager, url);
+
+        // O zaman
+        var after = report.GetProperty("totals");
+        decimal Diff(string name) => after.GetProperty(name).GetDecimal() - before.GetProperty(name).GetDecimal();
+        Assert.Equal(1m, Diff("paymentCount"));
+        Assert.Equal(10.00m, Diff("paymentAmount"));
+        Assert.Equal(1m, Diff("correctionCount"));
+        Assert.Equal(100.00m, Diff("correctionAmount"));
+        var corrected = report.GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("paymentId").GetInt32() == correctedId);
+        Assert.Equal([newId], corrected.GetProperty("correctedByPaymentIds").EnumerateArray().Select(i => i.GetInt32()));
+    }
+
+    private async Task<int> LastPaymentIdAsync(int billId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Payments.Where(p => p.BillId == billId).MaxAsync(p => p.Id);
     }
 
     // ---- POST /api/reports/daily/{date}/close ----
