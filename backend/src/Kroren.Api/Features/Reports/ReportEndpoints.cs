@@ -5,6 +5,7 @@ using Kroren.Api.Data;
 using Kroren.Api.Data.Entities;
 using Kroren.Api.Features.Auth;
 using Kroren.Api.Features.Common;
+using Kroren.Api.Features.Orders;
 using Kroren.Api.Shared.Contract;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -26,11 +27,19 @@ public sealed record DailyReportDto(
     ProductSaleDto? TopProduct,
     List<ProductSaleDto> Products);
 
-public sealed record CancelledOrderDto(int OrderId, int? BillId, DateTime CancelledAt, int? CancelledByStaffId);
+public sealed record CancelledItemDto(string Name, int Quantity, decimal UnitPrice);
+public sealed record CancelledOrderDto(
+    int OrderId, int BillId, int TableNo, decimal Amount, DateTime CreatedAt, DateTime CancelledAt,
+    StaffRefDto? CancelledBy, string? Reason, List<CancelledItemDto> Items);
 public sealed record CancelledPaymentDto(
-    int PaymentId, int? BillId, string Method, decimal Amount, DateTime CancelledAt, int? CancelledByStaffId, string? Reason);
+    int PaymentId, int BillId, int TableNo, string Method, decimal Amount, DateTime RecordedAt, StaffRefDto RecordedBy,
+    DateTime CancelledAt, StaffRefDto CancelledBy, StaffRefDto CancelApprovedBy, string CancelReason,
+    List<int> CorrectedByPaymentIds);
+public sealed record CancellationTotalsDto(
+    int OrderCount, decimal OrderAmount, int PaymentCount, decimal PaymentAmount, int CorrectionCount, decimal CorrectionAmount);
 public sealed record CancellationsReportDto(
-    string Date, BusinessDayRangeDto BusinessDay, List<CancelledOrderDto> Orders, List<CancelledPaymentDto> Payments);
+    string Date, BusinessDayRangeDto BusinessDay, List<CancelledOrderDto> Orders, List<CancelledPaymentDto> Payments,
+    CancellationTotalsDto Totals);
 
 /// <summary>
 /// Gün sonu raporu, iptal raporu ve günü kapatma (yalnızca Manager; CONTRACT Bölüm 5.4, madde 44–46).
@@ -65,32 +74,124 @@ public static class ReportEndpoints
 
     private static async Task<IResult> GetCancellationsAsync(string? date, AppDbContext db, TimeProvider time, CancellationToken ct)
     {
-        var day = BusinessDay.Of(time.GetUtcNow());
+        var today = BusinessDay.Of(time.GetUtcNow());
+        var day = today;
         if (!string.IsNullOrWhiteSpace(date) && !TryParseDate(date, out day))
             return InvalidDate();
+        if (day > today)
+            return FutureDate();
 
         var (start, end) = BusinessDay.Range(day);
 
-        var orders = await db.Set<Order>().AsNoTracking()
-            .Where(o => o.Status == OrderStatus.Cancelled && o.CancelledAt >= start && o.CancelledAt < end)
-            .OrderBy(o => o.CancelledAt)
-            .Select(o => new { o.Id, o.BillId, o.CancelledAt, o.CancelledByStaffId })
-            .ToListAsync(ct);
+        var orders = await BuildCancelledOrdersAsync(db, start, end, ct);
+        var payments = await BuildCancelledPaymentsAsync(db, start, end, ct);
 
-        var payments = await db.Set<Payment>().AsNoTracking()
-            .Where(p => p.CancelledAt >= start && p.CancelledAt < end)
-            .OrderBy(p => p.CancelledAt)
-            .Select(p => new { p.Id, p.BillId, p.Method, p.Amount, p.CancelledAt, p.CancelledByStaffId, p.CancelReason })
-            .ToListAsync(ct);
+        // Düzeltmeyle iptal edilen ödeme kasadan para eksiltmez; düz iptalden ayrı sayılır.
+        var plain = payments.Where(p => p.CorrectedByPaymentIds.Count == 0).ToList();
+        var corrected = payments.Where(p => p.CorrectedByPaymentIds.Count > 0).ToList();
 
         var report = new CancellationsReportDto(
             day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             new BusinessDayRangeDto(start.UtcDateTime, end.UtcDateTime),
-            orders.Select(o => new CancelledOrderDto(o.Id, o.BillId, o.CancelledAt!.Value.UtcDateTime, o.CancelledByStaffId)).ToList(),
-            payments.Select(p => new CancelledPaymentDto(
-                p.Id, p.BillId, p.Method.ToString(), p.Amount, p.CancelledAt!.Value.UtcDateTime, p.CancelledByStaffId, p.CancelReason)).ToList());
+            orders,
+            payments,
+            new CancellationTotalsDto(
+                orders.Count, orders.Sum(o => o.Amount),
+                plain.Count, plain.Sum(p => p.Amount),
+                corrected.Count, corrected.Sum(p => p.Amount)));
 
         return Results.Ok(report);
+    }
+
+    /// <summary>İptal edilen siparişler; tutar, neden ve ürünler OrderCancelled kaydından gelir.</summary>
+    private static async Task<List<CancelledOrderDto>> BuildCancelledOrdersAsync(
+        AppDbContext db, DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
+    {
+        var orders = await db.Set<Order>().AsNoTracking()
+            .Where(o => o.Status == OrderStatus.Cancelled && o.CancelledAt >= start && o.CancelledAt < end)
+            .OrderBy(o => o.CancelledAt).ThenBy(o => o.Id)
+            .Select(o => new
+            {
+                o.Id,
+                o.BillId,
+                TableNo = o.Bill.Table.No,
+                o.CreatedAt,
+                o.CancelledAt,
+                CancelledBy = o.CancelledBy == null ? null : new StaffRefDto(o.CancelledBy.Id, o.CancelledBy.FullName),
+            })
+            .ToListAsync(ct);
+
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var logs = await db.Set<AuditLog>().AsNoTracking()
+            .Where(l => l.EntityType == nameof(Order) && orderIds.Contains(l.EntityId) && l.Action == AuditAction.OrderCancelled)
+            .OrderBy(l => l.At).ThenBy(l => l.Id)
+            .ToListAsync(ct);
+        // Siparişi Cancelled yapan, son iptal kaydıdır.
+        var lastLogs = logs.GroupBy(l => l.EntityId).ToDictionary(g => g.Key, g => g.Last());
+
+        var unitPrices = await db.Set<OrderItem>().AsNoTracking()
+            .Where(i => orderIds.Contains(i.OrderId))
+            .ToDictionaryAsync(i => i.Id, i => i.UnitPrice, ct);
+
+        return orders.Select(o =>
+        {
+            var log = lastLogs.GetValueOrDefault(o.Id);
+            return new CancelledOrderDto(
+                o.Id, o.BillId, o.TableNo,
+                -OrderHistoryText.AmountChange(log?.NewValue),
+                o.CreatedAt.UtcDateTime, o.CancelledAt!.Value.UtcDateTime,
+                o.CancelledBy, log?.Note,
+                CancelledItems(log?.NewValue, unitPrices));
+        }).ToList();
+    }
+
+    private static List<CancelledItemDto> CancelledItems(JsonDocument? newValue, Dictionary<int, decimal> unitPrices)
+    {
+        if (newValue is null || !newValue.RootElement.TryGetProperty("items", out var items))
+            return [];
+
+        return items.EnumerateArray()
+            .Select(i => new CancelledItemDto(
+                i.GetProperty("name").GetString()!,
+                i.GetProperty("quantity").GetInt32(),
+                unitPrices[i.GetProperty("orderItemId").GetInt32()]))
+            .ToList();
+    }
+
+    private static async Task<List<CancelledPaymentDto>> BuildCancelledPaymentsAsync(
+        AppDbContext db, DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
+    {
+        var payments = await db.Set<Payment>().AsNoTracking()
+            .Where(p => p.CancelledAt >= start && p.CancelledAt < end)
+            .OrderBy(p => p.CancelledAt).ThenBy(p => p.Id)
+            .Select(p => new
+            {
+                p.Id,
+                p.BillId,
+                TableNo = p.Bill.Table.No,
+                p.Method,
+                p.Amount,
+                p.RecordedAt,
+                RecordedBy = new StaffRefDto(p.RecordedBy.Id, p.RecordedBy.FullName),
+                p.CancelledAt,
+                CancelledBy = new StaffRefDto(p.CancelledBy!.Id, p.CancelledBy.FullName),
+                CancelApprovedBy = new StaffRefDto(p.CancelApprovedBy!.Id, p.CancelApprovedBy.FullName),
+                p.CancelReason,
+            })
+            .ToListAsync(ct);
+
+        var paymentIds = payments.Select(p => p.Id).ToList();
+        var corrections = (await db.Set<Payment>().AsNoTracking()
+                .Where(p => p.CorrectedFromPaymentId != null && paymentIds.Contains(p.CorrectedFromPaymentId.Value))
+                .OrderBy(p => p.Id)
+                .Select(p => new { p.Id, OldId = p.CorrectedFromPaymentId!.Value })
+                .ToListAsync(ct))
+            .ToLookup(p => p.OldId, p => p.Id);
+
+        return payments.Select(p => new CancelledPaymentDto(
+            p.Id, p.BillId, p.TableNo, p.Method.ToString(), p.Amount, p.RecordedAt.UtcDateTime, p.RecordedBy,
+            p.CancelledAt!.Value.UtcDateTime, p.CancelledBy, p.CancelApprovedBy, p.CancelReason!,
+            corrections[p.Id].ToList())).ToList();
     }
 
     private static async Task<IResult> CloseDayAsync(
@@ -175,6 +276,9 @@ public static class ReportEndpoints
 
     private static IResult InvalidDate() =>
         ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Tarih geçersiz.", detail: "date, YYYY-AA-GG biçiminde olmalıdır.");
+
+    private static IResult FutureDate() =>
+        ApiProblems.Create(400, ErrorCodes.ValidationFailed, "Tarih geçersiz.", detail: "date, bugünün iş gününden ileride olamaz.");
 
     private static IResult AlreadyClosed(DateOnly day) =>
         ApiProblems.Create(409, ErrorCodes.DayAlreadyClosed, "Gün zaten kapatılmış.",
