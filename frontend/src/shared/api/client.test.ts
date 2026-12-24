@@ -69,6 +69,31 @@ describe('API istemcisi', () => {
     expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
   });
 
+  describe('http ile açılan sayfa (telefondan bilgisayarın IP adresi)', () => {
+    // Tarayıcı randomUUID'yi yalnızca https ve localhost'ta verir; getRandomValues her yerde vardır.
+    beforeEach(() => {
+      const { crypto } = globalThis;
+      vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(bytes) });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('Sözleşme B1 · Idempotency-Key yine UUID biçiminde üretilir', () => {
+      // Verilen: randomUUID yok
+      // Ne zaman: anahtar üretilir
+      const key = newIdempotencyKey();
+
+      // O zaman: rastgele UUID (sürüm 4) biçimindedir
+      expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
+
+    it('Sözleşme B1 · Her işlem için yine farklı Idempotency-Key üretilir', () => {
+      // Verilen: randomUUID yok, iki ayrı işlem
+      // Ne zaman: her biri için anahtar üretilir
+      // O zaman: anahtarlar farklıdır
+      expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
+    });
+  });
+
   it('H14 · Token ile gönderilen istek 401 dönerse oturum kapatma bildirimi yapılır', async () => {
     // Verilen: süresi dolmuş bir token
     const notified: string[] = [];
